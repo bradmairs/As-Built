@@ -48,3 +48,4 @@ Never write secrets. End your reply with one line, e.g. `🧠 Siris learned: [[A
   sends them, so a server change can't break decoding of a whole list.
 - `AsBuilt/Features/`: one file per area. Use `#if os(iOS)` / `#if os(macOS)` for platform differences.
 - `Tests/ModelTests.swift`: add a fixture for every response shape you add or change.
+- `ROADMAP.md`: the release plan and the Free/Pro split. Never put a server feature behind Pro.

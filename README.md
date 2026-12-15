@@ -41,10 +41,13 @@ archive often has no certificate. Over the internet, put it behind HTTPS.
 
 ## Shipping to the App Store / TestFlight
 
-CI builds unsigned. To ship: join the Apple Developer Program, set `DEVELOPMENT_TEAM` in `project.yml` (or in Xcode),
-register the bundle ID `com.siris.asbuilt` (change it if you prefer), then in Xcode **Product → Archive** for each
-scheme and **Distribute App → App Store Connect**. The App Store name is **As-Built**; App Review needs a demo server
-and login in the review notes, since the app is useless without one.
+CI builds unsigned. Shipping follows SETSTRA: the bundle ID is `com.bradmairs.asbuilt` (iPhone, iPad and Mac share it,
+so one purchase covers all three) and the team is set in `project.yml`. Until Xcode Cloud is set up (ROADMAP.md), on
+a Mac: `xcodegen`, then in Xcode **Product → Archive** for each scheme and **Distribute App → App Store Connect**. The
+first archive with automatic signing registers the App ID. App Review needs a demo server and login in the review notes,
+since the app does nothing without a server.
+
+Free and Pro, and what comes next: [ROADMAP.md](ROADMAP.md). Logo concepts: [docs/brand](docs/brand/README.md).
 
 ## Kept in step with the Engineering Archive
 
