@@ -1,29 +1,31 @@
 # As-Built
 
-Native **iPhone, iPad and Mac** apps for the [Siris Engineering Archive](https://github.com/bradmairs/Engineering-Archive):
-site photos, videos, files, drawings and assets from your own self-hosted archive, with the camera, Photos, Quick Look,
-Maps and Files built in.
+A **server-free engineering archive** for **iPhone, iPad and Mac**: site photos and videos filed on the assets they
+show, drawings and their revisions, and the files that go with them. Built from the
+[Siris Engineering Archive](https://github.com/bradmairs/Engineering-Archive) web app, the way SETSTRA was built from
+SirisGym: no account, no server, and nothing collected. Your archive lives on your devices and syncs through your own
+private iCloud.
 
-**Version 1.0.0** ([release notes](docs/releases/1.0.0.md)), matching **Engineering Archive 2.4.1**
-([`UPSTREAM_VERSION`](UPSTREAM_VERSION)). What the native apps do, and what is still web-only: [PARITY.md](PARITY.md).
+**Version 0.1.0** ([release notes](docs/releases/0.1.0.md)), matching **Engineering Archive 2.4.1**
+([`UPSTREAM_VERSION`](UPSTREAM_VERSION)). What it does, and what the web app has that it doesn't: [PARITY.md](PARITY.md).
+Where it's going, and Free and Pro: [ROADMAP.md](ROADMAP.md). Logo concepts: [docs/brand](docs/brand/README.md).
 
 ## How it works
 
-As-Built is a client. It signs in to an Engineering Archive server you already run (Docker on your NAS), with the same
-username, password and two-factor code as the web app, and uses the same REST API (`/api/...`) and session cookie, so
-nothing changes on the server and both stay in step. Roles carry over: viewers browse; admins can also upload, review,
-assign, tag, rename and trash.
-
-- **SwiftUI**, one code base for all three platforms (`AsBuilt/`), iOS/iPadOS 17 and macOS 14 or newer.
-- `AsBuilt/Core`: models (mirroring the web app's `frontend/src/api/types.ts`), the API client and endpoints (mirroring
-  `frontend/src/api/client.ts`), sign-in state, image cache, location.
-- `AsBuilt/Features`: one file per area: Dashboard, Gallery & Review, photo/video detail, Map, Assets, Files, Drawings,
-  Search, Upload (camera, Photos, documents) and Account.
-- `Tests/`: decoding tests against real response shapes, run on every pull request.
+- **On the device:** importing a photo reads its EXIF date, camera and GPS (ImageIO), a video's length and location
+  (AVFoundation), and makes a thumbnail and a SHA-256 checksum (duplicates). The place name comes from Apple's
+  geocoder. PDFs and scans are read for text (PDFKit, Vision OCR), so search finds words inside them. A multi-sheet
+  drawing set is split into sheets, each with its number, revision and title read from the title block.
+- **Filing:** a photo goes on the nearest asset within the match radius, or the asset whose name matches its folder,
+  and waits in Review for you to check (the web app's rules, in AsBuiltKit, tested).
+- **Storage:** SwiftData, one thin record per asset, photo, file and drawing, and the bytes alongside. With iCloud
+  on, it syncs through the person's private CloudKit database (`iCloud.com.bradmairs.asbuilt`).
+- **Code:** `Packages/AsBuiltKit` (the records and every rule, Foundation only, tested on Linux and Mac), and the
+  SwiftUI app in `AsBuilt/` for iOS/iPadOS 18 and macOS 15.
 
 ## Build and run
 
-You need a Mac with Xcode 16 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (the project file is generated, not
+On a Mac with Xcode 16 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (the project file is generated, never
 committed):
 
 ```sh
@@ -32,31 +34,21 @@ xcodegen            # writes AsBuilt.xcodeproj from project.yml
 open AsBuilt.xcodeproj
 ```
 
-Pick the **AsBuilt-iOS** scheme for iPhone/iPad (a simulator, or your device after choosing your team under Signing &
-Capabilities) or **AsBuilt-macOS** for the Mac, and Run. On first launch enter your server's address (for example
-`nas.local:8080`, `http://10.0.0.5:8080` or `https://archive.example.com`) and sign in.
+Run **AsBuilt-iOS** (iPhone/iPad) or **AsBuilt-macOS**. Settings → Add the demo archive fills it with sample assets,
+photos and drawings. Without the iCloud capability (a personal team), it opens on the device only.
 
-Plain `http://` on your own network is allowed (App Transport Security's arbitrary-loads exception), because a self-hosted
-archive often has no certificate. Over the internet, put it behind HTTPS.
+AsBuiltKit's tests: `swift test --package-path Packages/AsBuiltKit` on a Mac, or `scripts/test-kit.sh` anywhere with
+Docker.
 
-## Shipping to the App Store / TestFlight
+## Shipping: the SETSTRA route
 
-CI builds unsigned. Shipping follows SETSTRA: the bundle ID is `com.bradmairs.asbuilt` (iPhone, iPad and Mac share it,
-so one purchase covers all three) and the team is set in `project.yml`. Until Xcode Cloud is set up (ROADMAP.md), on
-a Mac: `xcodegen`, then in Xcode **Product → Archive** for each scheme and **Distribute App → App Store Connect**. The
-first archive with automatic signing registers the App ID. App Review needs a demo server and login in the review notes,
-since the app does nothing without a server.
-
-Free and Pro, and what comes next: [ROADMAP.md](ROADMAP.md). Logo concepts: [docs/brand](docs/brand/README.md).
+Xcode Cloud compiles every pull request and sends `main` to TestFlight; there are no GitHub Actions (an interim build
+check stands in until Xcode Cloud is connected). Setup: [docs/xcode-cloud.md](docs/xcode-cloud.md). Versions stay
+on 0.x until the App Store release: `scripts/bump-version.sh fix|feature|section`, then `scripts/release.sh` on a Mac
+after merging ([docs/releases.md](docs/releases.md)).
 
 ## Kept in step with the Engineering Archive
 
-Every Engineering Archive release opens a **"Port Engineering Archive x.y.z"** issue here (the
-[Upstream workflow](.github/workflows/upstream.yml), hourly), with the release notes and a checklist. Porting a web change can
-take extra work: a web page becomes native screens, gestures and system features, not a copy. How to do it:
+`scripts/upstream-check.sh` opens a **"Port Engineering Archive x.y.z"** issue here for every new Engineering Archive
+release, with its release notes. Porting moves the server's work onto the device as well as the screens:
 [docs/porting.md](docs/porting.md).
-
-## Versions
-
-Section.Feature.Fix, as in the Engineering Archive, SirisOS and SirisAI: `scripts/bump-version.sh fix|feature|section`.
-Merging a `VERSION` change tags it and publishes the release. See [docs/releases.md](docs/releases.md).

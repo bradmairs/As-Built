@@ -1,0 +1,335 @@
+import Foundation
+
+/// Everything in one archive, and what's worked out from it. The app keeps one, saves its records, and asks it
+/// questions; all the rules live here, where they're tested.
+public struct Archive: Codable, Hashable, Sendable {
+    public var assetTypes: [ID: AssetType] = [:]
+    public var assets: [ID: Asset] = [:]
+    public var media: [ID: MediaItem] = [:]
+    public var files: [ID: FileDocument] = [:]
+    public var drawings: [ID: Drawing] = [:]
+    public var drawingSets: [ID: DrawingSet] = [:]
+    public var notes: [ID: NoteLink] = [:]
+    public var settings = ArchiveSettings()
+
+    public init() {}
+
+    enum CodingKeys: String, CodingKey { case assetTypes, assets, media, files, drawings, drawingSets, notes, settings }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        assetTypes = try c.decodeIfPresent([ID: AssetType].self, forKey: .assetTypes) ?? [:]
+        assets = try c.decodeIfPresent([ID: Asset].self, forKey: .assets) ?? [:]
+        media = try c.decodeIfPresent([ID: MediaItem].self, forKey: .media) ?? [:]
+        files = try c.decodeIfPresent([ID: FileDocument].self, forKey: .files) ?? [:]
+        drawings = try c.decodeIfPresent([ID: Drawing].self, forKey: .drawings) ?? [:]
+        drawingSets = try c.decodeIfPresent([ID: DrawingSet].self, forKey: .drawingSets) ?? [:]
+        notes = try c.decodeIfPresent([ID: NoteLink].self, forKey: .notes) ?? [:]
+        settings = try c.decodeIfPresent(ArchiveSettings.self, forKey: .settings) ?? ArchiveSettings()
+    }
+
+    // MARK: Live records (not in the Trash)
+
+    public var liveAssets: [Asset] {
+        assets.values.filter { $0.deletedAt == nil }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+    public var liveMedia: [MediaItem] { media.values.filter { $0.deletedAt == nil }.sorted { $0.date > $1.date } }
+    public var liveFiles: [FileDocument] { files.values.filter { $0.deletedAt == nil }.sorted { $0.modifiedAt > $1.modifiedAt } }
+    public var liveDrawings: [Drawing] {
+        drawings.values.filter { $0.deletedAt == nil }.sorted { ($0.number ?? $0.title).localizedStandardCompare($1.number ?? $1.title) == .orderedAscending }
+    }
+    public var sortedTypes: [AssetType] { assetTypes.values.sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending } }
+
+    public func type(of asset: Asset) -> AssetType? { asset.typeID.flatMap { assetTypes[$0] } }
+    public func asset(_ id: ID?) -> Asset? { id.flatMap { assets[$0] }.flatMap { $0.deletedAt == nil ? $0 : nil } }
+
+    // MARK: Asset tree
+
+    public func children(of id: ID) -> [Asset] { liveAssets.filter { $0.parentID == id } }
+
+    /// The asset and every asset under it.
+    public func subtree(of id: ID) -> Set<ID> {
+        var found: Set<ID> = [id]
+        var queue = [id]
+        while let next = queue.popLast() {
+            for child in assets.values where child.parentID == next && child.deletedAt == nil && !found.contains(child.id) {
+                found.insert(child.id); queue.append(child.id)
+            }
+        }
+        return found
+    }
+
+    /// Whether making `parent` the parent of `asset` would put it inside itself.
+    public func wouldLoop(asset: ID, parent: ID?) -> Bool {
+        guard let parent else { return false }
+        return subtree(of: asset).contains(parent)
+    }
+
+    /// "Reservoir 2 › Inlet valve chamber"
+    public func path(of id: ID) -> String {
+        var names: [String] = []
+        var seen: Set<ID> = []
+        var cursor = assets[id]
+        while let a = cursor, !seen.contains(a.id) {
+            names.insert(a.name, at: 0); seen.insert(a.id)
+            cursor = a.parentID.flatMap { assets[$0] }
+        }
+        return names.joined(separator: " › ")
+    }
+
+    public func media(on assetID: ID, includingChildren: Bool = false) -> [MediaItem] {
+        let ids = includingChildren ? subtree(of: assetID) : [assetID]
+        return liveMedia.filter { $0.assetID.map(ids.contains) ?? false }
+    }
+    public func files(on assetID: ID) -> [FileDocument] { liveFiles.filter { $0.assetID == assetID } }
+    /// Drawings linked to the asset, or to its type.
+    public func drawings(for assetID: ID) -> [Drawing] {
+        let typeID = assets[assetID]?.typeID
+        return liveDrawings.filter { $0.assetIDs.contains(assetID) || (typeID.map($0.assetTypeIDs.contains) ?? false) }
+    }
+    public func notes(assetID: ID? = nil, drawingID: ID? = nil) -> [NoteLink] {
+        notes.values.filter { ($0.assetID != nil && $0.assetID == assetID) || ($0.drawingID != nil && $0.drawingID == drawingID) }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    // MARK: Matching a new photo to an asset (the Engineering Archive's resolveAsset)
+
+    /// The nearest asset within the match radius, if the photo has a location; otherwise an asset named like one of
+    /// the folders it came from, deepest folder first.
+    public func matchAsset(latitude: Double?, longitude: Double?, folder: String?) -> ID? {
+        if let latitude, let longitude {
+            var best: (id: ID, distance: Double)?
+            for asset in liveAssets {
+                guard let aLat = asset.latitude, let aLon = asset.longitude else { continue }
+                let d = Geo.distance(latitude, longitude, aLat, aLon)
+                if d <= settings.matchRadiusMeters && d < (best?.distance ?? .infinity) { best = (asset.id, d) }
+            }
+            if let best { return best.id }
+        }
+        guard let folder else { return nil }
+        let segments = folder.split(whereSeparator: { $0 == "/" || $0 == "\\" }).map { $0.trimmingCharacters(in: .whitespaces) }
+        for segment in segments.reversed() where !segment.isEmpty {
+            if let hit = liveAssets.first(where: { $0.name.compare(segment, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) {
+                return hit.id
+            }
+        }
+        return nil
+    }
+
+    /// Adds a newly imported photo or video: matched to an asset unless one is given. One filed on an asset by the
+    /// person skips the review queue; one matched automatically or not at all waits for review.
+    @discardableResult
+    public mutating func add(_ item: MediaItem, onto assetID: ID? = nil) -> MediaItem {
+        var item = item
+        if let assetID, asset(assetID) != nil {
+            item.assetID = assetID
+            item.needsReview = false
+        } else {
+            item.assetID = matchAsset(latitude: item.latitude, longitude: item.longitude, folder: item.sourceFolder)
+            item.needsReview = true
+        }
+        media[item.id] = item
+        return item
+    }
+
+    // MARK: Inspections (the Engineering Archive's inspectionsDue)
+
+    public struct InspectionDue: Hashable, Identifiable, Sendable {
+        public let id: ID
+        public let name: String
+        public let intervalDays: Int
+        public let lastInspectedAt: Date?
+        public let dueAt: Date
+        public let overdue: Bool
+        public func daysLeft(from now: Date) -> Int { Int((dueAt.timeIntervalSince(now) / 86_400).rounded(.down)) }
+    }
+
+    /// Assets with an inspection interval, soonest due first. Due = the last inspection (or when the asset was added)
+    /// plus the interval.
+    public func inspectionsDue(now: Date = Date()) -> [InspectionDue] {
+        liveAssets.compactMap { a -> InspectionDue? in
+            guard let days = a.inspectionIntervalDays, days > 0 else { return nil }
+            let due = (a.lastInspectedAt ?? a.createdAt).addingTimeInterval(Double(days) * 86_400)
+            return InspectionDue(id: a.id, name: a.name, intervalDays: days, lastInspectedAt: a.lastInspectedAt, dueAt: due, overdue: due < now)
+        }
+        .sorted { $0.dueAt < $1.dueAt }
+    }
+
+    public mutating func markInspected(_ id: ID, at date: Date = Date()) {
+        assets[id]?.lastInspectedAt = date
+        assets[id]?.updatedAt = date
+    }
+
+    // MARK: Search (the Engineering Archive's runSearch)
+
+    public struct SearchResults: Hashable, Sendable {
+        public var assets: [Asset] = []
+        public var media: [MediaItem] = []
+        public var files: [FileDocument] = []
+        public var drawings: [Drawing] = []
+        public var isEmpty: Bool { assets.isEmpty && media.isEmpty && files.isEmpty && drawings.isEmpty }
+    }
+
+    /// Every word must appear somewhere in a record (names, notes, places, camera, tags, the asset it's on, text read
+    /// from a file, a drawing's title block), case and accents ignored.
+    public func search(_ query: String, limit: Int = 50) -> SearchResults {
+        let words = Search.words(query)
+        guard !words.isEmpty else { return SearchResults() }
+        func hit(_ fields: [String?]) -> Bool { Search.matches(words, in: fields) }
+        let assetName = { (id: ID?) in self.asset(id)?.name }
+        var r = SearchResults()
+        r.assets = Array(liveAssets.filter { a in hit([a.name, a.notes, a.address, type(of: a)?.label, a.parentID.flatMap { assets[$0]?.name }]) }.prefix(limit))
+        r.media = Array(liveMedia.filter { m in
+            hit([m.fileName, m.caption, m.placeName, m.cameraMake, m.cameraModel, m.lensModel, m.sourceFolder, assetName(m.assetID)] + m.tags)
+        }.prefix(limit))
+        r.files = Array(liveFiles.filter { f in hit([f.fileName, f.category, f.notes, f.revisionLabel, f.text, assetName(f.assetID)]) }.prefix(limit))
+        r.drawings = Array(liveDrawings.filter { d in
+            hit([d.number, d.title, d.revision, d.discipline, d.status, d.notes, d.address, d.fileID.flatMap { files[$0]?.text }]
+                + d.assetIDs.map { assetName($0) } + d.assetTypeIDs.map { assetTypes[$0]?.label })
+        }.prefix(limit))
+        return r
+    }
+
+    // MARK: Duplicates
+
+    public struct DuplicateGroup: Hashable, Identifiable, Sendable {
+        public let checksum: String
+        /// Oldest first: the one to keep.
+        public let items: [MediaItem]
+        public var id: String { checksum }
+        public var wastedBytes: Int { items.dropFirst().reduce(0) { $0 + $1.fileSize } }
+    }
+
+    /// Photos and videos stored more than once (the same bytes), biggest waste first.
+    public func duplicates() -> [DuplicateGroup] {
+        Dictionary(grouping: liveMedia.filter { !$0.checksum.isEmpty }, by: \.checksum)
+            .filter { $0.value.count > 1 }
+            .map { DuplicateGroup(checksum: $0.key, items: $0.value.sorted { ($0.importedAt, $0.id) < ($1.importedAt, $1.id) }) }
+            .sorted { ($0.wastedBytes, $0.checksum) > ($1.wastedBytes, $1.checksum) }
+    }
+
+    /// An item already in the archive with the same bytes, to warn before importing it again.
+    public func existing(checksum: String) -> MediaItem? {
+        liveMedia.first { !checksum.isEmpty && $0.checksum == checksum }
+    }
+
+    // MARK: Trash
+
+    public mutating func trash(media ids: [ID], at date: Date = Date()) { for id in ids { media[id]?.deletedAt = date } }
+    public mutating func trash(file id: ID, at date: Date = Date()) { files[id]?.deletedAt = date }
+    public mutating func trash(drawing id: ID, at date: Date = Date()) { drawings[id]?.deletedAt = date }
+
+    /// Deleting an asset: it goes to the Trash; what's on it stays in the archive, unassigned; its sub-assets move up
+    /// to its parent.
+    public mutating func trash(asset id: ID, at date: Date = Date()) {
+        guard let a = assets[id] else { return }
+        assets[id]?.deletedAt = date
+        for child in assets.values where child.parentID == id { assets[child.id]?.parentID = a.parentID }
+        for m in media.values where m.assetID == id { media[m.id]?.assetID = nil; media[m.id]?.needsReview = true }
+        for f in files.values where f.assetID == id { files[f.id]?.assetID = nil }
+        for d in drawings.values where d.assetIDs.contains(id) { drawings[d.id]?.assetIDs.removeAll { $0 == id } }
+    }
+
+    public struct TrashContents: Hashable, Sendable {
+        public var assets: [Asset] = []
+        public var media: [MediaItem] = []
+        public var files: [FileDocument] = []
+        public var drawings: [Drawing] = []
+        public var isEmpty: Bool { assets.isEmpty && media.isEmpty && files.isEmpty && drawings.isEmpty }
+    }
+
+    public var trashContents: TrashContents {
+        TrashContents(assets: assets.values.filter { $0.deletedAt != nil }.sorted { $0.deletedAt! > $1.deletedAt! },
+                      media: media.values.filter { $0.deletedAt != nil }.sorted { $0.deletedAt! > $1.deletedAt! },
+                      files: files.values.filter { $0.deletedAt != nil }.sorted { $0.deletedAt! > $1.deletedAt! },
+                      drawings: drawings.values.filter { $0.deletedAt != nil }.sorted { $0.deletedAt! > $1.deletedAt! })
+    }
+
+    public mutating func restore(_ id: ID) {
+        assets[id]?.deletedAt = nil
+        media[id]?.deletedAt = nil
+        files[id]?.deletedAt = nil
+        drawings[id]?.deletedAt = nil
+    }
+
+    /// Removes for good everything in the Trash longer than the retention period (all of it with `everything`), and
+    /// returns the ids whose stored bytes the app should delete too.
+    @discardableResult
+    public mutating func purge(now: Date = Date(), everything: Bool = false) -> Set<ID> {
+        let cutoff = now.addingTimeInterval(-Double(settings.trashRetentionDays) * 86_400)
+        let old = { (d: Date?) in d.map { everything || $0 < cutoff } ?? false }
+        var gone: Set<ID> = []
+        for (id, a) in assets where old(a.deletedAt) {
+            assets[id] = nil; gone.insert(id)
+            for n in notes.values where n.assetID == id { notes[n.id] = nil }
+        }
+        for (id, m) in media where old(m.deletedAt) { media[id] = nil; gone.insert(id) }
+        for (id, f) in files where old(f.deletedAt) {
+            files[id] = nil; gone.insert(id)
+            for d in drawings.values where d.fileID == id { drawings[d.id]?.fileID = nil }
+        }
+        for (id, d) in drawings where old(d.deletedAt) {
+            drawings[id] = nil; gone.insert(id)
+            for n in notes.values where n.drawingID == id { notes[n.id] = nil }
+        }
+        return gone
+    }
+
+    // MARK: Drawings
+
+    /// Other revisions of the same drawing number, newest revision first.
+    public func revisions(of drawing: Drawing) -> [Drawing] {
+        guard let number = drawing.number?.trimmingCharacters(in: .whitespaces), !number.isEmpty else { return [] }
+        return liveDrawings.filter { $0.id != drawing.id && $0.number?.caseInsensitiveCompare(number) == .orderedSame }
+            .sorted { Revision.order($0.revision, $1.revision) == .orderedDescending }
+    }
+
+    public func sheets(of setID: ID) -> [Drawing] {
+        liveDrawings.filter { $0.setID == setID }.sorted { ($0.sheetNumber ?? 0) < ($1.sheetNumber ?? 0) }
+    }
+
+    public var disciplines: [String] { Array(Set(liveDrawings.compactMap(\.discipline))).sorted() }
+    public var statuses: [String] { Array(Set(liveDrawings.compactMap(\.status))).sorted() }
+    public var tags: [(name: String, count: Int)] {
+        Dictionary(grouping: liveMedia.flatMap(\.tags), by: { $0 }).map { ($0.key, $0.value.count) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// The revisions of a file, oldest first, including itself.
+    public func fileRevisions(of id: ID) -> [FileDocument] {
+        guard let f = files[id] else { return [] }
+        let root = f.revisionOfID ?? f.id
+        return liveFiles.filter { $0.id == root || $0.revisionOfID == root }.sorted { $0.importedAt < $1.importedAt }
+    }
+}
+
+public enum Search {
+    /// Lower-cased, accent-free words of a query.
+    public static func words(_ query: String) -> [String] {
+        fold(query).split(whereSeparator: { $0.isWhitespace }).map(String.init)
+    }
+
+    public static func matches(_ words: [String], in fields: [String?]) -> Bool {
+        let text = fold(fields.compactMap { $0 }.joined(separator: " "))
+        return words.allSatisfy { text.contains($0) }
+    }
+
+    static func fold(_ s: String) -> String { s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX")) }
+}
+
+public enum Revision {
+    /// Orders revision labels the way drawing registers do: numbers numerically, letters alphabetically, P1 < P2,
+    /// and letters after preliminary "P" revisions (A after P3).
+    public static func order(_ a: String?, _ b: String?) -> ComparisonResult {
+        func key(_ s: String?) -> (Int, Int, String) {
+            let t = (s ?? "").trimmingCharacters(in: .whitespaces).uppercased()
+            if t.isEmpty { return (0, 0, "") }
+            if let n = Int(t) { return (2, n, "") }
+            if t.hasPrefix("P"), let n = Int(t.dropFirst()) { return (1, n, "") }
+            return (3, 0, t)
+        }
+        let ka = key(a), kb = key(b)
+        if ka == kb { return .orderedSame }
+        return (ka.0, ka.1, ka.2) < (kb.0, kb.1, kb.2) ? .orderedAscending : .orderedDescending
+    }
+}

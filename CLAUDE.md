@@ -1,51 +1,82 @@
-# As-Built
+# Working on As-Built
 
-Native iPhone, iPad and Mac apps (SwiftUI) for the Siris Engineering Archive (`bradmairs/Engineering-Archive`, the web
-app). As-Built is a client of that app's REST API; it has no server of its own.
+As-Built is the Siris Engineering Archive (`bradmairs/Engineering-Archive`, a self-hosted web app) rebuilt as
+**server-free** native apps for iPhone, iPad and Mac, for the App Store, the way SETSTRA was built from SirisGym. Read
+[README.md](README.md), [ROADMAP.md](ROADMAP.md) and [PARITY.md](PARITY.md) first.
+
+**No server (Brad's decision, 2026-12-15).** The archive lives on the person's devices in SwiftData and syncs through
+their own private iCloud database. There is no As-Built account, no backend, and As-Built doesn't talk to an
+Engineering Archive server. Everything the web app's server does (metadata, thumbnails, OCR, asset matching, drawing
+sets, search) is done on the device.
 
 ## Keep in step with the Engineering Archive (Brad's standing instruction)
 
-Every feature or change in the Engineering Archive is also built into As-Built. The two are linked:
+Every feature and change in the Engineering Archive is also built into As-Built:
 
-- Each Engineering Archive release opens a **"Port Engineering Archive x.y.z"** issue here (label `upstream`), with the
-  release notes. Work through open `upstream` issues oldest first.
-- To port one: read the release's diff in the Engineering Archive (attach it in a cloud session: owner `bradmairs`, repo
-  `Engineering-Archive`), then follow [docs/porting.md](docs/porting.md). A web page is redesigned as native screens,
-  not copied: use system features (camera, Photos, Quick Look, MapKit, share sheet, drag and drop, keyboard shortcuts on
-  Mac) where they fit.
-- Then update [PARITY.md](PARITY.md), run `scripts/upstream.sh <ea-version>`, and bump this app's version. Merging moves
-  `UPSTREAM_VERSION` and closes the issue by itself.
-- If something must stay web-only (admin tools, server settings), say why in PARITY.md rather than leaving it out silently.
-- Never change the Engineering Archive's API from here. When the native app needs a server change, make it in the
-  Engineering Archive (its own pull request, version and release), then port it.
+- `scripts/upstream-check.sh` opens a **"Port Engineering Archive x.y.z"** issue here (label `upstream`) for each
+  Engineering Archive release newer than `UPSTREAM_VERSION`, with its release notes. Run it at the start of a session;
+  the Engineering Archive's sessions run it after each release too. Work through open `upstream` issues oldest first.
+- To port one: read the release's diff there (attach it in a cloud session: owner `bradmairs`, repo
+  `Engineering-Archive`), then follow [docs/porting.md](docs/porting.md). Server logic becomes AsBuiltKit code, with the
+  server's tests as the expected values; a web page becomes native screens, not a copy.
+- Then update [PARITY.md](PARITY.md), set `UPSTREAM_VERSION`, say which release it matches in the release notes'
+  `## Engineering Archive` section, and close the issue from the pull request ("Closes #n").
+- If something can't exist without a server (sign-in, 2FA, users and roles, API keys), say so in PARITY.md rather than
+  leaving it out silently.
 
-## Versions and shipping (Brad's standing instructions)
+## Versions and shipping (the SETSTRA route)
 
-- **Bump the version in every pull request**, Section.Feature.Fix (e.g. 1.3.0), the same rule as the Engineering
-  Archive, SirisOS and SirisAI: `scripts/bump-version.sh fix` for a fix or minor change; `feature` for a new or ported
-  feature; `section` only for a significant new section. Fill in the `docs/releases/<version>.md` it starts.
-- Merging a `VERSION` change tags `v<version>` and publishes the GitHub release by itself.
-- **Merge automatically**: open the pull request, wait for CI (Build and Version) to go green, merge it (squash), without
-  being asked. Never merge red. The Build check runs on a Mac: it is the only way to compile here, so read its log when
-  it fails.
-- App Store/TestFlight uploads need Brad's Apple Developer signing on a Mac; CI builds unsigned. Don't claim a store
-  release happened.
+- **Stay on 0.x until Brad says As-Built is out on the App Store**: never `section` to 1.0 before then.
+- **Bump the version in every pull request:** `scripts/bump-version.sh fix|feature|section` (Section.Feature.Fix). It
+  updates `VERSION`, `project.yml`'s `MARKETING_VERSION` and build number, and starts `docs/releases/<version>.md`.
+  Fill in the release notes: what changed, in plain words, and the `## Engineering Archive` section.
+- **Merge automatically:** run `scripts/check.sh` and `scripts/test-kit.sh`, push, open the PR, wait for the compile
+  check to go green, and squash-merge it without asking. **Never merge red, or unchecked.** The check is Xcode Cloud's
+  "Pull requests" workflow ([docs/xcode-cloud.md](docs/xcode-cloud.md)); until Brad has connected it, the interim
+  `.github/workflows/build.yml` stands in. Delete that file in the first pull request Xcode Cloud checks.
+- **After merging a `VERSION` change**, the version is tagged and released with `scripts/release.sh`. Cloud sessions
+  can't create tags or releases, so tell Brad to run it on his Mac (`git pull && scripts/release.sh`).
+- **No GitHub Actions** besides the interim build. Don't add workflows.
+- Merging to `main` starts Xcode Cloud (once set up), which builds and sends the app to TestFlight. App Store
+  submissions are Brad's, by hand.
+
+## Building
+
+- Cloud sessions run on Linux, with no Xcode. **Xcode Cloud is the compiler.** `scripts/test-kit.sh` runs AsBuiltKit's
+  tests here in Swift's Linux container (Docker); the app targets only build on a Mac.
+- **Keep logic in `Packages/AsBuiltKit` (`AsBuiltCore`), tested, and the app thin** (SwiftUI, SwiftData, ImageIO,
+  AVFoundation, Vision, PDFKit, MapKit). AsBuiltKit imports Foundation only.
+- **Swift 5 language mode.** iOS 18 and macOS 15.
+- **`project.yml` is the project. Never commit an `.xcodeproj`.** Bundle ID `com.bradmairs.asbuilt` (one ID for
+  iPhone, iPad and Mac: universal purchase), iCloud container `iCloud.com.bradmairs.asbuilt`. They never change.
+- SwiftData records are CloudKit-ready: every property has a default, nothing is unique, no relationships. Records
+  hold AsBuiltCore values as JSON (`Store.swift`); add fields with defaults, never rename them.
+
+## Product rules
+
+- **Server-free.** No server, no account, no third-party SDKs (analytics, crash reporting, purchases): privacy label
+  "Data Not Collected". StoreKit 2 directly, when Pro arrives.
+- **The free app is the whole archive.** Pro adds field and power features on top (ROADMAP.md); never put someone's
+  own data behind Pro.
+- **The AI assistant is bring-your-own** (Pro): the person's own Claude, ChatGPT or Ollama, called from the device with
+  their key (Keychain, this device only). Nothing is sent before they agree to exactly what's sent, and only when they
+  ask. AI proposes; the person accepts. Guidance, not engineering sign-off.
+- **Rules decide.** Asset matching, revisions, search and title-block reading are tested rules in AsBuiltKit.
+- The name is **As-Built** wherever people see it; code keeps `AsBuilt`.
 
 ## Siris: record what you build (Brad's standing instruction)
 
 Siris is Brad's second brain, the private repo `bradmairs/Siris-Second-Brain`. When a session here builds, changes or
 retires a feature, record it before finishing, without being asked: follow `plugins/siris-brain/skills/learn/SKILL.md`
 in that repo (in a cloud session attach it first, push access), write through `tools/brain.py learn`, never by editing
-notes directly, then commit and push. Add to the note **"As-Built"** (a dated update, not a duplicate). Capture what
-changed and why, the version, how to build or ship it, the settings that matter (names only), and lessons learned.
-Never write secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (updated)`.
+notes directly, then commit and push. Add to the note **"As-Built"** (a dated update, not a duplicate). Never write
+secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (updated)`.
 
 ## Code layout
 
-- `project.yml`: XcodeGen spec (targets AsBuilt-iOS, AsBuilt-macOS, AsBuiltTests). The .xcodeproj is generated, not committed.
-- `AsBuilt/Core/Models.swift` mirrors the web app's `frontend/src/api/types.ts`; `Endpoints.swift` mirrors
-  `frontend/src/api/client.ts`, one function per endpoint, named the same. Keep fields optional unless the server always
-  sends them, so a server change can't break decoding of a whole list.
-- `AsBuilt/Features/`: one file per area. Use `#if os(iOS)` / `#if os(macOS)` for platform differences.
-- `Tests/ModelTests.swift`: add a fixture for every response shape you add or change.
-- `ROADMAP.md`: the release plan and the Free/Pro split. Never put a server feature behind Pro.
+- `Packages/AsBuiltKit/Sources/AsBuiltCore`: the records (`Models.swift`), the archive and its rules (`Archive.swift`:
+  matching, tree, search, duplicates, trash, revisions), `Dashboard`, `TitleBlock`, `CSV`, `Files`, `Geo`, `Demo`.
+  Tests in `Tests/AsBuiltCoreTests`.
+- `AsBuilt/Core`: `Store` (SwiftData + iCloud), `Importer` (metadata, thumbnails, checksums, OCR, drawing sets),
+  `DemoArt`, `Locator`, `Formatting`.
+- `AsBuilt/App`, `AsBuilt/Features`: the screens, one file per area. `#if os(iOS)` / `#if os(macOS)` for differences.

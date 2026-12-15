@@ -1,25 +1,29 @@
 # Parity with the Engineering Archive web app
 
-As-Built **1.0.0** covers Engineering Archive **2.4.1**. ✅ native · 🟡 partly · ⏳ planned · 🌐 stays web-only (why).
-Update this table in every port (docs/porting.md).
+As-Built **0.1.0** covers Engineering Archive **2.4.1**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
+equivalent without a server (why). Update this table in every port (docs/porting.md).
 
 | Web app | As-Built | Notes |
 |---|---|---|
-| Sign in, two-factor code | ✅ | Same accounts, session cookie kept between launches. |
-| Dashboard | 🟡 | Greeting, needs-attention chips, totals, 30-day activity chart, latest photos, inspections, assets by type, scan buttons. ⏳ storage gauges, organisation rings, recent audit activity. |
-| Gallery | 🟡 | Grid, infinite scroll, search, photo/video and not-on-an-asset filters. ⏳ tag and date filters, saved searches, multi-select bulk assign/tag/trash. 🌐 CSV export. |
-| Photo/video detail | ✅ | Zoomable photo, video playback, details, map, asset, tags, rename, review, AI describe/name, trash, share/save original. ⏳ move pin to set location. |
-| Review queue | 🟡 | Assign (or accept AI's asset) and done. ⏳ bulk review. |
-| Map | 🟡 | Assets (in type colour) and geotagged photos/videos, your location. ⏳ service-area outlines, drag to relocate. |
-| Assets | 🟡 | By type, search, detail with sub-assets, photos, drawings, files, Obsidian notes, map, inspections, mark inspected, new asset (with current location). ⏳ edit/delete, asset types, site visit reports, share links. 🌐 CSV import/export, zip export. |
-| Files | 🟡 | List, search (incl. text inside), to-review filter, Quick Look, share/save, assign, mark reviewed, AI summary, revisions, OCR text. ⏳ organise/rename, link revisions, run OCR. |
-| File review page | 🟡 | Via Files → To review. ⏳ suggested names and organise. |
-| Drawings | 🟡 | Register with discipline/status filters, sets in progress, detail, Quick Look, revisions, assets, notes. ⏳ new/edit drawing, upload, drawing-set upload and review, AI naming. |
-| Search | 🟡 | Everything at once, as you type. ⏳ Ask (AI question search). |
-| Upload | ✅ | Camera (iPhone/iPad), Photos library, documents and drawings from Files/Finder, onto an asset, with current location. |
-| Account | 🟡 | Password, signed-in devices, sign out. ⏳ two-factor setup. |
-| Obsidian note links | 🟡 | Open from assets and drawings. ⏳ add/remove. |
-| Duplicates | ⏳ | |
-| Users, Audit log, Trash, Integrations (API keys), Backup | 🌐 | Admin and server tools, used rarely, on a desk: kept in the web app. |
-| Public share page | 🌐 | For guests without an account; they use a browser. |
-| Scans | ✅ | Start a media or files scan (admin), from the Dashboard. |
+| Media scan of a NAS folder | ✅ | Add → From a folder: photos and videos in it and its subfolders, folder names kept for matching. ⏳ Pro: watch a folder on the Mac. |
+| EXIF, video metadata, thumbnails, checksums, place names | ✅ | On the device (ImageIO, AVFoundation, CryptoKit, Apple's geocoder). |
+| Asset matching (GPS radius, folder names) | ✅ | AsBuiltKit, same rules; radius in Settings. |
+| Dashboard | 🟡 | Totals, to review, 30-day activity, assets by type, inspections due, recent photos, storage. ⏳ organisation rings. |
+| Gallery | ✅ | Grid, search, kind/asset/tag/not-filed filters, multi-select bulk file/tag/trash. ⏳ date range, saved searches. |
+| Photo/video detail | ✅ | Photo, video playback, details, map, asset, caption, tags, rename to asset and date, review, trash, share. |
+| Review queue | ✅ | With bulk file and mark reviewed. |
+| Map | ✅ | Assets in type colour and symbol, photos as thumbnails. ⏳ service-area outlines, drag to relocate. |
+| Assets and types | ✅ | Tree, search, type filter, detail (parts, photos incl. parts, drawings, files, notes, map, inspection), new/edit/delete, types with colour and symbol. ⏳ site visit reports, share links. |
+| Inspections | ✅ | Interval, last inspected, due/overdue, mark inspected. |
+| Files | ✅ | Import, text inside (PDF text, OCR), category, asset, revision label, revision chains, notes, review, share/open, trash. ⏳ suggested names, organise. |
+| Drawings and drawing sets | ✅ | Register, discipline/status filters, group by set, detail, revisions, applies-to assets and types, new/edit, PDF set split with title-block reading. ⏳ AI naming (Pro assistant). |
+| Search | ✅ | Every word across assets, photos, files (incl. text inside) and drawings. |
+| Obsidian note links | ✅ | Add, open and remove, on assets and drawings. |
+| Duplicates | ✅ | Groups by checksum, keep oldest, trash extras. |
+| Trash | ✅ | Restore, empty, kept for a set number of days. |
+| CSV export | ✅ | Assets, photos and drawings, from Settings. ⏳ CSV import, zip export. |
+| Ask, describe photos, summaries (server's Ollama) | ⏳ | Pro AI assistant, bring-your-own Claude/ChatGPT/Ollama (ROADMAP). |
+| Upload from phone | ✅ | Camera, Photos, Files/Finder. |
+| Sign in, two-factor, users and roles, sessions, audit log | 🚫 | No account: the archive is the person's own, protected by their device and Apple ID. Sharing with a team is Pro (iCloud sharing). |
+| Integrations (API keys), backup, server settings | 🚫 | No server. iCloud keeps the copy; export from Settings. |
+| Public share page | ⏳ | Pro: share an asset's dossier (PDF) or an iCloud share. |

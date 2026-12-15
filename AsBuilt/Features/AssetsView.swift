@@ -1,239 +1,381 @@
+import AsBuiltCore
+import CoreLocation
 import MapKit
 import SwiftUI
 
+/// The asset tree: sites, structures and the equipment in them.
 struct AssetsView: View {
-    @Environment(AppModel.self) private var model
-    @State private var assets: [Asset] = []
-    @State private var types: [AssetType] = []
-    @State private var search = ""
-    @State private var error: String?
-    @State private var creating = false
-
-    private var grouped: [(String, [Asset])] {
-        let shown = search.isEmpty ? assets : assets.filter {
-            $0.name.localizedCaseInsensitiveContains(search) || ($0.address ?? "").localizedCaseInsensitiveContains(search)
-                || ($0.description ?? "").localizedCaseInsensitiveContains(search)
-        }
-        return Dictionary(grouping: shown) { $0.assetType?.label ?? "No type" }
-            .map { ($0.key, $0.value.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) }
-            .sorted { $0.0 < $1.0 }
-    }
+    @Environment(Store.self) private var store
+    @State private var query = ""
+    @State private var typeFilter: ID?
+    @State private var editing: Asset?
+    @State private var showingTypes = false
 
     var body: some View {
+        let words = Search.words(query)
         List {
-            if let error { ErrorRow(message: error) { Task { await load() } } }
-            ForEach(grouped, id: \.0) { group in
-                Section(group.0) {
-                    ForEach(group.1) { asset in
-                        NavigationLink(value: asset) { AssetRow(asset: asset) }
-                    }
+            if store.archive.liveAssets.isEmpty {
+                EmptyState(title: "No assets yet", symbol: "building.2", message: "Add the sites and structures you look after; photos taken near them file themselves.")
+            }
+            if words.isEmpty && typeFilter == nil {
+                ForEach(store.archive.liveAssets.filter { $0.parentID == nil || store.archive.asset($0.parentID) == nil }) { a in
+                    AssetTreeRow(asset: a)
+                }
+            } else {
+                ForEach(store.archive.liveAssets.filter { a in
+                    (typeFilter == nil || a.typeID == typeFilter)
+                        && (words.isEmpty || Search.matches(words, in: [a.name, a.address, a.notes, store.archive.type(of: a)?.label]))
+                }) { a in
+                    NavigationLink(value: AssetLink(id: a.id)) { AssetRow(asset: a) }
                 }
             }
         }
+        .searchable(text: $query)
         .navigationTitle("Assets")
-        .searchable(text: $search)
-        .refreshable { await load() }
-        .task(id: model.revision) { await load() }
         .toolbar {
-            if model.isAdmin {
-                ToolbarItem { Button { creating = true } label: { Label("New asset", systemImage: "plus") } }
-            }
-        }
-        .sheet(isPresented: $creating) { NewAssetSheet(types: types) }
-    }
-
-    private func load() async {
-        guard let c = model.client else { return }
-        do {
-            async let a = c.assets()
-            async let t = c.assetTypes()
-            (assets, types) = try await (a, t)
-            error = nil
-        } catch is CancellationError {
-        } catch { self.error = error.localizedDescription }
-    }
-}
-
-struct AssetRow: View {
-    let asset: Asset
-    var body: some View {
-        HStack {
-            Circle().fill(Color(hex: asset.assetType?.color, fallback: .gray)).frame(width: 10, height: 10)
-            VStack(alignment: .leading) {
-                Text(asset.name)
-                if let parent = asset.parent { Text("in \(parent.name)").font(.caption).foregroundStyle(.secondary) }
-                else if let address = asset.address { Text(address).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-            }
-            Spacer()
-            if let n = asset._count?.mediaItems, n > 0 {
-                Label("\(n)", systemImage: "photo").font(.caption).foregroundStyle(.secondary)
-            }
-        }
-    }
-}
-
-struct NewAssetSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    let types: [AssetType]
-    @State private var name = ""
-    @State private var typeId: String?
-    @State private var description = ""
-    @State private var address = ""
-    @State private var useLocation = false
-    @State private var action = Action()
-    @State private var locator = Locator()
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                TextField("Name", text: $name)
-                Picker("Type", selection: $typeId) {
-                    Text("None").tag(String?.none)
-                    ForEach(types) { Text($0.label).tag(String?.some($0.id)) }
-                }
-                TextField("Address", text: $address)
-                TextField("Description", text: $description, axis: .vertical).lineLimit(3...6)
-                Toggle("Use my current location", isOn: $useLocation)
-            }
-            .formStyle(.grouped)
-            .navigationTitle("New asset")
-            .inlineTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") {
-                        action.run {
-                            var body: [String: Any] = ["name": name]
-                            if let typeId { body["assetTypeId"] = typeId }
-                            if !description.isEmpty { body["description"] = description }
-                            if !address.isEmpty { body["address"] = address }
-                            if useLocation, let here = try await locator.current() {
-                                body["lat"] = here.coordinate.latitude
-                                body["lon"] = here.coordinate.longitude
-                            }
-                            _ = try await model.client?.createAsset(body)
-                            model.changed()
-                            dismiss()
-                        }
+            ToolbarItem {
+                Menu {
+                    Picker("Type", selection: $typeFilter) {
+                        Text("All types").tag(ID?.none)
+                        ForEach(store.archive.sortedTypes) { Text($0.label).tag(ID?.some($0.id)) }
                     }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || action.running)
-                }
+                    Button("Edit types…") { showingTypes = true }
+                } label: { Label("Types", systemImage: "line.3.horizontal.decrease.circle") }
             }
-            .errorAlert(action)
+            ToolbarItem { Button { editing = Asset(name: "") } label: { Label("New asset", systemImage: "plus") } }
         }
-        #if os(macOS)
-        .frame(minWidth: 420, minHeight: 360)
-        #endif
+        .sheet(item: $editing) { AssetEditor(asset: $0) }
+        .sheet(isPresented: $showingTypes) { AssetTypesView() }
+    }
+}
+
+struct AssetTreeRow: View {
+    @Environment(Store.self) private var store
+    let asset: Asset
+    @State private var expanded = false
+
+    var body: some View {
+        let children = store.archive.children(of: asset.id)
+        if children.isEmpty {
+            NavigationLink(value: AssetLink(id: asset.id)) { AssetRow(asset: asset) }
+        } else {
+            DisclosureGroup(isExpanded: $expanded) {
+                ForEach(children) { AssetTreeRow(asset: $0) }
+            } label: {
+                NavigationLink(value: AssetLink(id: asset.id)) { AssetRow(asset: asset) }
+            }
+        }
     }
 }
 
 struct AssetDetailView: View {
-    @Environment(AppModel.self) private var model
-    let assetId: String
-    let title: String
-    @State private var asset: Asset?
-    @State private var feed = MediaFeed()
-    @State private var files: [FileDocument] = []
-    @State private var drawings: [Drawing] = []
-    @State private var notes: [NoteLink] = []
-    @State private var error: String?
-    @State private var action = Action()
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let id: ID
+    @State private var editing: Asset?
+    @State private var addingChild: Asset?
+    @State private var includeChildren = true
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if let error { ErrorRow(message: error) { Task { await load() } } }
-                if let asset { info(asset) }
-                if !feed.items.isEmpty {
-                    Text("Photos & videos (\(feed.total))").font(.headline)
-                    MediaGrid(feed: feed)
-                }
-                if !drawings.isEmpty {
-                    Text("Drawings (\(drawings.count))").font(.headline)
-                    ForEach(drawings) { d in
-                        NavigationLink(value: d) { DrawingRow(drawing: d).padding(.vertical, 4) }.buttonStyle(.plain)
-                        Divider()
-                    }
-                }
-                if !files.isEmpty {
-                    Text("Files (\(files.count))").font(.headline)
-                    ForEach(files) { f in
-                        NavigationLink(value: f) { FileRow(file: f).padding(.vertical, 4) }.buttonStyle(.plain)
-                        Divider()
-                    }
-                }
-            }
-            .padding()
+        if let a = store.archive.asset(id) { content(a) } else {
+            EmptyState(title: "Gone", symbol: "building.2", message: "This asset has been deleted.")
         }
-        .navigationTitle(asset?.name ?? title)
-        .refreshable { await load() }
-        .task(id: model.revision) { await load() }
-        .errorAlert(action)
     }
 
-    private func load() async {
-        guard let c = model.client else { return }
-        feed.query.assetId = assetId
-        do {
-            async let a = c.asset(assetId)
-            async let f = c.files(assetId: assetId)
-            async let d = c.drawings(assetId: assetId)
-            async let n = c.noteLinks(assetId: assetId)
-            await feed.reload(c)
-            let page = try await f
-            (asset, drawings, notes) = try await (a, d, n)
-            files = page.items
-            error = nil
-        } catch is CancellationError {
-        } catch { self.error = error.localizedDescription }
-    }
-
-    @ViewBuilder private func info(_ asset: Asset) -> some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 8) {
-                InfoRow("Type", asset.assetType?.label)
-                if let parent = asset.parent {
-                    NavigationLink(value: parent) { LabeledContent("Part of") { Text(parent.name).foregroundStyle(.tint) } }.buttonStyle(.plain)
+    private func content(_ a: Asset) -> some View {
+        let media = store.archive.media(on: id, includingChildren: includeChildren)
+        let files = store.archive.files(on: id)
+        let drawings = store.archive.drawings(for: id)
+        let due = store.archive.inspectionsDue().first { $0.id == id }
+        return List {
+            Section {
+                TypeBadge(type: store.archive.type(of: a))
+                if let p = a.parentID, let parent = store.archive.asset(p) {
+                    NavigationLink(value: AssetLink(id: p)) { LabeledContent("Part of", value: parent.name) }
                 }
-                InfoRow("Address", asset.address)
-                if let d = asset.description, !d.isEmpty { Text(d).frame(maxWidth: .infinity, alignment: .leading) }
-                if let interval = asset.inspectionIntervalDays {
-                    LabeledContent("Inspection") {
-                        Text("Every \(interval) days · last \(asset.lastInspectedAt.map { Format.day($0) } ?? "never")")
-                    }
-                    if model.isAdmin {
-                        Button("Mark inspected today") {
-                            action.run { self.asset = try await model.client?.markInspected(asset.id); model.changed() }
+                InfoRow("Address", a.address)
+                InfoRow("Coordinates", Format.coordinate(a.latitude, a.longitude))
+                if let notes = a.notes, !notes.isEmpty { Text(notes).textSelection(.enabled) }
+            }
+
+            if let lat = a.latitude, let lon = a.longitude, Geo.isValid(latitude: lat, longitude: lon) {
+                Section {
+                    Map(initialPosition: .region(MKCoordinateRegion(center: .init(latitude: lat, longitude: lon),
+                                                                    latitudinalMeters: 800, longitudinalMeters: 800))) {
+                        Marker(a.name, coordinate: .init(latitude: lat, longitude: lon))
+                        ForEach(media.filter(\.hasLocation).prefix(100)) { m in
+                            Annotation("", coordinate: .init(latitude: m.latitude!, longitude: m.longitude!)) {
+                                Circle().fill(.orange).frame(width: 8, height: 8)
+                            }
                         }
-                        .buttonStyle(.bordered)
+                    }
+                    .frame(height: 200)
+                    .listRowInsets(EdgeInsets())
+                }
+            }
+
+            if let interval = a.inspectionIntervalDays {
+                Section("Inspection") {
+                    LabeledContent("Every", value: "\(interval) days")
+                    LabeledContent("Last", value: Format.day(a.lastInspectedAt))
+                    if let due {
+                        LabeledContent("Due", value: Format.day(due.dueAt)).foregroundStyle(due.overdue ? Color.red : Color.primary)
+                    }
+                    Button("Inspected today") { store.change { $0.markInspected(id) } }
+                }
+            }
+
+            let children = store.archive.children(of: id)
+            Section("Inside (\(children.count))") {
+                ForEach(children) { c in NavigationLink(value: AssetLink(id: c.id)) { AssetRow(asset: c) } }
+                Button { addingChild = Asset(name: "", typeID: nil, parentID: id) } label: { Label("Add a part", systemImage: "plus") }
+            }
+
+            Section {
+                if media.isEmpty {
+                    Text("No photos yet").foregroundStyle(.secondary)
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 4)], spacing: 4) {
+                        ForEach(media.prefix(60)) { m in
+                            NavigationLink(value: MediaLink(id: m.id)) { MediaThumb(item: m).aspectRatio(1, contentMode: .fit) }
+                                .buttonStyle(.plain)
+                        }
                     }
                 }
-            }
-        }
-        if let children = asset.children, !children.isEmpty {
-            GroupBox("Contains") {
-                ForEach(children) { child in
-                    NavigationLink(value: child) { AssetRow(asset: child) }.buttonStyle(.plain)
+            } header: {
+                HStack {
+                    Text("Photos (\(media.count))")
+                    Spacer()
+                    if !children.isEmpty { Toggle("With parts", isOn: $includeChildren).toggleStyle(.button).font(.caption) }
                 }
             }
+
+            if !drawings.isEmpty {
+                Section("Drawings (\(drawings.count))") {
+                    ForEach(drawings) { d in NavigationLink(value: DrawingLink(id: d.id)) { DrawingRow(drawing: d) } }
+                }
+            }
+            if !files.isEmpty {
+                Section("Files (\(files.count))") {
+                    ForEach(files) { f in NavigationLink(value: FileLink(id: f.id)) { FileRow(file: f) } }
+                }
+            }
+
+            Section("Notes") {
+                NotesList(assetID: id, drawingID: nil)
+            }
+
+            Section {
+                Button("Delete asset", role: .destructive) {
+                    store.change { $0.trash(asset: id) }
+                    dismiss()
+                }
+            } footer: {
+                Text("Its photos and files stay in the archive, unfiled; its parts move up a level.")
+            }
         }
-        if !notes.isEmpty {
-            GroupBox("Notes") {
-                ForEach(notes) { note in
-                    if let url = URL(string: note.url) {
-                        Link(destination: url) { Label(note.label, systemImage: "note.text").frame(maxWidth: .infinity, alignment: .leading) }
+        .navigationTitle(a.name)
+        .toolbar { Button("Edit") { editing = a } }
+        .sheet(item: $editing) { AssetEditor(asset: $0) }
+        .sheet(item: $addingChild) { AssetEditor(asset: $0) }
+    }
+}
+
+/// Links to notes (Obsidian, or any page) on an asset or a drawing.
+struct NotesList: View {
+    @Environment(Store.self) private var store
+    @Environment(\.openURL) private var openURL
+    let assetID: ID?
+    let drawingID: ID?
+    @State private var adding = false
+    @State private var url = ""
+    @State private var label = ""
+
+    var body: some View {
+        ForEach(store.archive.notes(assetID: assetID, drawingID: drawingID)) { n in
+            Button {
+                if let u = URL(string: n.url) { openURL(u) }
+            } label: {
+                Label(n.label.isEmpty ? n.url : n.label, systemImage: n.url.hasPrefix("obsidian:") ? "note.text" : "link")
+            }
+            .swipeActions { Button("Remove", role: .destructive) { store.change { $0.notes[n.id] = nil } } }
+            .contextMenu { Button("Remove", role: .destructive) { store.change { $0.notes[n.id] = nil } } }
+        }
+        Button { adding = true } label: { Label("Link a note", systemImage: "plus") }
+            .alert("Link a note", isPresented: $adding) {
+                TextField("obsidian://… or https://…", text: $url)
+                TextField("Label", text: $label)
+                Button("Link") {
+                    let u = url.trimmingCharacters(in: .whitespaces)
+                    guard URL(string: u)?.scheme != nil else { return }
+                    let note = NoteLink(url: u, label: label.trimmingCharacters(in: .whitespaces), assetID: assetID, drawingID: drawingID)
+                    store.change { $0.notes[note.id] = note }
+                    url = ""; label = ""
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+    }
+}
+
+struct AssetEditor: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State var asset: Asset
+    @State private var hasSchedule = false
+    @State private var locating = false
+    @State private var showingParent = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $asset.name)
+                    Picker("Type", selection: $asset.typeID) {
+                        Text("None").tag(ID?.none)
+                        ForEach(store.archive.sortedTypes) { Text($0.label).tag(ID?.some($0.id)) }
+                    }
+                    Button {
+                        showingParent = true
+                    } label: {
+                        LabeledContent("Part of", value: store.archive.asset(asset.parentID)?.name ?? "Nothing")
+                    }
+                    .buttonStyle(.plain)
+                }
+                Section("Location") {
+                    TextField("Address", text: Binding($asset.address, default: ""))
+                    TextField("Latitude", text: Binding(number: $asset.latitude))
+                    TextField("Longitude", text: Binding(number: $asset.longitude))
+                    Button(locating ? "Finding you…" : "Use where I am") {
+                        locating = true
+                        Task {
+                            if let here = try? await Locator().current() {
+                                asset.latitude = here.coordinate.latitude
+                                asset.longitude = here.coordinate.longitude
+                            }
+                            locating = false
+                        }
+                    }
+                    .disabled(locating)
+                }
+                Section("Inspection") {
+                    Toggle("Inspect regularly", isOn: $hasSchedule)
+                    if hasSchedule {
+                        Stepper("Every \(asset.inspectionIntervalDays ?? 90) days",
+                                value: Binding(get: { asset.inspectionIntervalDays ?? 90 }, set: { asset.inspectionIntervalDays = $0 }),
+                                in: 1...3650, step: 7)
                     }
                 }
+                Section("Notes") {
+                    TextField("Notes", text: Binding($asset.notes, default: ""), axis: .vertical).lineLimit(3...10)
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle(store.archive.assets[asset.id] == nil ? "New asset" : "Edit asset")
+            .inlineTitle()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save).disabled(asset.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .onAppear { hasSchedule = asset.inspectionIntervalDays != nil }
+            .sheet(isPresented: $showingParent) {
+                AssetPickerSheet(current: asset.parentID) { p in
+                    if !store.archive.wouldLoop(asset: asset.id, parent: p) { asset.parentID = p }
+                }
             }
         }
-        if let lat = asset.lat, let lon = asset.lon {
-            let c = CLLocationCoordinate2D(latitude: lat, longitude: lon)
-            Map(initialPosition: .region(MKCoordinateRegion(center: c, latitudinalMeters: 800, longitudinalMeters: 800))) {
-                Marker(asset.name, systemImage: "building.2", coordinate: c)
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 520)
+        #endif
+    }
+
+    private func save() {
+        var a = asset
+        a.name = a.name.trimmingCharacters(in: .whitespaces)
+        if !hasSchedule { a.inspectionIntervalDays = nil } else if a.inspectionIntervalDays == nil { a.inspectionIntervalDays = 90 }
+        if a.address?.isEmpty == true { a.address = nil }
+        if a.notes?.isEmpty == true { a.notes = nil }
+        a.updatedAt = Date()
+        store.change { $0.assets[a.id] = a }
+        dismiss()
+    }
+}
+
+struct AssetTypesView: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var newLabel = ""
+
+    private static let palette = ["#1d4ed8", "#0891b2", "#059669", "#ca8a04", "#ea580c", "#dc2626", "#9333ea", "#475569"]
+    private static let symbols = ["building.2", "drop", "bolt", "gauge.with.dots.needle.33percent", "road.lanes", "leaf", "wrench.and.screwdriver", "antenna.radiowaves.left.and.right"]
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(store.archive.sortedTypes) { t in
+                    HStack {
+                        Menu {
+                            ForEach(Self.symbols, id: \.self) { s in
+                                Button { store.change { $0.assetTypes[t.id]?.symbol = s } } label: { Label(s, systemImage: s) }
+                            }
+                        } label: {
+                            Image(systemName: t.symbol ?? "circle.fill").foregroundStyle(Color(hex: t.color)).frame(width: 28)
+                        }
+                        .menuStyle(.borderlessButton).fixedSize()
+                        TextField("Label", text: Binding(get: { t.label }, set: { v in store.change { $0.assetTypes[t.id]?.label = v } }))
+                        Menu {
+                            ForEach(Self.palette, id: \.self) { c in
+                                Button(c) { store.change { $0.assetTypes[t.id]?.color = c } }
+                            }
+                        } label: { Circle().fill(Color(hex: t.color)).frame(width: 18, height: 18) }
+                        .menuStyle(.borderlessButton).fixedSize()
+                    }
+                }
+                .onDelete { offsets in
+                    let ids = offsets.map { store.archive.sortedTypes[$0].id }
+                    store.change { a in
+                        for id in ids {
+                            a.assetTypes[id] = nil
+                            for x in a.assets.values where x.typeID == id { a.assets[x.id]?.typeID = nil }
+                            for d in a.drawings.values where d.assetTypeIDs.contains(id) { a.drawings[d.id]?.assetTypeIDs.removeAll { $0 == id } }
+                        }
+                    }
+                }
+                HStack {
+                    TextField("New type", text: $newLabel).onSubmit(add)
+                    Button("Add", action: add).disabled(newLabel.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
             }
-            .frame(height: 200)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .navigationTitle("Asset types")
+            .inlineTitle()
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        #if os(macOS)
+        .frame(minWidth: 380, minHeight: 420)
+        #endif
+    }
+
+    private func add() {
+        let label = newLabel.trimmingCharacters(in: .whitespaces)
+        guard !label.isEmpty else { return }
+        let t = AssetType(label: label, color: Self.palette[store.archive.assetTypes.count % Self.palette.count], symbol: "building.2")
+        store.change { $0.assetTypes[t.id] = t }
+        newLabel = ""
+    }
+}
+
+extension Binding where Value == String {
+    /// A text field over an optional string: empty means nil.
+    init(_ source: Binding<String?>, default fallback: String) {
+        self.init(get: { source.wrappedValue ?? fallback }, set: { source.wrappedValue = $0.isEmpty ? nil : $0 })
+    }
+}
+
+extension Binding where Value == String {
+    /// A text field over an optional number: empty or unreadable means nil.
+    init(number source: Binding<Double?>) {
+        self.init(get: { source.wrappedValue.map { String($0) } ?? "" },
+                  set: { source.wrappedValue = Double($0.trimmingCharacters(in: .whitespaces)) })
     }
 }

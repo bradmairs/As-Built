@@ -1,163 +1,253 @@
+import AsBuiltCore
 import SwiftUI
-
-struct DrawingsView: View {
-    @Environment(AppModel.self) private var model
-    @State private var drawings: [Drawing] = []
-    @State private var facets: DrawingFacets?
-    @State private var sets: [DrawingSet] = []
-    @State private var search = ""
-    @State private var discipline: String?
-    @State private var status: String?
-    @State private var error: String?
-    @State private var loaded = false
-
-    var body: some View {
-        List {
-            if let error { ErrorRow(message: error) { Task { await load() } } }
-            let active = sets.filter { $0.status != "ready" }
-            if !active.isEmpty {
-                Section("Drawing sets in progress") {
-                    ForEach(active) { s in
-                        HStack {
-                            Text(s.name)
-                            Spacer()
-                            if s.status == "failed" { Text("Failed").foregroundStyle(.red) }
-                            else { ProgressView(value: s.progress ?? 0).frame(width: 80) }
-                        }
-                    }
-                }
-            }
-            Section {
-                ForEach(drawings) { d in NavigationLink(value: d) { DrawingRow(drawing: d) } }
-            }
-        }
-        .overlay { if loaded && drawings.isEmpty && error == nil { ContentUnavailableView("No drawings", systemImage: "doc.richtext") } }
-        .navigationTitle("Drawings")
-        .searchable(text: $search, prompt: "Number, title, description")
-        .onSubmit(of: .search) { Task { await load() } }
-        .onChange(of: search) { if search.isEmpty { Task { await load() } } }
-        .toolbar {
-            ToolbarItem {
-                Menu {
-                    Picker("Discipline", selection: $discipline) {
-                        Text("All disciplines").tag(String?.none)
-                        ForEach(facets?.disciplines ?? [], id: \.self) { Text($0).tag(String?.some($0)) }
-                    }
-                    Picker("Status", selection: $status) {
-                        Text("All statuses").tag(String?.none)
-                        ForEach(facets?.statuses ?? [], id: \.self) { Text($0).tag(String?.some($0)) }
-                    }
-                } label: {
-                    Label("Filter", systemImage: discipline == nil && status == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                }
-            }
-        }
-        .onChange(of: discipline) { Task { await load() } }
-        .onChange(of: status) { Task { await load() } }
-        .refreshable { await load() }
-        .task(id: model.revision) { await load() }
-    }
-
-    private func load() async {
-        guard let c = model.client else { return }
-        do {
-            async let d = c.drawings(q: search.isEmpty ? nil : search, discipline: discipline, status: status)
-            async let f = c.drawingFacets()
-            async let s = c.drawingSets()
-            (drawings, facets, sets) = try await (d, f, s)
-            error = nil
-        } catch is CancellationError {
-        } catch { self.error = error.localizedDescription }
-        loaded = true
-    }
-}
 
 struct DrawingRow: View {
     let drawing: Drawing
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                if let n = drawing.drawingNumber { Text(n).font(.subheadline.monospaced()).foregroundStyle(.secondary) }
-                if let r = drawing.revision { Text("Rev \(r)").font(.caption).padding(.horizontal, 6).background(.quaternary, in: Capsule()) }
-                Spacer()
-                if let s = drawing.status { Text(s).font(.caption).foregroundStyle(.secondary) }
+        HStack(spacing: 12) {
+            if let f = drawing.fileID {
+                StoredThumb(id: f, symbol: "doc.richtext").frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 6))
+            } else {
+                Image(systemName: "doc.richtext").frame(width: 44, height: 44).foregroundStyle(.secondary)
             }
-            Text(drawing.title).lineLimit(2)
-            let tags = (drawing.assetTypes ?? []).map(\.label) + (drawing.assets ?? []).map(\.name)
-            if !tags.isEmpty || drawing.discipline != nil {
-                Text(([drawing.discipline].compactMap { $0 } + tags).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text([drawing.number, drawing.revision.map { "Rev \($0)" }].compactMap { $0 }.joined(separator: " ").isEmpty
+                     ? drawing.title : [drawing.number, drawing.revision.map { "Rev \($0)" }].compactMap { $0 }.joined(separator: " "))
+                    .font(.body.monospaced())
+                if drawing.number != nil { Text(drawing.title).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            }
+            Spacer()
+            if let status = drawing.status { Text(status).font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(.quaternary, in: Capsule()) }
+        }
+    }
+}
+
+struct DrawingsView: View {
+    @Environment(Store.self) private var store
+    @State private var query = ""
+    @State private var discipline: String?
+    @State private var status: String?
+    @State private var bySet = false
+    @State private var adding: Drawing?
+
+    var body: some View {
+        let words = Search.words(query)
+        let drawings = store.archive.liveDrawings.filter { d in
+            (discipline == nil || d.discipline == discipline) && (status == nil || d.status == status)
+                && (words.isEmpty || Search.matches(words, in: [d.number, d.title, d.revision, d.discipline, d.notes, d.fileID.flatMap { store.archive.files[$0]?.text }]))
+        }
+        List {
+            if store.archive.liveDrawings.isEmpty {
+                EmptyState(title: "No drawings yet", symbol: "doc.richtext", message: "Import a drawing set (a multi-sheet PDF) from Add; each sheet's number, revision and title are read from its title block.")
+            }
+            if bySet {
+                ForEach(store.archive.drawingSets.values.filter { $0.deletedAt == nil }.sorted { $0.createdAt > $1.createdAt }) { set in
+                    let sheets = drawings.filter { $0.setID == set.id }
+                    if !sheets.isEmpty {
+                        Section {
+                            ForEach(sheets) { d in NavigationLink(value: DrawingLink(id: d.id)) { DrawingRow(drawing: d) } }
+                        } header: {
+                            NavigationLink(value: SetLink(id: set.id)) { Text(set.name) }
+                        }
+                    }
+                }
+                let loose = drawings.filter { $0.setID == nil }
+                if !loose.isEmpty {
+                    Section("Not in a set") {
+                        ForEach(loose) { d in NavigationLink(value: DrawingLink(id: d.id)) { DrawingRow(drawing: d) } }
+                    }
+                }
+            } else {
+                ForEach(drawings) { d in
+                    NavigationLink(value: DrawingLink(id: d.id)) { DrawingRow(drawing: d) }
+                        .swipeActions { Button("Delete", role: .destructive) { store.change { $0.trash(drawing: d.id) } } }
+                }
             }
         }
+        .searchable(text: $query, prompt: "Number, title, text on the sheet")
+        .navigationTitle("Drawings")
+        .toolbar {
+            ToolbarItem {
+                Menu {
+                    Toggle("Group by set", isOn: $bySet)
+                    Picker("Discipline", selection: $discipline) {
+                        Text("Any discipline").tag(String?.none)
+                        ForEach(store.archive.disciplines, id: \.self) { Text($0).tag(String?.some($0)) }
+                    }
+                    Picker("Status", selection: $status) {
+                        Text("Any status").tag(String?.none)
+                        ForEach(store.archive.statuses, id: \.self) { Text($0).tag(String?.some($0)) }
+                    }
+                } label: { Label("Filter", systemImage: "line.3.horizontal.decrease.circle") }
+            }
+            ToolbarItem { Button { adding = Drawing(title: "") } label: { Label("New drawing", systemImage: "plus") } }
+        }
+        .sheet(item: $adding) { DrawingEditor(drawing: $0) }
     }
 }
 
 struct DrawingDetailView: View {
-    @Environment(AppModel.self) private var model
-    let drawingId: String
-    let title: String
-    @State private var drawing: Drawing?
-    @State private var notes: [NoteLink] = []
-    @State private var error: String?
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let id: ID
+    @State private var editing: Drawing?
 
     var body: some View {
-        Form {
-            if let error { ErrorRow(message: error) }
-            if let d = drawing {
-                if let file = d.file {
-                    Section {
-                        Label(file.fileName, systemImage: "doc.richtext")
-                        FilePreviewButton(fileId: file.id, fileName: file.fileName)
+        if let d = store.archive.drawings[id], d.deletedAt == nil { content(d) } else {
+            EmptyState(title: "Gone", symbol: "doc.richtext", message: "This drawing has been deleted.")
+        }
+    }
+
+    private func content(_ d: Drawing) -> some View {
+        let revisions = store.archive.revisions(of: d)
+        return Form {
+            if let f = d.fileID, let file = store.archive.files[f] {
+                Section {
+                    StoredThumb(id: f, symbol: "doc.richtext").frame(maxWidth: .infinity, minHeight: 200, maxHeight: 360)
+                        .listRowInsets(EdgeInsets())
+                    OpenFileButton(id: f, name: file.fileName)
+                }
+            }
+            Section {
+                InfoRow("Number", d.number)
+                InfoRow("Revision", d.revision)
+                InfoRow("Title", d.title)
+                InfoRow("Discipline", d.discipline)
+                InfoRow("Status", d.status)
+                InfoRow("Date", d.drawingDate.map { Format.day($0) })
+                InfoRow("Address", d.address)
+                if let s = d.setID, let set = store.archive.drawingSets[s] {
+                    NavigationLink(value: SetLink(id: s)) { LabeledContent("Set", value: "\(set.name), sheet \(d.sheetNumber ?? 0)") }
+                }
+                if let notes = d.notes, !notes.isEmpty { Text(notes) }
+            }
+            if !d.assetIDs.isEmpty || !d.assetTypeIDs.isEmpty {
+                Section("Applies to") {
+                    ForEach(d.assetIDs.compactMap { store.archive.asset($0) }) { a in NavigationLink(value: AssetLink(id: a.id)) { AssetRow(asset: a) } }
+                    ForEach(d.assetTypeIDs.compactMap { store.archive.assetTypes[$0] }) { t in
+                        Label("Every \(t.label)", systemImage: t.symbol ?? "circle.fill").foregroundStyle(Color(hex: t.color))
                     }
                 }
-                Section("Title block") {
-                    InfoRow("Number", d.drawingNumber)
-                    InfoRow("Title", d.title)
-                    InfoRow("Revision", d.revision)
-                    InfoRow("Discipline", d.discipline)
-                    InfoRow("Status", d.status)
-                    InfoRow("Date", d.drawingDate.map { Format.day($0) })
-                    InfoRow("Address", d.address)
-                    if let set = d.set { InfoRow("Set", "\(set.name)\(d.sheetNumber.map { ", sheet \($0)" } ?? "")") }
-                    if let desc = d.description, !desc.isEmpty { Text(desc) }
+            }
+            if !revisions.isEmpty {
+                Section("Other revisions") {
+                    ForEach(revisions) { r in NavigationLink(value: DrawingLink(id: r.id)) { DrawingRow(drawing: r) } }
                 }
-                if let types = d.assetTypes, !types.isEmpty {
-                    Section("Asset types") { ForEach(types) { Text($0.label) } }
-                }
-                if let assets = d.assets, !assets.isEmpty {
-                    Section("Assets") { ForEach(assets) { a in NavigationLink(value: a) { Text(a.name) } } }
-                }
-                if let revs = d.revisions, !revs.isEmpty {
-                    Section("Other revisions") {
-                        ForEach(revs) { r in
-                            NavigationLink(value: DrawingLink(id: r.id, title: r.title)) {
-                                LabeledContent(r.revision.map { "Rev \($0)" } ?? r.title, value: r.status ?? "")
-                            }
-                        }
-                    }
-                }
-                if !notes.isEmpty {
-                    Section("Notes") {
-                        ForEach(notes) { n in if let url = URL(string: n.url) { Link(n.label, destination: url) } }
-                    }
-                }
-            } else if error == nil {
-                ProgressView()
+            }
+            Section("Notes") { NotesList(assetID: nil, drawingID: id) }
+            Section {
+                Button("Move to Trash", role: .destructive) { store.change { $0.trash(drawing: id) }; dismiss() }
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(drawing?.drawingNumber ?? title)
+        .navigationTitle(d.number ?? d.title)
         .inlineTitle()
-        .task {
-            guard let c = model.client else { return }
-            do {
-                async let d = c.drawing(drawingId)
-                async let n = c.noteLinks(drawingId: drawingId)
-                (drawing, notes) = try await (d, n)
-            } catch is CancellationError {
-            } catch { self.error = error.localizedDescription }
-        }
+        .toolbar { Button("Edit") { editing = d } }
+        .sheet(item: $editing) { DrawingEditor(drawing: $0) }
     }
 }
 
-/// A drawing known by id and title (another revision of the one on screen).
-struct DrawingLink: Hashable { let id: String; let title: String }
+struct DrawingEditor: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State var drawing: Drawing
+    @State private var pickingAsset = false
+    @State private var hasDate = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Number", text: Binding(optional: $drawing.number))
+                    TextField("Revision", text: Binding(optional: $drawing.revision))
+                    TextField("Title", text: $drawing.title)
+                    TextField("Discipline", text: Binding(optional: $drawing.discipline))
+                    TextField("Status", text: Binding(optional: $drawing.status))
+                    Toggle("Dated", isOn: $hasDate)
+                    if hasDate {
+                        DatePicker("Date", selection: Binding(get: { drawing.drawingDate ?? Date() }, set: { drawing.drawingDate = $0 }),
+                                   displayedComponents: .date)
+                    }
+                    TextField("Address", text: Binding(optional: $drawing.address))
+                }
+                Section("Applies to assets") {
+                    ForEach(drawing.assetIDs, id: \.self) { a in Text(store.archive.asset(a)?.name ?? "Deleted asset") }
+                        .onDelete { drawing.assetIDs.remove(atOffsets: $0) }
+                    Button { pickingAsset = true } label: { Label("Add an asset", systemImage: "plus") }
+                }
+                Section("Applies to every asset of type") {
+                    ForEach(store.archive.sortedTypes) { t in
+                        Toggle(t.label, isOn: Binding(get: { drawing.assetTypeIDs.contains(t.id) }, set: { on in
+                            if on { drawing.assetTypeIDs.append(t.id) } else { drawing.assetTypeIDs.removeAll { $0 == t.id } }
+                        }))
+                    }
+                }
+                Section("Notes") {
+                    TextField("Notes", text: Binding(optional: $drawing.notes), axis: .vertical)
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle(store.archive.drawings[drawing.id] == nil ? "New drawing" : "Edit drawing")
+            .inlineTitle()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        var d = drawing
+                        if !hasDate { d.drawingDate = nil }
+                        d.updatedAt = Date()
+                        store.change { $0.drawings[d.id] = d }
+                        dismiss()
+                    }
+                    .disabled(drawing.title.trimmingCharacters(in: .whitespaces).isEmpty && (drawing.number ?? "").isEmpty)
+                }
+            }
+            .onAppear { hasDate = drawing.drawingDate != nil }
+            .sheet(isPresented: $pickingAsset) {
+                AssetPickerSheet(current: nil, allowNone: false) { a in
+                    if let a, !drawing.assetIDs.contains(a) { drawing.assetIDs.append(a) }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 560)
+        #endif
+    }
+}
+
+struct DrawingSetView: View {
+    @Environment(Store.self) private var store
+    let id: ID
+
+    var body: some View {
+        let set = store.archive.drawingSets[id]
+        let sheets = store.archive.sheets(of: id)
+        List {
+            if let f = set?.fileID, let file = store.archive.files[f] {
+                Section { OpenFileButton(id: f, name: file.fileName) }
+            }
+            Section("Sheets (\(sheets.count))") {
+                ForEach(sheets) { d in NavigationLink(value: DrawingLink(id: d.id)) { DrawingRow(drawing: d) } }
+            }
+            Section {
+                Button("Delete set and its sheets", role: .destructive) {
+                    store.change { a in
+                        for d in sheets { a.trash(drawing: d.id); if let f = d.fileID { a.trash(file: f) } }
+                        a.drawingSets[id]?.deletedAt = Date()
+                    }
+                }
+            }
+        }
+        .navigationTitle(set?.name ?? "Drawing set")
+    }
+}
+
+extension Binding where Value == String {
+    /// A text field over an optional string, trimmed: empty means nil.
+    init(optional source: Binding<String?>) {
+        self.init(get: { source.wrappedValue ?? "" }, set: {
+            let t = $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            source.wrappedValue = t.isEmpty ? nil : $0
+        })
+    }
+}
