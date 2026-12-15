@@ -35,6 +35,7 @@ struct AccountView: View {
             } footer: {
                 Text("At least 8 characters. Changing it signs out every other device.")
             }
+            TwoFactorSection()
             Section("Signed-in devices") {
                 ForEach(sessions) { s in
                     HStack {
@@ -54,7 +55,7 @@ struct AccountView: View {
             }
             Section("About") {
                 LabeledContent("As-Built", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
-                Text("Two-factor setup, users, API keys, the audit log and the Trash are in the web app.").font(.caption).foregroundStyle(.secondary)
+                Text("Users, API keys, the audit log and the Trash are in the web app.").font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

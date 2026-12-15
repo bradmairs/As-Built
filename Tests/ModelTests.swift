@@ -78,4 +78,22 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(c.url("/media", query: ["q": "pump 4", "kind": nil, "page": "2"]).absoluteString,
                        "http://nas.local:8080/api/media?page=2&q=pump%204")
     }
+
+    func testAskSearch() throws {
+        let r = try decode(AskSearchResponse.self, """
+        {"query":"valves","assets":[],"media":[],"files":[],"drawings":[],
+        "interpretation":{"keywords":["valve","reservoir"],"from":"2026-03-01T00:00:00.000Z"}}
+        """)
+        XCTAssertEqual(r.interpretation?.keywords, ["valve", "reservoir"])
+        XCTAssertTrue(r.plain.media.isEmpty)
+    }
+
+    func testDuplicatesAndTags() throws {
+        let d = try decode(DuplicatesResponse.self, #"{"groups":[{"checksum":"abc","count":2,"items":[]}],"totalDuplicateFiles":1,"wastedBytes":2048}"#)
+        XCTAssertEqual(d.groups.first?.id, "abc")
+        let t = try decode([TagCount].self, #"[{"id":"t","name":"valve","_count":{"media":4}}]"#)
+        XCTAssertEqual(t.first?._count?.media, 4)
+        let s = try decode(TotpSetup.self, #"{"secret":"JBSWY3DP","otpauthUrl":"otpauth://totp/x?secret=JBSWY3DP"}"#)
+        XCTAssertEqual(s.secret, "JBSWY3DP")
+    }
 }

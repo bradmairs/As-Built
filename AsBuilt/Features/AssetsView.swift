@@ -139,6 +139,8 @@ struct AssetDetailView: View {
     @State private var notes: [NoteLink] = []
     @State private var error: String?
     @State private var action = Action()
+    @State private var editing = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
@@ -167,6 +169,19 @@ struct AssetDetailView: View {
             .padding()
         }
         .navigationTitle(asset?.name ?? title)
+        .toolbar {
+            if model.isAdmin, asset != nil {
+                ToolbarItem { Button("Edit") { editing = true } }
+            }
+        }
+        .sheet(isPresented: $editing) {
+            if let asset {
+                EditAssetSheet(asset: asset, onSaved: { saved in
+                    // PATCH answers without children; keep the ones already shown.
+                    self.asset = saved.children == nil ? Asset(copying: saved, children: asset.children) : saved
+                }, onDeleted: { dismiss() })
+            }
+        }
         .refreshable { await load() }
         .task(id: model.revision) { await load() }
         .errorAlert(action)
@@ -218,13 +233,9 @@ struct AssetDetailView: View {
                 }
             }
         }
-        if !notes.isEmpty {
+        if !notes.isEmpty || model.isAdmin {
             GroupBox("Notes") {
-                ForEach(notes) { note in
-                    if let url = URL(string: note.url) {
-                        Link(destination: url) { Label(note.label, systemImage: "note.text").frame(maxWidth: .infinity, alignment: .leading) }
-                    }
-                }
+                NoteLinksSection(assetId: asset.id, notes: $notes).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         if let lat = asset.lat, let lon = asset.lon {

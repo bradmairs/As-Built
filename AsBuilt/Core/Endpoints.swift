@@ -19,6 +19,11 @@ extension APIClient {
     func sessions() async throws -> [AuthSession] { try await get("/auth/sessions") }
     func revokeSession(_ id: String) async throws { try await delete("/auth/sessions/\(id)") }
 
+    func totpStatus() async throws -> TotpStatus { try await get("/auth/2fa/status") }
+    func totpSetup() async throws -> TotpSetup { try await post("/auth/2fa/setup") }
+    func totpEnable(code: String) async throws { try await postVoid("/auth/2fa/enable", body: ["code": code]) }
+    func totpDisable(password: String) async throws { try await postVoid("/auth/2fa/disable", body: ["password": password]) }
+
     // Stats
     func stats() async throws -> Stats { try await get("/stats") }
     func activity(days: Int = 30) async throws -> ActivityStats {
@@ -28,6 +33,7 @@ extension APIClient {
 
     // Search
     func search(_ q: String) async throws -> SearchResponse { try await get("/search", query: ["q": q]) }
+    func askSearch(_ question: String) async throws -> AskSearchResponse { try await get("/search/ask", query: ["question": question]) }
 
     // Media
     struct MediaQuery: Hashable {
@@ -37,6 +43,8 @@ extension APIClient {
         var q: String?
         var unassigned = false
         var needsReview = false
+        var from: String?
+        var to: String?
         var page = 1
         var pageSize = 60
     }
@@ -44,7 +52,7 @@ extension APIClient {
         try await get("/media", query: [
             "assetId": m.assetId, "kind": m.kind?.rawValue, "tag": m.tag, "q": m.q,
             "unassigned": m.unassigned ? "true" : nil, "needsReview": m.needsReview ? "true" : nil,
-            "page": "\(m.page)", "pageSize": "\(m.pageSize)",
+            "from": m.from, "to": m.to, "page": "\(m.page)", "pageSize": "\(m.pageSize)",
         ])
     }
     func mediaItem(_ id: String) async throws -> MediaItem { try await get("/media/\(id)") }
@@ -56,6 +64,12 @@ extension APIClient {
     func bulkAssign(_ ids: [String], assetId: String?) async throws -> CountResponse {
         try await post("/media/bulk-assign", body: ["ids": ids, "assetId": assetId.map { $0 as Any } ?? NSNull()])
     }
+    func bulkTag(_ ids: [String], tagNames: [String]) async throws -> CountResponse {
+        try await post("/media/bulk-tag", body: ["ids": ids, "tagNames": tagNames])
+    }
+    func bulkDelete(_ ids: [String]) async throws -> CountResponse { try await post("/media/bulk-delete", body: ["ids": ids]) }
+    func duplicates() async throws -> DuplicatesResponse { try await get("/media/duplicates") }
+    func tags() async throws -> [TagCount] { try await get("/tags") }
     func geo() async throws -> [MediaGeoItem] { (try await get("/media/geo") as GeoResponse).items }
     func uploadMedia(data: Data, fileName: String, mimeType: String, assetId: String?, latitude: Double?, longitude: Double?) async throws -> MediaItem {
         var fields: [String: String] = [:]
@@ -69,11 +83,21 @@ extension APIClient {
     func asset(_ id: String) async throws -> Asset { try await get("/assets/\(id)") }
     func createAsset(_ body: [String: Any]) async throws -> Asset { try await post("/assets", body: body) }
     func updateAsset(_ id: String, _ body: [String: Any]) async throws -> Asset { try await patch("/assets/\(id)", body: body) }
+    func deleteAsset(_ id: String) async throws { try await delete("/assets/\(id)") }
     func markInspected(_ id: String) async throws -> Asset { try await post("/assets/\(id)/mark-inspected") }
     func assetTypes() async throws -> [AssetType] { try await get("/asset-types") }
     func noteLinks(assetId: String? = nil, drawingId: String? = nil) async throws -> [NoteLink] {
         try await get("/note-links", query: ["assetId": assetId, "drawingId": drawingId])
     }
+
+    func createNoteLink(assetId: String? = nil, drawingId: String? = nil, url: String, label: String?) async throws -> NoteLink {
+        var body: [String: Any] = ["url": url]
+        if let assetId { body["assetId"] = assetId }
+        if let drawingId { body["drawingId"] = drawingId }
+        if let label, !label.isEmpty { body["label"] = label }
+        return try await post("/note-links", body: body)
+    }
+    func deleteNoteLink(_ id: String) async throws { try await delete("/note-links/\(id)") }
 
     // Files
     func files(q: String? = nil, assetId: String? = nil, category: String? = nil, needsReview: Bool = false, page: Int = 1) async throws -> Paginated<FileDocument> {

@@ -4,7 +4,7 @@ Native **iPhone, iPad and Mac** apps for the [Siris Engineering Archive](https:/
 site photos, videos, files, drawings and assets from your own self-hosted archive, with the camera, Photos, Quick Look,
 Maps and Files built in.
 
-**Version 1.0.0** ([release notes](docs/releases/1.0.0.md)), matching **Engineering Archive 2.4.1**
+**Version 1.1.0** ([release notes](docs/releases/1.1.0.md)), matching **Engineering Archive 2.4.1**
 ([`UPSTREAM_VERSION`](UPSTREAM_VERSION)). What the native apps do, and what is still web-only: [PARITY.md](PARITY.md).
 
 ## How it works

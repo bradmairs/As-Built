@@ -281,6 +281,39 @@ struct SearchResponse: Decodable {
     let drawings: [Drawing]
 }
 
+struct AskSearchResponse: Decodable {
+    struct Interpretation: Decodable { let keywords: [String]; let from: String?; let to: String? }
+    let assets: [Asset]
+    let media: [MediaItem]
+    let files: [FileDocument]
+    let drawings: [Drawing]
+    let interpretation: Interpretation?
+    var plain: SearchResponse { SearchResponse(query: nil, assets: assets, media: media, files: files, drawings: drawings) }
+}
+
+struct TagCount: Decodable, Identifiable, Hashable {
+    struct Count: Decodable, Hashable { let media: Int }
+    let id: String
+    let name: String
+    let _count: Count?
+}
+
+struct DuplicateGroup: Decodable, Identifiable, Hashable {
+    let checksum: String
+    let count: Int
+    let items: [MediaItem]
+    var id: String { checksum }
+}
+
+struct DuplicatesResponse: Decodable {
+    let groups: [DuplicateGroup]
+    let totalDuplicateFiles: Int
+    let wastedBytes: Int
+}
+
+struct TotpStatus: Decodable { let enabled: Bool }
+struct TotpSetup: Decodable { let secret: String; let otpauthUrl: String }
+
 struct ScanRun: Codable, Identifiable, Hashable {
     let id: String
     let target: String
@@ -296,3 +329,13 @@ struct CountResponse: Decodable { let count: Int }
 
 /// The server's `{ "error": "..." }` body.
 struct ServerError: Decodable { let error: String }
+
+extension Asset {
+    /// The same asset with other children (an edit's answer doesn't carry them).
+    init(copying a: Asset, children: [Asset]?) {
+        self.init(id: a.id, name: a.name, assetTypeId: a.assetTypeId, assetType: a.assetType, description: a.description,
+                  lat: a.lat, lon: a.lon, address: a.address, parentId: a.parentId, createdAt: a.createdAt,
+                  updatedAt: a.updatedAt, inspectionIntervalDays: a.inspectionIntervalDays, lastInspectedAt: a.lastInspectedAt,
+                  parent: a.parent, children: children, _count: a._count)
+    }
+}

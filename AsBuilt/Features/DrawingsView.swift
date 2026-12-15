@@ -135,10 +135,8 @@ struct DrawingDetailView: View {
                         }
                     }
                 }
-                if !notes.isEmpty {
-                    Section("Notes") {
-                        ForEach(notes) { n in if let url = URL(string: n.url) { Link(n.label, destination: url) } }
-                    }
+                if !notes.isEmpty || model.isAdmin {
+                    Section("Notes") { NoteLinksSection(drawingId: d.id, notes: $notes) }
                 }
             } else if error == nil {
                 ProgressView()

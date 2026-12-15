@@ -56,20 +56,24 @@ server. On Apple Intelligence devices, Apple's on-device model handles the small
 
 ## Releases
 
-### 1.0: the foundation (this release)
+### 1.0: the foundation, shipped
 Native iPhone, iPad and Mac apps covering the core of the web app; upstream link; CI on a Mac. See PARITY.md.
 
-### 1.1: catching up with the web app (Free)
-Gallery tag and date filters, saved searches, multi-select bulk assign/tag/trash; asset edit and delete; new and edited
-drawings, drawing upload, drawing-set upload and review; file organise, rename and revision links; Duplicates;
-two-factor setup; Ask (AI search); add and remove Obsidian notes. Moves most 🟡 rows in PARITY.md to ✅.
+### 1.1: catching up with the web app (Free), shipped
+Gallery tag and date filters and multi-select bulk assign/tag/trash; asset edit and delete; Ask (AI search);
+two-factor setup; Duplicates; add and remove Obsidian notes.
 
-### 1.2: native polish (Free)
+### 1.2: the rest of the web app (Free)
+New and edited drawings, drawing upload, drawing-set upload and review; file organise, rename, suggested names and
+revision links; saved searches; asset types; site visit reports and share links. Moves the remaining 🟡 rows in
+PARITY.md to ✅.
+
+### 1.3: native polish (Free)
 Spotlight, the inspections-due widget, drag and drop (iPad and Mac), keyboard shortcuts and menus on the Mac, several
 windows, a Settings window, state restoration, accessibility pass (VoiceOver, Dynamic Type), localisation-ready strings.
 Also the Faceted A icon (or another concept) redrawn as a final vector icon with Liquid Glass layers.
 
-### 1.3: TestFlight
+### 1.4: TestFlight
 Xcode Cloud workflows as in SETSTRA (Pull requests, Release to TestFlight on merge to main); App Store Connect record
 **As-Built**; register the App ID; an internal TestFlight group. **A demo server for App Review**: an Engineering Archive
 "demo mode" (sample assets, photos and drawings, read-only, reset nightly). That is an Engineering Archive feature,
@@ -97,7 +101,7 @@ LiDAR measure, revision compare, dossier export, defect suggestions, drawing-set
 
 The native app never changes the server. These need server work first, each with its own Engineering Archive release:
 
-- **Demo mode** for App Review (1.3).
+- **Demo mode** for App Review (1.4).
 - **Inspection checklist** templates and results (2.2).
 - **Offline sync helpers**: a "changed since" query per list, so offline mode syncs only what changed (2.0).
 - **Pairing codes**, if passwords and 2FA on the phone prove awkward (as SirisOS did for its apps).

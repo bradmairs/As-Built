@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case dashboard, gallery, review, map, assets, files, drawings, search, upload, account
+    case dashboard, gallery, review, map, assets, files, drawings, duplicates, search, upload, account
     var id: String { rawValue }
 
     var title: String {
@@ -13,6 +13,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .assets: "Assets"
         case .files: "Files"
         case .drawings: "Drawings"
+        case .duplicates: "Duplicates"
         case .search: "Search"
         case .upload: "Upload"
         case .account: "Account"
@@ -28,6 +29,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .assets: "building.2"
         case .files: "folder"
         case .drawings: "doc.richtext"
+        case .duplicates: "square.on.square"
         case .search: "magnifyingglass"
         case .upload: "square.and.arrow.up"
         case .account: "person.crop.circle"
@@ -79,6 +81,7 @@ struct MainView: View {
                     case .assets: AssetsView()
                     case .files: FilesView()
                     case .drawings: DrawingsView()
+                    case .duplicates: DuplicatesView()
                     case .search: SearchView()
                     case .upload: UploadView()
                     case .account: AccountView()
