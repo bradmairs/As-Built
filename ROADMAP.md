@@ -50,32 +50,38 @@ server. On Apple Intelligence devices, Apple's on-device model handles the small
 
 ## Releases
 
-### 0.1: server-free foundation (this release)
+### 0.1: server-free foundation
 SwiftData + iCloud, on-device import and filing, the whole archive (PARITY.md), demo archive; Xcode Cloud scripts and
 SETSTRA versions.
 
-### 0.2: TestFlight
+### 0.2: Pro, first features (this release)
+StoreKit 2 Pro (monthly and lifetime, Restore, Family Sharing, Pro for TestFlight testers), ported from SETSTRA. Ask
+your archive and drafted site visit reports with the bring-your-own assistant (Claude, ChatGPT or Ollama, consent
+first, key in the Keychain). A watched folder on the Mac.
+
+### 0.3: TestFlight
 Brad connects Xcode Cloud (docs/xcode-cloud.md): the Pull requests check replaces the interim GitHub build, and
 `main` goes to TestFlight. The App ID with iCloud and the CloudKit container registered; the schema deployed. Fixes
 from the first builds on real devices.
 
-### 0.3: native polish (Free)
+### 0.4: native polish (Free)
 Spotlight, the inspections-due widget, drag and drop (iPad and Mac), menus and keyboard shortcuts on the Mac, several
 windows, accessibility (VoiceOver, Dynamic Type), string catalogue ready to translate, the final icon (Faceted A or
 another concept) with Liquid Glass layers, an onboarding tour, What's New built from the release notes.
 
-### 0.4: Pro and StoreKit
-StoreKit 2 (subscription group plus lifetime, Restore Purchases, a paywall with price and period), Pro for TestFlight
-testers as in SETSTRA. Ships with **team sharing** (CKShare) and **folder watching** on the Mac.
+### 0.5: team sharing (Pro)
+Share an asset, a site or the whole archive with colleagues through iCloud (CKShare), read-only or with edits. SwiftData
+doesn't sync shared databases, so this needs the records on Core Data with NSPersistentCloudKitContainer, or CloudKit
+directly: a design choice to make first.
 
-### 0.5: the AI assistant (Pro)
-Bring-your-own Claude/ChatGPT/Ollama with consent screens; Ask the archive; describe photos and suggest tags; drafted
-reports; voice notes; drawing-set Q&A; Apple's on-device model for small jobs.
+### 0.6: more from the assistant (Pro)
+Describe photos and suggest tags (sending pictures, with their own consent); voice notes to observations; drawing-set
+Q&A; Apple's on-device model for small jobs, free and offline.
 
-### 0.6: field (Pro)
+### 0.7: field (Pro)
 Site visit mode with the Live Activity; inspection checklists and PDF reports; Pencil markup saved as revisions.
 
-### 0.7 and later (Pro)
+### 0.8 and later (Pro)
 LiDAR measure, revision compare, dossier export, CSV/zip import, an Apple Watch companion (inspections due, voice
 notes, site visit controls).
 

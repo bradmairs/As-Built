@@ -78,5 +78,8 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   matching, tree, search, duplicates, trash, revisions), `Dashboard`, `TitleBlock`, `CSV`, `Files`, `Geo`, `Demo`.
   Tests in `Tests/AsBuiltCoreTests`.
 - `AsBuilt/Core`: `Store` (SwiftData + iCloud), `Importer` (metadata, thumbnails, checksums, OCR, drawing sets),
-  `DemoArt`, `Locator`, `Formatting`.
+  `DemoArt`, `Locator`, `Formatting`; Pro: `ProStore` (StoreKit 2, SETSTRA's), `Keychain`, `AssistantModel`,
+  `FolderWatcher` (Mac).
+- Pro's rules are in AsBuiltKit too: `Pro` (products, features), `Assistant` (providers, settings, consent, the HTTPS
+  each takes), `AssistantContext` (what's sent for a question or a report, and reply links), `FolderWatch`.
 - `AsBuilt/App`, `AsBuilt/Features`: the screens, one file per area. `#if os(iOS)` / `#if os(macOS)` for differences.

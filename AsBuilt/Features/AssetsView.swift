@@ -75,6 +75,8 @@ struct AssetDetailView: View {
     @State private var editing: Asset?
     @State private var addingChild: Asset?
     @State private var includeChildren = true
+    @State private var drafting = false
+    @Environment(ProStore.self) private var pro
 
     var body: some View {
         if let a = store.archive.asset(id) { content(a) } else {
@@ -166,6 +168,14 @@ struct AssetDetailView: View {
             }
 
             Section {
+                if pro.isPro {
+                    Button { drafting = true } label: { Label("Draft a site visit report", systemImage: Pro.Feature.report.symbol) }
+                } else {
+                    ProLock(feature: .report).listRowInsets(EdgeInsets())
+                }
+            }
+
+            Section {
                 Button("Delete asset", role: .destructive) {
                     store.change { $0.trash(asset: id) }
                     dismiss()
@@ -178,6 +188,7 @@ struct AssetDetailView: View {
         .toolbar { Button("Edit") { editing = a } }
         .sheet(item: $editing) { AssetEditor(asset: $0) }
         .sheet(item: $addingChild) { AssetEditor(asset: $0) }
+        .sheet(isPresented: $drafting) { ReportDraftView(assetID: id) }
     }
 }
 

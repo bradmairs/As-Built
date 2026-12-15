@@ -6,6 +6,12 @@ struct SettingsView: View {
     @Environment(Store.self) private var store
     @State private var iCloud = Store.iCloudEnabled
     @State private var confirmingDemoRemoval = false
+    @State private var showingPaywall = false
+    @State private var choosingFolder = false
+    @Environment(ProStore.self) private var pro
+    #if os(macOS)
+    @Environment(FolderWatcher.self) private var watcher
+    #endif
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
@@ -23,6 +29,42 @@ struct SettingsView: View {
             } footer: {
                 Text("Your archive lives on this device and, with sync on, in your own private iCloud, so your iPhone, iPad and Mac share it. There's no As-Built account or server. Changing this takes effect next time As-Built opens.")
             }
+
+            Section {
+                if pro.isPro {
+                    Label(pro.forTesters ? "Pro, unlocked for testing" : "Pro is unlocked", systemImage: "checkmark.seal.fill")
+                        .foregroundStyle(.green)
+                } else {
+                    Button { showingPaywall = true } label: { Label("Get As-Built Pro", systemImage: "sparkles") }
+                }
+                if pro.canTestUnlock { ProTestSwitch() }
+                NavigationLink("AI assistant") { AssistantSettingsView() }
+            } header: {
+                Text("Pro")
+            }
+
+            #if os(macOS)
+            Section {
+                if let folder = watcher.folder {
+                    LabeledContent("Watching", value: folder.path)
+                    Toggle("Import other files too", isOn: Binding(get: { watcher.includeFiles }, set: { watcher.includeFiles = $0 }))
+                    if let last = watcher.lastLook {
+                        Text("Last looked \(Format.dateTime(last)): \(watcher.lastCount) added").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Button(watcher.looking ? "Looking…" : "Look now") { Task { await watcher.look(store: store) } }
+                        .disabled(watcher.looking || !pro.isPro)
+                    Button("Stop watching", role: .destructive) { watcher.stop() }
+                } else if pro.isPro {
+                    Button("Choose a folder to watch…") { choosingFolder = true }
+                } else {
+                    ProLock(feature: .folderWatch)
+                }
+            } header: {
+                Text("Watched folder")
+            } footer: {
+                Text("New photos and videos in the folder (and the folders inside it) are added every few minutes while As-Built is open, filed by location or folder name.")
+            }
+            #endif
 
             Section("Filing") {
                 Stepper("Match photos within \(Int(store.archive.settings.matchRadiusMeters)) m",
@@ -61,6 +103,15 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
+        .sheet(isPresented: $showingPaywall) { PaywallView() }
+        #if os(macOS)
+        .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
+            if case .success(let url) = result {
+                watcher.watch(url)
+                Task { await watcher.look(store: store) }
+            }
+        }
+        #endif
         .confirmationDialog("Remove the demo archive?", isPresented: $confirmingDemoRemoval) {
             Button("Remove", role: .destructive) { store.removeDemo() }
         }

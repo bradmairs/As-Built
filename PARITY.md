@@ -1,11 +1,11 @@
 # Parity with the Engineering Archive web app
 
-As-Built **0.1.0** covers Engineering Archive **2.4.1**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
+As-Built **0.2.0** covers Engineering Archive **2.4.1**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
 equivalent without a server (why). Update this table in every port (docs/porting.md).
 
 | Web app | As-Built | Notes |
 |---|---|---|
-| Media scan of a NAS folder | ✅ | Add → From a folder: photos and videos in it and its subfolders, folder names kept for matching. ⏳ Pro: watch a folder on the Mac. |
+| Media scan of a NAS folder | ✅ | Add → From a folder: photos and videos in it and its subfolders, folder names kept for matching. Pro: a watched folder on the Mac, looked at every few minutes (the web app's scheduled scan). |
 | EXIF, video metadata, thumbnails, checksums, place names | ✅ | On the device (ImageIO, AVFoundation, CryptoKit, Apple's geocoder). |
 | Asset matching (GPS radius, folder names) | ✅ | AsBuiltKit, same rules; radius in Settings. |
 | Dashboard | 🟡 | Totals, to review, 30-day activity, assets by type, inspections due, recent photos, storage. ⏳ organisation rings. |
@@ -22,7 +22,8 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Duplicates | ✅ | Groups by checksum, keep oldest, trash extras. |
 | Trash | ✅ | Restore, empty, kept for a set number of days. |
 | CSV export | ✅ | Assets, photos and drawings, from Settings. ⏳ CSV import, zip export. |
-| Ask, describe photos, summaries (server's Ollama) | ⏳ | Pro AI assistant, bring-your-own Claude/ChatGPT/Ollama (ROADMAP). |
+| Ask, summaries (server's Ollama) | ✅ Pro | Ask your archive and drafted site visit reports, with the person's own Claude, ChatGPT or Ollama. ⏳ describe photos and suggest tags (sending pictures needs its own consent). |
+| Site visit reports | ✅ Pro | Drafted by the assistant from a visit's photos and notes, saved to the asset. |
 | Upload from phone | ✅ | Camera, Photos, Files/Finder. |
 | Sign in, two-factor, users and roles, sessions, audit log | 🚫 | No account: the archive is the person's own, protected by their device and Apple ID. Sharing with a team is Pro (iCloud sharing). |
 | Integrations (API keys), backup, server settings | 🚫 | No server. iCloud keeps the copy; export from Settings. |

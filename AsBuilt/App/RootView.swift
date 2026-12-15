@@ -2,7 +2,7 @@ import AsBuiltCore
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case dashboard, gallery, review, map, assets, drawings, files, search, add, duplicates, trash, settings
+    case dashboard, gallery, review, map, assets, drawings, files, search, ask, add, duplicates, trash, settings
     var id: String { rawValue }
 
     var title: String {
@@ -15,6 +15,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .drawings: "Drawings"
         case .files: "Files"
         case .search: "Search"
+        case .ask: "Ask"
         case .add: "Add"
         case .duplicates: "Duplicates"
         case .trash: "Trash"
@@ -32,6 +33,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .drawings: "doc.richtext"
         case .files: "folder"
         case .search: "magnifyingglass"
+        case .ask: "sparkles"
         case .add: "plus.circle"
         case .duplicates: "square.on.square"
         case .trash: "trash"
@@ -51,7 +53,7 @@ struct RootView: View {
                     ForEach([AppSection.dashboard, .gallery, .review, .map]) { row($0) }
                 }
                 Section("Archive") {
-                    ForEach([AppSection.assets, .drawings, .files, .search]) { row($0) }
+                    ForEach([AppSection.assets, .drawings, .files, .search, .ask]) { row($0) }
                 }
                 Section {
                     ForEach([AppSection.add, .duplicates, .trash, .settings]) { row($0) }
@@ -73,6 +75,7 @@ struct RootView: View {
                     case .drawings: DrawingsView()
                     case .files: FilesView()
                     case .search: SearchView()
+                    case .ask: AskView()
                     case .add: AddView()
                     case .duplicates: DuplicatesView()
                     case .trash: TrashView()

@@ -10,8 +10,8 @@ options:
   developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "2"
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     # The Apple Developer Team ID (developer.apple.com → Membership): the same team as SETSTRA and SirisOS. Not a secret.
@@ -20,6 +20,13 @@ settings:
     PRODUCT_NAME: As-Built
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+  # Pro for testers in TestFlight and Xcode builds (AsBuilt/Core/ProStore.swift), as in SETSTRA. Take TESTERS_GET_PRO out
+  # of Release for the build submitted to App Review. A copy from the App Store never gets Pro free either way.
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG TESTERS_GET_PRO"
+    Release:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "TESTERS_GET_PRO"
 packages:
   AsBuiltKit:
     path: Packages/AsBuiltKit
@@ -47,6 +54,10 @@ targets:
         NSPhotoLibraryUsageDescription: Choose site photos and videos to add to your archive. They stay on your devices and in your own iCloud.
         NSLocationWhenInUseUsageDescription: Note where a photo was taken when it has no location of its own, so it files itself on the nearest asset.
         UIBackgroundModes: [remote-notification]
+        # Pro's AI assistant can use the person's own Ollama on their network.
+        NSLocalNetworkUsageDescription: As-Built connects to the Ollama AI model you set up on your own network, if you choose it for the assistant.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         ITSAppUsesNonExemptEncryption: false
     entitlements:
       path: AsBuilt/Resources/AsBuilt-iOS.entitlements
@@ -75,6 +86,8 @@ targets:
         # For iCloud (CloudKit) and place names (Apple's geocoder); As-Built has no server of its own.
         com.apple.security.network.client: true
         com.apple.security.files.user-selected.read-write: true
+        # Pro: remembering the watched folder between launches.
+        com.apple.security.files.bookmarks.app-scope: true
         com.apple.security.personal-information.location: true
         com.apple.security.personal-information.photos-library: true
         com.apple.developer.icloud-container-identifiers: [iCloud.com.bradmairs.asbuilt]
@@ -87,6 +100,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.productivity
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         NSPhotoLibraryUsageDescription: Choose site photos and videos to add to your archive. They stay on your devices and in your own iCloud.
         NSLocationWhenInUseUsageDescription: Note where a photo was taken when it has no location of its own, so it files itself on the nearest asset.
         NSLocationUsageDescription: Note where a photo was taken when it has no location of its own, so it files itself on the nearest asset.
@@ -96,10 +111,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
+# In the project for Xcode's Run, not in any target: nothing here goes into the app. Pro's two products, for buying
+# Pro when run from Xcode (free, nothing to set up in App Store Connect first). TestFlight uses the real products.
+fileGroups:
+  - StoreKit
 schemes:
   AsBuilt-iOS:
     build:
       targets: { AsBuilt-iOS: all }
+    run:
+      storeKitConfiguration: StoreKit/AsBuilt.storekit
   AsBuilt-macOS:
     build:
       targets: { AsBuilt-macOS: all }
+    run:
+      storeKitConfiguration: StoreKit/AsBuilt.storekit
