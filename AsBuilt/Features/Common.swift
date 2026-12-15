@@ -8,6 +8,9 @@ import AppKit
 typealias PlatformImage = NSImage
 #endif
 
+/// SwiftUI has a `FileDocument` protocol too; in this app the name means the archive's file record.
+typealias FileDocument = AsBuiltCore.FileDocument
+
 extension Image {
     init?(data: Data?) {
         guard let data, let image = PlatformImage(data: data) else { return nil }
