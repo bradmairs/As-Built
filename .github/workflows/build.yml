@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   apple:
-    runs-on: macos-15
+    # Intel: GitHub's arm64 Mac runners were too busy to take the job (capacity constraints, 2026-12-15).
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
