@@ -1,10 +1,11 @@
-name: Build
+name: Build (interim)
 
-# Builds the iPhone/iPad and Mac apps and runs the tests on every pull request and on main.
+# INTERIM: As-Built takes the SETSTRA route, with Xcode Cloud as the compiler and no GitHub Actions
+# (docs/xcode-cloud.md). Until Brad has connected the repo to Xcode Cloud and its "Pull requests" workflow reports on
+# pull requests, this builds them instead, so nothing is merged unchecked (free: the repo is public).
+# DELETE THIS FILE in the first pull request that Xcode Cloud checks.
 on:
   pull_request:
-  push:
-    branches: [main]
 
 concurrency:
   group: build-${{ github.ref }}
@@ -12,24 +13,23 @@ concurrency:
 
 jobs:
   apple:
-    runs-on: macos-15
-    timeout-minutes: 40
+    # Intel: GitHub's arm64 Mac runners were too busy to take the job (capacity constraints, 2026-12-15).
+    runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Xcode
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
           xcodebuild -version
+      - name: Checks and AsBuiltKit tests (what ci_post_clone.sh runs)
+        run: |
+          scripts/check.sh
+          swift test --package-path Packages/AsBuiltKit
       - name: Generate the Xcode project
         run: |
           brew install xcodegen
           xcodegen generate
-      - name: Tests (macOS)
-        run: |
-          set -o pipefail
-          xcodebuild test -project AsBuilt.xcodeproj -scheme AsBuilt-macOS -destination 'platform=macOS' \
-            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO | tee test.log | grep -E '(error|warning: unre|Test Suite|Executed|\*\*)' || true
-          grep -q '\*\* TEST SUCCEEDED \*\*' test.log
       - name: Build for iPhone and iPad
         run: |
           set -o pipefail
@@ -40,7 +40,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build -project AsBuilt.xcodeproj -scheme AsBuilt-macOS -destination 'platform=macOS' \
-            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO | tee mac.log | grep -E '(error:|\*\*)' || true
+            CODE_SIGNING_ALLOWED=NO | tee mac.log | grep -E '(error:|\*\*)' || true
           grep -q '\*\* BUILD SUCCEEDED \*\*' mac.log
       - name: Errors
         if: failure()

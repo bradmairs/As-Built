@@ -1,28 +1,41 @@
-# XcodeGen spec: `brew install xcodegen && xcodegen` writes AsBuilt.xcodeproj (not committed).
+# The Xcode project is generated from this file: run `xcodegen` (brew install xcodegen), then open AsBuilt.xcodeproj.
+# The .xcodeproj isn't committed. Xcode Cloud makes it the same way (ci_scripts/ci_post_clone.sh).
 name: AsBuilt
 options:
   bundleIdPrefix: com.bradmairs
   deploymentTarget:
-    iOS: "17.0"
-    macOS: "14.0"
+    iOS: "18.0"
+    macOS: "15.0"
   createIntermediateGroups: true
+  developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "1.0.0"
+    MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    SWIFT_VERSION: "5.10"
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    # The Apple Developer Team ID (developer.apple.com → Membership): the same team as SETSTRA and SirisOS. Not a secret.
     DEVELOPMENT_TEAM: "8AG49S8DFT"
+    CODE_SIGN_STYLE: Automatic
     PRODUCT_NAME: As-Built
     ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+packages:
+  AsBuiltKit:
+    path: Packages/AsBuiltKit
 targets:
   AsBuilt-iOS:
     type: application
     platform: iOS
     sources: [AsBuilt]
+    dependencies:
+      - package: AsBuiltKit
+        product: AsBuiltCore
     info:
       path: AsBuilt/Resources/Info-iOS.plist
       properties:
         CFBundleDisplayName: As-Built
+        # From the build settings, so Xcode Cloud can set the build number.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -30,13 +43,18 @@ targets:
           UIApplicationSupportsMultipleScenes: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        NSCameraUsageDescription: Take site photos and videos to upload to your Engineering Archive.
-        NSPhotoLibraryUsageDescription: Choose site photos and videos to upload to your Engineering Archive.
-        NSLocationWhenInUseUsageDescription: Tag uploads with where they were taken, so they sort to the nearest asset.
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
-          NSAllowsLocalNetworking: true
+        NSCameraUsageDescription: Take site photos for your archive. They stay on your devices and in your own iCloud.
+        NSPhotoLibraryUsageDescription: Choose site photos and videos to add to your archive. They stay on your devices and in your own iCloud.
+        NSLocationWhenInUseUsageDescription: Note where a photo was taken when it has no location of its own, so it files itself on the nearest asset.
+        UIBackgroundModes: [remote-notification]
         ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      path: AsBuilt/Resources/AsBuilt-iOS.entitlements
+      properties:
+        # iCloud sync: the person's own private CloudKit database, and the silent pushes that tell it to fetch.
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.bradmairs.asbuilt]
+        com.apple.developer.icloud-services: [CloudKit]
+        aps-environment: development
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt
@@ -47,15 +65,21 @@ targets:
     type: application
     platform: macOS
     sources: [AsBuilt]
+    dependencies:
+      - package: AsBuiltKit
+        product: AsBuiltCore
     entitlements:
       path: AsBuilt/Resources/AsBuilt-macOS.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        # For iCloud (CloudKit) and place names (Apple's geocoder); As-Built has no server of its own.
         com.apple.security.network.client: true
         com.apple.security.files.user-selected.read-write: true
-        com.apple.security.files.downloads.read-write: true
         com.apple.security.personal-information.location: true
         com.apple.security.personal-information.photos-library: true
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.bradmairs.asbuilt]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.aps-environment: development
     info:
       path: AsBuilt/Resources/Info-macOS.plist
       properties:
@@ -63,37 +87,19 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.productivity
-        NSPhotoLibraryUsageDescription: Choose site photos and videos to upload to your Engineering Archive.
-        NSLocationWhenInUseUsageDescription: Tag uploads with where they were taken, so they sort to the nearest asset.
-        NSLocationUsageDescription: Tag uploads with where they were taken, so they sort to the nearest asset.
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
-          NSAllowsLocalNetworking: true
+        NSPhotoLibraryUsageDescription: Choose site photos and videos to add to your archive. They stay on your devices and in your own iCloud.
+        NSLocationWhenInUseUsageDescription: Note where a photo was taken when it has no location of its own, so it files itself on the nearest asset.
+        NSLocationUsageDescription: Note where a photo was taken when it has no location of its own, so it files itself on the nearest asset.
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
-  AsBuiltTests:
-    type: bundle.unit-test
-    platform: macOS
-    sources:
-      - Tests
-      - path: AsBuilt/Core/Models.swift
-      - path: AsBuilt/Core/Formatting.swift
-      - path: AsBuilt/Core/APIClient.swift
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt.tests
-        PRODUCT_NAME: AsBuiltTests
 schemes:
   AsBuilt-iOS:
     build:
       targets: { AsBuilt-iOS: all }
   AsBuilt-macOS:
     build:
-      targets: { AsBuilt-macOS: all, AsBuiltTests: [test] }
-    test:
-      targets: [AsBuiltTests]
+      targets: { AsBuilt-macOS: all }

@@ -1,45 +1,28 @@
+import AsBuiltCore
 import SwiftUI
+#if os(iOS)
+import UIKit
+typealias PlatformImage = UIImage
+#else
+import AppKit
+typealias PlatformImage = NSImage
+#endif
 
-/// Runs an async action and shows its error, for buttons that change something on the server.
-@MainActor
-@Observable
-final class Action {
-    var running = false
-    var error: String?
+/// SwiftUI has a `FileDocument` protocol too; in this app the name means the archive's file record.
+typealias FileDocument = AsBuiltCore.FileDocument
 
-    func run(_ work: @escaping @MainActor () async throws -> Void) {
-        guard !running else { return }
-        running = true
-        error = nil
-        Task {
-            do { try await work() } catch { self.error = error.localizedDescription }
-            running = false
-        }
-    }
-}
-
-struct ErrorRow: View {
-    let message: String
-    var retry: (() -> Void)?
-    var body: some View {
-        VStack(spacing: 8) {
-            Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
-            if let retry { Button("Try again", action: retry) }
-        }
-        .frame(maxWidth: .infinity)
-        .padding()
+extension Image {
+    init?(data: Data?) {
+        guard let data, let image = PlatformImage(data: data) else { return nil }
+        #if os(iOS)
+        self.init(uiImage: image)
+        #else
+        self.init(nsImage: image)
+        #endif
     }
 }
 
 extension View {
-    func errorAlert(_ action: Action) -> some View {
-        alert("Something went wrong", isPresented: Binding(get: { action.error != nil }, set: { if !$0 { action.error = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(action.error ?? "")
-        }
-    }
-
     @ViewBuilder func inlineTitle() -> some View {
         #if os(iOS)
         navigationBarTitleDisplayMode(.inline)
@@ -66,66 +49,136 @@ struct InfoRow: View {
     }
 }
 
-/// Thumbnail for a photo/video, with a play badge on videos.
-struct MediaThumb: View {
-    @Environment(AppModel.self) private var model
-    let id: String
-    let kind: MediaKind
+/// A stored thumbnail (or a symbol while there is none, such as before iCloud brings the bytes down).
+struct StoredThumb: View {
+    @Environment(Store.self) private var store
+    let id: ID
+    var symbol = "photo"
+
     var body: some View {
-        RemoteImage(url: model.client?.mediaThumbnailURL(id), placeholderSymbol: kind == .VIDEO ? "video" : "photo")
-            .overlay(alignment: .bottomLeading) {
-                if kind == .VIDEO {
-                    Image(systemName: "play.circle.fill").font(.title3).foregroundStyle(.white).shadow(radius: 2).padding(6)
-                }
+        ZStack {
+            Rectangle().fill(.quaternary)
+            if let image = Image(data: store.thumbnail(for: id)) {
+                image.resizable().scaledToFill()
+            } else {
+                Image(systemName: symbol).font(.title2).foregroundStyle(.secondary)
             }
-            .clipped()
+        }
+        .clipped()
     }
 }
 
-/// A searchable picker of assets, for assigning photos and files.
+/// Thumbnail for a photo/video, with a play badge on videos.
+struct MediaThumb: View {
+    let item: MediaItem
+    var body: some View {
+        StoredThumb(id: item.id, symbol: item.kind == .video ? "video" : "photo")
+            .overlay(alignment: .bottomLeading) {
+                if item.kind == .video {
+                    Image(systemName: "play.circle.fill").font(.title3).foregroundStyle(.white).shadow(radius: 2).padding(6)
+                }
+            }
+    }
+}
+
+struct TypeBadge: View {
+    let type: AssetType?
+    var body: some View {
+        if let type {
+            Label(type.label, systemImage: type.symbol ?? "circle.fill")
+                .font(.caption)
+                .foregroundStyle(Color(hex: type.color))
+        }
+    }
+}
+
+struct AssetRow: View {
+    @Environment(Store.self) private var store
+    let asset: Asset
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: store.archive.type(of: asset)?.symbol ?? "building.2")
+                .foregroundStyle(Color(hex: store.archive.type(of: asset)?.color))
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(asset.name)
+                Text([store.archive.type(of: asset)?.label, asset.address].compactMap { $0 }.joined(separator: " · "))
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+    }
+}
+
+/// A searchable picker of assets, for filing photos, files and drawings.
 struct AssetPickerSheet: View {
-    @Environment(AppModel.self) private var model
+    @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
-    let current: String?
-    let onPick: (Asset?) -> Void
-    @State private var assets: [Asset] = []
+    let current: ID?
+    var allowNone = true
+    let onPick: (ID?) -> Void
     @State private var query = ""
-    @State private var error: String?
 
     private var filtered: [Asset] {
-        query.isEmpty ? assets : assets.filter { $0.name.localizedCaseInsensitiveContains(query) || ($0.address ?? "").localizedCaseInsensitiveContains(query) }
+        let all = store.archive.liveAssets
+        guard !query.isEmpty else { return all }
+        return all.filter { Search.matches(Search.words(query), in: [$0.name, $0.address, store.archive.type(of: $0)?.label]) }
     }
 
     var body: some View {
         NavigationStack {
             List {
-                if let error { ErrorRow(message: error) }
-                Button("No asset") { onPick(nil); dismiss() }
+                if allowNone { Button("No asset") { onPick(nil); dismiss() } }
                 ForEach(filtered) { asset in
                     Button {
-                        onPick(asset); dismiss()
+                        onPick(asset.id); dismiss()
                     } label: {
                         HStack {
-                            VStack(alignment: .leading) {
-                                Text(asset.name).foregroundStyle(.primary)
-                                if let t = asset.assetType?.label { Text(t).font(.caption).foregroundStyle(.secondary) }
-                            }
+                            AssetRow(asset: asset).foregroundStyle(.primary)
                             Spacer()
                             if asset.id == current { Image(systemName: "checkmark") }
                         }
                     }
+                    .buttonStyle(.plain)
                 }
             }
             .searchable(text: $query)
             .navigationTitle("Choose asset")
             .inlineTitle()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-            .task {
-                do { assets = try await model.client?.assets() ?? [] } catch { self.error = error.localizedDescription }
-            }
         }
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 480)
         #endif
+    }
+}
+
+/// Opens a stored file in Quick Look (iOS) or the default app (macOS), or shares it.
+struct OpenFileButton: View {
+    @Environment(Store.self) private var store
+    let id: ID
+    let name: String
+    @State private var url: URL?
+
+    var body: some View {
+        Group {
+            if let url {
+                #if os(macOS)
+                Button { NSWorkspace.shared.open(url) } label: { Label("Open", systemImage: "arrow.up.forward.app") }
+                #endif
+                ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+            } else {
+                Label("Waiting for iCloud…", systemImage: "icloud.and.arrow.down").foregroundStyle(.secondary)
+            }
+        }
+        .task(id: id) { url = store.fileURL(for: id, name: name) }
+    }
+}
+
+struct EmptyState: View {
+    let title: String
+    let symbol: String
+    let message: String
+    var body: some View {
+        ContentUnavailableView(title, systemImage: symbol, description: Text(message))
     }
 }

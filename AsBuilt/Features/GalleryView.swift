@@ -1,178 +1,155 @@
+import AsBuiltCore
 import SwiftUI
 
-/// Pages through /api/media with the web Gallery's filters.
-@MainActor
-@Observable
-final class MediaFeed {
-    var query = APIClient.MediaQuery()
-    private(set) var items: [MediaItem] = []
-    private(set) var total = 0
-    private(set) var loading = false
-    var error: String?
-
-    var hasMore: Bool { items.count < total }
-
-    func reload(_ client: APIClient?) async {
-        query.page = 1
-        await fetch(client, replacing: true)
-    }
-
-    func more(_ client: APIClient?) async {
-        guard hasMore, !loading else { return }
-        query.page += 1
-        await fetch(client, replacing: false)
-    }
-
-    private func fetch(_ client: APIClient?, replacing: Bool) async {
-        guard let client else { return }
-        loading = true
-        defer { loading = false }
-        do {
-            let page = try await client.media(query)
-            items = replacing ? page.items : items + page.items.filter { n in !items.contains { $0.id == n.id } }
-            total = page.total
-            error = nil
-        } catch is CancellationError {
-        } catch {
-            self.error = error.localizedDescription
-        }
-    }
-}
-
-struct MediaGrid: View {
-    @Environment(AppModel.self) private var model
-    let feed: MediaFeed
-    private let columns = [GridItem(.adaptive(minimum: 110, maximum: 220), spacing: 4)]
-
-    var body: some View {
-        LazyVGrid(columns: columns, spacing: 4) {
-            ForEach(feed.items) { item in
-                NavigationLink(value: item) {
-                    MediaThumb(id: item.id, kind: item.kind)
-                        .aspectRatio(1, contentMode: .fill)
-                        .frame(minWidth: 0, maxWidth: .infinity)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                        .overlay(alignment: .topTrailing) {
-                            if item.needsReview == true {
-                                Circle().fill(.orange).frame(width: 10, height: 10).padding(6)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-                .onAppear { if item.id == feed.items.last?.id { Task { await feed.more(model.client) } } }
-            }
-        }
-        if feed.loading { ProgressView().padding() }
-    }
-}
-
+/// Every photo and video, newest first, with filters; or (reviewOnly) the ones waiting to be checked.
+/// Select several to file them on an asset, tag them, mark them reviewed or move them to the Trash.
 struct GalleryView: View {
-    @Environment(AppModel.self) private var model
-    @State private var feed = MediaFeed()
-    @State private var search = ""
-    @State private var kind: MediaKind?
-    @State private var onlyUnassigned = false
+    @Environment(Store.self) private var store
+    let reviewOnly: Bool
+
+    @State private var query = ""
+    @State private var assetFilter: ID?
+    @State private var tagFilter: String?
+    @State private var kindFilter: MediaKind?
+    @State private var unassignedOnly = false
+    @State private var selecting = false
+    @State private var selected: Set<ID> = []
+    @State private var picking = false
+    @State private var tagging = false
+    @State private var newTag = ""
+
+    private var items: [MediaItem] {
+        var list = store.archive.liveMedia
+        if reviewOnly { list = list.filter(\.needsReview) }
+        if let assetFilter {
+            let ids = store.archive.subtree(of: assetFilter)
+            list = list.filter { $0.assetID.map(ids.contains) ?? false }
+        }
+        if let tagFilter { list = list.filter { $0.tags.contains(tagFilter) } }
+        if let kindFilter { list = list.filter { $0.kind == kindFilter } }
+        if unassignedOnly { list = list.filter { $0.assetID == nil } }
+        let words = Search.words(query)
+        if !words.isEmpty {
+            list = list.filter { m in
+                Search.matches(words, in: [m.fileName, m.caption, m.placeName, m.sourceFolder, store.archive.asset(m.assetID)?.name] + m.tags)
+            }
+        }
+        return list
+    }
 
     var body: some View {
+        let items = self.items
         ScrollView {
-            if let error = feed.error { ErrorRow(message: error) { Task { await feed.reload(model.client) } } }
-            if !feed.loading && feed.items.isEmpty && feed.error == nil {
-                ContentUnavailableView("No photos or videos", systemImage: "photo.on.rectangle", description: Text("Nothing matches these filters."))
+            if items.isEmpty {
+                EmptyState(title: reviewOnly ? "All reviewed" : "No photos yet",
+                           symbol: reviewOnly ? "checkmark.seal" : "photo.on.rectangle",
+                           message: reviewOnly ? "New photos land here until you check the asset they were filed on."
+                                               : "Add photos and videos from Add, or try the demo archive in Settings.")
+                    .padding(.top, 60)
             }
-            MediaGrid(feed: feed).padding(4)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 4)], spacing: 4) {
+                ForEach(items) { m in cell(m) }
+            }
+            .padding(4)
         }
-        .navigationTitle("Gallery")
-        .searchable(text: $search, prompt: "File name, place, notes")
-        .onSubmit(of: .search) { apply() }
-        .onChange(of: search) { if search.isEmpty { apply() } }
-        .toolbar {
-            ToolbarItem {
-                Menu {
-                    Picker("Kind", selection: $kind) {
-                        Text("Photos & videos").tag(MediaKind?.none)
-                        Text("Photos").tag(MediaKind?.some(.PHOTO))
-                        Text("Videos").tag(MediaKind?.some(.VIDEO))
-                    }
-                    Toggle("Not on an asset", isOn: $onlyUnassigned)
-                } label: {
-                    Label("Filter", systemImage: kind == nil && !onlyUnassigned ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+        .searchable(text: $query, prompt: "Name, place, tag, asset")
+        .navigationTitle(reviewOnly ? "Review" : "Gallery")
+        .toolbar { toolbar(items) }
+        .sheet(isPresented: $picking) {
+            AssetPickerSheet(current: nil) { id in
+                store.change { a in
+                    for s in selected { a.media[s]?.assetID = id; a.media[s]?.needsReview = false }
                 }
+                selected = []
             }
-            ToolbarItem { Text("\(feed.total)").foregroundStyle(.secondary).monospacedDigit() }
         }
-        .onChange(of: kind) { apply() }
-        .onChange(of: onlyUnassigned) { apply() }
-        .refreshable { await feed.reload(model.client) }
-        .task(id: model.revision) { await feed.reload(model.client) }
+        .alert("Add a tag", isPresented: $tagging) {
+            TextField("Tag", text: $newTag)
+            Button("Add") {
+                let tag = newTag.trimmingCharacters(in: .whitespaces)
+                guard !tag.isEmpty else { return }
+                store.change { a in
+                    for s in selected where a.media[s]?.tags.contains(tag) == false { a.media[s]?.tags.append(tag) }
+                }
+                newTag = ""
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 
-    private func apply() {
-        feed.query.q = search.isEmpty ? nil : search
-        feed.query.kind = kind
-        feed.query.unassigned = onlyUnassigned
-        Task { await feed.reload(model.client) }
+    @ViewBuilder private func cell(_ m: MediaItem) -> some View {
+        let thumb = MediaThumb(item: m)
+            .aspectRatio(1, contentMode: .fit)
+            .overlay(alignment: .bottomTrailing) {
+                if reviewOnly, let name = store.archive.asset(m.assetID)?.name {
+                    Text(name).font(.caption2).padding(3).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 4)).padding(4)
+                }
+            }
+        if selecting {
+            Button {
+                if selected.contains(m.id) { selected.remove(m.id) } else { selected.insert(m.id) }
+            } label: {
+                thumb.overlay(alignment: .topTrailing) {
+                    Image(systemName: selected.contains(m.id) ? "checkmark.circle.fill" : "circle")
+                        .font(.title3).foregroundStyle(.white, Color.accentColor).shadow(radius: 2).padding(6)
+                }
+            }
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink(value: MediaLink(id: m.id)) { thumb }.buttonStyle(.plain)
+        }
     }
+
+    @ToolbarContentBuilder private func toolbar(_ items: [MediaItem]) -> some ToolbarContent {
+        ToolbarItem {
+            Menu {
+                Picker("Kind", selection: $kindFilter) {
+                    Text("Photos and videos").tag(MediaKind?.none)
+                    Text("Photos").tag(MediaKind?.some(.photo))
+                    Text("Videos").tag(MediaKind?.some(.video))
+                }
+                Picker("Asset", selection: $assetFilter) {
+                    Text("Any asset").tag(ID?.none)
+                    ForEach(store.archive.liveAssets) { Text($0.name).tag(ID?.some($0.id)) }
+                }
+                Picker("Tag", selection: $tagFilter) {
+                    Text("Any tag").tag(String?.none)
+                    ForEach(store.archive.tags, id: \.name) { Text("\($0.name) (\($0.count))").tag(String?.some($0.name)) }
+                }
+                Toggle("Not on an asset", isOn: $unassignedOnly)
+            } label: {
+                Label("Filter", systemImage: filtering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+            }
+        }
+        ToolbarItem {
+            Button(selecting ? "Done" : "Select") { selecting.toggle(); selected = [] }
+        }
+        if selecting {
+            ToolbarItemGroup(placement: .bottomBarOrAutomatic) {
+                Button("All") { selected = Set(items.map(\.id)) }
+                Button { picking = true } label: { Label("File on asset", systemImage: "building.2") }.disabled(selected.isEmpty)
+                Button { tagging = true } label: { Label("Tag", systemImage: "tag") }.disabled(selected.isEmpty)
+                if reviewOnly {
+                    Button { store.change { a in for s in selected { a.media[s]?.needsReview = false } }; selected = [] } label: {
+                        Label("Mark reviewed", systemImage: "checkmark.seal")
+                    }.disabled(selected.isEmpty)
+                }
+                Button(role: .destructive) { store.change { $0.trash(media: Array(selected)) }; selected = [] } label: {
+                    Label("Delete", systemImage: "trash")
+                }.disabled(selected.isEmpty)
+            }
+        }
+    }
+
+    private var filtering: Bool { assetFilter != nil || tagFilter != nil || kindFilter != nil || unassignedOnly }
 }
 
-struct ReviewView: View {
-    @Environment(AppModel.self) private var model
-    @State private var feed: MediaFeed = {
-        let f = MediaFeed()
-        f.query.needsReview = true
-        f.query.pageSize = 30
-        return f
-    }()
-    @State private var action = Action()
-    @State private var picking: MediaItem?
-
-    var body: some View {
-        List {
-            if let error = feed.error { ErrorRow(message: error) }
-            if !feed.loading && feed.items.isEmpty && feed.error == nil {
-                ContentUnavailableView("All caught up", systemImage: "checkmark.seal", description: Text("No new photos or videos waiting for review."))
-            }
-            ForEach(feed.items) { item in
-                HStack(alignment: .top, spacing: 12) {
-                    NavigationLink(value: item) {
-                        MediaThumb(id: item.id, kind: item.kind).frame(width: 96, height: 96).clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
-                    .buttonStyle(.plain)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(item.fileName).font(.headline).lineLimit(1)
-                        Text(Format.dateTime(item.capturedAt ?? item.importedAt)).font(.caption).foregroundStyle(.secondary)
-                        if let place = item.locationName ?? item.address { Text(place).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-                        if let ai = item.aiDescription { Text(ai).font(.caption).lineLimit(2) }
-                        HStack {
-                            Button(item.asset?.name ?? "Choose asset…") { picking = item }
-                                .buttonStyle(.bordered).controlSize(.small)
-                            if let suggested = item.aiSuggestedAsset, item.assetId == nil {
-                                Button("AI: \(suggested.name)") { done(item, assetId: suggested.id) }
-                                    .buttonStyle(.bordered).controlSize(.small).tint(.purple)
-                            }
-                            Spacer()
-                            Button("Done") { done(item, assetId: item.assetId) }
-                                .buttonStyle(.borderedProminent).controlSize(.small)
-                        }
-                    }
-                }
-                .padding(.vertical, 4)
-                .onAppear { if item.id == feed.items.last?.id { Task { await feed.more(model.client) } } }
-            }
-        }
-        .navigationTitle("Review (\(feed.total))")
-        .refreshable { await feed.reload(model.client) }
-        .task(id: model.revision) { await feed.reload(model.client) }
-        .sheet(item: $picking) { item in
-            AssetPickerSheet(current: item.assetId) { asset in done(item, assetId: asset?.id) }
-        }
-        .errorAlert(action)
-    }
-
-    /// Files the photo on an asset and takes it out of the review queue.
-    private func done(_ item: MediaItem, assetId: String?) {
-        action.run {
-            _ = try await model.client?.updateMedia(item.id, ["needsReview": false, "assetId": assetId.map { $0 as Any } ?? NSNull()])
-            model.changed()
-        }
+extension ToolbarItemPlacement {
+    static var bottomBarOrAutomatic: ToolbarItemPlacement {
+        #if os(iOS)
+        .bottomBar
+        #else
+        .automatic
+        #endif
     }
 }

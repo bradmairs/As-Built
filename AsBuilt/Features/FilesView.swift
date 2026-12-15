@@ -1,180 +1,152 @@
-import QuickLook
+import AsBuiltCore
 import SwiftUI
-
-struct FilesView: View {
-    @Environment(AppModel.self) private var model
-    @State private var files: [FileDocument] = []
-    @State private var total = 0
-    @State private var page = 1
-    @State private var search = ""
-    @State private var onlyReview = false
-    @State private var loading = false
-    @State private var error: String?
-
-    var body: some View {
-        List {
-            if let error { ErrorRow(message: error) { Task { await load(reset: true) } } }
-            ForEach(files) { file in
-                NavigationLink(value: file) { FileRow(file: file) }
-                    .onAppear { if file.id == files.last?.id, files.count < total { Task { await load(reset: false) } } }
-            }
-            if loading { ProgressView().frame(maxWidth: .infinity) }
-        }
-        .overlay { if !loading && files.isEmpty && error == nil { ContentUnavailableView.search(text: search) } }
-        .navigationTitle("Files")
-        .searchable(text: $search, prompt: "Name, path, text inside")
-        .onSubmit(of: .search) { Task { await load(reset: true) } }
-        .onChange(of: search) { if search.isEmpty { Task { await load(reset: true) } } }
-        .toolbar { ToolbarItem { Toggle(isOn: $onlyReview) { Label("To review", systemImage: "doc.badge.ellipsis") } } }
-        .onChange(of: onlyReview) { Task { await load(reset: true) } }
-        .refreshable { await load(reset: true) }
-        .task(id: model.revision) { await load(reset: true) }
-    }
-
-    private func load(reset: Bool) async {
-        guard let c = model.client, !loading || reset else { return }
-        loading = true
-        defer { loading = false }
-        let next = reset ? 1 : page + 1
-        do {
-            let result = try await c.files(q: search.isEmpty ? nil : search, needsReview: onlyReview, page: next)
-            files = reset ? result.items : files + result.items
-            total = result.total
-            page = next
-            error = nil
-        } catch is CancellationError {
-        } catch { self.error = error.localizedDescription }
-    }
-}
+import UniformTypeIdentifiers
 
 struct FileRow: View {
+    @Environment(Store.self) private var store
     let file: FileDocument
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: FileRow.symbol(for: file.fileName)).font(.title2).foregroundStyle(.tint).frame(width: 30)
+            StoredThumb(id: file.id, symbol: symbol).frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 2) {
                 Text(file.fileName).lineLimit(1)
-                Text([file.category, file.asset?.name, Format.bytes(file.fileSize)].compactMap { $0 }.joined(separator: " · "))
+                Text([file.category, file.revisionLabel.map { "Rev \($0)" }, store.archive.asset(file.assetID)?.name, Format.bytes(file.fileSize)]
+                    .compactMap { $0 }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-            Spacer()
-            if file.needsReview == true { Circle().fill(.orange).frame(width: 8, height: 8) }
         }
     }
-
-    static func symbol(for name: String) -> String {
-        switch (name as NSString).pathExtension.lowercased() {
-        case "pdf": "doc.richtext"
-        case "dwg", "dxf": "square.on.square.dashed"
-        case "xls", "xlsx", "csv": "tablecells"
-        case "doc", "docx", "txt", "md", "rtf": "doc.text"
-        case "jpg", "jpeg", "png", "heic", "tif", "tiff": "photo"
-        case "zip": "doc.zipper"
+    private var symbol: String {
+        switch file.category {
+        case "Drawing": "doc.richtext"
+        case "Spreadsheet": "tablecells"
+        case "Report", "Document": "doc.text"
+        case "Photo": "photo"
+        case "Archive": "doc.zipper"
+        case "Model": "cube"
         default: "doc"
         }
     }
 }
 
-/// Opens an archive file with Quick Look (PDFs, Office files, images) and lets you share or save it.
-struct FilePreviewButton: View {
-    @Environment(AppModel.self) private var model
-    let fileId: String
-    let fileName: String
-    @State private var localURL: URL?
-    @State private var previewURL: URL?
-    @State private var action = Action()
+struct FilesView: View {
+    @Environment(Store.self) private var store
+    @State private var query = ""
+    @State private var category: String?
+    @State private var reviewOnly = false
 
     var body: some View {
-        HStack {
-            Button {
-                if let localURL { previewURL = localURL; return }
-                action.run {
-                    let url = try await model.client?.downloadFile(fileId, fileName: fileName)
-                    localURL = url
-                    previewURL = url
-                }
-            } label: {
-                Label(action.running ? "Downloading…" : "Open", systemImage: "eye")
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(action.running)
-            if let localURL { ShareLink(item: localURL).buttonStyle(.bordered) }
+        let words = Search.words(query)
+        let files = store.archive.liveFiles.filter { f in
+            (category == nil || f.category == category) && (!reviewOnly || f.needsReview)
+                && (words.isEmpty || Search.matches(words, in: [f.fileName, f.category, f.notes, f.text, store.archive.asset(f.assetID)?.name]))
         }
-        .quickLookPreview($previewURL)
-        .errorAlert(action)
+        List {
+            if store.archive.liveFiles.isEmpty {
+                EmptyState(title: "No files yet", symbol: "folder", message: "Add reports, spreadsheets and documents from Add. Text inside them is searchable.")
+            }
+            ForEach(files) { f in
+                NavigationLink(value: FileLink(id: f.id)) { FileRow(file: f) }
+                    .swipeActions { Button("Delete", role: .destructive) { store.change { $0.trash(file: f.id) } } }
+            }
+        }
+        .searchable(text: $query, prompt: "Name or text inside")
+        .navigationTitle("Files")
+        .toolbar {
+            Menu {
+                Picker("Category", selection: $category) {
+                    Text("All").tag(String?.none)
+                    ForEach(FileCategory.all, id: \.self) { Text($0).tag(String?.some($0)) }
+                }
+                Toggle("To review", isOn: $reviewOnly)
+            } label: { Label("Filter", systemImage: "line.3.horizontal.decrease.circle") }
+        }
     }
 }
 
 struct FileDetailView: View {
-    @Environment(AppModel.self) private var model
-    @State var file: FileDocument
-    @State private var revisions: [FileDocument] = []
-    @State private var summary: String?
-    @State private var action = Action()
-    @State private var pickingAsset = false
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let id: ID
+    @State private var picking = false
+    @State private var addingRevision = false
+    @State private var importing = false
 
     var body: some View {
-        Form {
+        if let f = store.archive.files[id], f.deletedAt == nil { content(f) } else {
+            EmptyState(title: "Gone", symbol: "doc", message: "This file has been deleted.")
+        }
+    }
+
+    private func content(_ f: FileDocument) -> some View {
+        let revisions = store.archive.fileRevisions(of: id)
+        return Form {
             Section {
-                HStack(spacing: 12) {
-                    Image(systemName: FileRow.symbol(for: file.fileName)).font(.largeTitle).foregroundStyle(.tint)
-                    Text(file.fileName).font(.headline).textSelection(.enabled)
+                StoredThumb(id: id, symbol: "doc").frame(maxWidth: .infinity, minHeight: 180, maxHeight: 320)
+                    .listRowInsets(EdgeInsets())
+                OpenFileButton(id: id, name: f.fileName)
+            }
+            Section {
+                TextField("Name", text: Binding(get: { f.fileName }, set: { v in
+                    if let n = FileNames.sanitize(v) { store.change { $0.files[id]?.fileName = n } }
+                }))
+                Picker("Category", selection: Binding(get: { f.category ?? "Other" }, set: { v in store.change { $0.files[id]?.category = v } })) {
+                    ForEach(FileCategory.all, id: \.self) { Text($0) }
                 }
-                FilePreviewButton(fileId: file.id, fileName: file.fileName)
+                Button { picking = true } label: {
+                    LabeledContent("Asset", value: store.archive.asset(f.assetID)?.name ?? "None")
+                }
+                .buttonStyle(.plain)
+                TextField("Revision", text: Binding(get: { f.revisionLabel ?? "" }, set: { v in
+                    store.change { $0.files[id]?.revisionLabel = v.isEmpty ? nil : v }
+                }))
+                if f.needsReview { Button("Mark reviewed") { store.change { $0.files[id]?.needsReview = false } } }
+            }
+            Section("Notes") {
+                TextField("Notes", text: Binding(get: { f.notes ?? "" }, set: { v in
+                    store.change { $0.files[id]?.notes = v.isEmpty ? nil : v }
+                }), axis: .vertical)
+            }
+            Section("Revisions") {
+                ForEach(revisions) { r in
+                    if r.id == id {
+                        LabeledContent(r.revisionLabel.map { "Rev \($0)" } ?? r.fileName, value: Format.day(r.importedAt)).bold()
+                    } else {
+                        NavigationLink(value: FileLink(id: r.id)) {
+                            LabeledContent(r.revisionLabel.map { "Rev \($0)" } ?? r.fileName, value: Format.day(r.importedAt))
+                        }
+                    }
+                }
+                Button { importing = true } label: { Label("Add a new revision", systemImage: "plus") }
             }
             Section("Details") {
-                if let asset = file.asset {
-                    NavigationLink(value: asset) { LabeledContent("Asset", value: asset.name) }
-                } else {
-                    LabeledContent("Asset", value: "Not assigned")
-                }
-                InfoRow("Category", file.category)
-                InfoRow("Revision", file.revisionLabel)
-                InfoRow("Size", Format.bytes(file.fileSize))
-                InfoRow("Modified", Format.dateTime(file.modifiedAt))
-                InfoRow("Path", file.relPath)
-                if let d = file.description, !d.isEmpty { Text(d) }
-                if file.needsReview == true { Label("Waiting for review", systemImage: "doc.badge.ellipsis").foregroundStyle(.orange) }
+                InfoRow("Size", Format.bytes(f.fileSize))
+                InfoRow("Added", Format.dateTime(f.importedAt))
+                InfoRow("Checksum", String(f.checksum.prefix(16)))
             }
-            if model.isAdmin {
-                Section {
-                    Button("Assign to asset…") { pickingAsset = true }
-                    if file.needsReview == true {
-                        Button("Mark reviewed") {
-                            action.run { file = try await model.client?.updateFile(file.id, ["needsReview": false]) ?? file; model.changed() }
-                        }
-                    }
-                    Button("Summarise with AI") {
-                        action.run { summary = try await model.client?.fileSummary(file.id) }
-                    }
+            if let text = f.text, !text.isEmpty {
+                Section("Text inside") {
+                    Text(String(text.prefix(2000))).font(.caption).textSelection(.enabled).foregroundStyle(.secondary)
                 }
             }
-            if let summary { Section("AI summary") { Text(summary).textSelection(.enabled) } }
-            if revisions.count > 1 {
-                Section("Revisions") {
-                    ForEach(revisions) { r in
-                        NavigationLink(value: r) {
-                            LabeledContent(r.revisionLabel ?? r.fileName, value: Format.day(r.modifiedAt))
-                        }
-                    }
-                }
-            }
-            if let text = file.ocrText, !text.isEmpty {
-                Section("Text found in the file") { Text(String(text.prefix(4000))).font(.caption).textSelection(.enabled) }
+            Section {
+                Button("Move to Trash", role: .destructive) { store.change { $0.trash(file: id) }; dismiss() }
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(file.fileName)
+        .navigationTitle(f.fileName)
         .inlineTitle()
-        .task { revisions = (try? await model.client?.fileRevisions(file.id)) ?? [] }
-        .sheet(isPresented: $pickingAsset) {
-            AssetPickerSheet(current: file.assetId) { asset in
-                action.run {
-                    file = try await model.client?.updateFile(file.id, ["assetId": asset.map { $0.id as Any } ?? NSNull()]) ?? file
-                    model.changed()
-                }
+        .sheet(isPresented: $picking) {
+            AssetPickerSheet(current: f.assetID) { a in store.change { $0.files[id]?.assetID = a; $0.files[id]?.needsReview = false } }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.item]) { result in
+            guard case .success(let url) = result else { return }
+            Task {
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? Data(contentsOf: url) else { return }
+                await Importer(store: store).addFile(data, fileName: url.lastPathComponent, revisionOf: id)
             }
         }
-        .errorAlert(action)
     }
 }
