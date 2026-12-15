@@ -1,0 +1,99 @@
+# XcodeGen spec: `brew install xcodegen && xcodegen` writes AsBuilt.xcodeproj (not committed).
+name: AsBuilt
+options:
+  bundleIdPrefix: com.bradmairs
+  deploymentTarget:
+    iOS: "17.0"
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.10"
+    DEVELOPMENT_TEAM: "8AG49S8DFT"
+    PRODUCT_NAME: As-Built
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  AsBuilt-iOS:
+    type: application
+    platform: iOS
+    sources: [AsBuilt]
+    info:
+      path: AsBuilt/Resources/Info-iOS.plist
+      properties:
+        CFBundleDisplayName: As-Built
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: Take site photos and videos to upload to your Engineering Archive.
+        NSPhotoLibraryUsageDescription: Choose site photos and videos to upload to your Engineering Archive.
+        NSLocationWhenInUseUsageDescription: Tag uploads with where they were taken, so they sort to the nearest asset.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  AsBuilt-macOS:
+    type: application
+    platform: macOS
+    sources: [AsBuilt]
+    entitlements:
+      path: AsBuilt/Resources/AsBuilt-macOS.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.files.downloads.read-write: true
+        com.apple.security.personal-information.location: true
+        com.apple.security.personal-information.photos-library: true
+    info:
+      path: AsBuilt/Resources/Info-macOS.plist
+      properties:
+        CFBundleDisplayName: As-Built
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        NSPhotoLibraryUsageDescription: Choose site photos and videos to upload to your Engineering Archive.
+        NSLocationWhenInUseUsageDescription: Tag uploads with where they were taken, so they sort to the nearest asset.
+        NSLocationUsageDescription: Tag uploads with where they were taken, so they sort to the nearest asset.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
+  AsBuiltTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Tests
+      - path: AsBuilt/Core/Models.swift
+      - path: AsBuilt/Core/Formatting.swift
+      - path: AsBuilt/Core/APIClient.swift
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt.tests
+        PRODUCT_NAME: AsBuiltTests
+schemes:
+  AsBuilt-iOS:
+    build:
+      targets: { AsBuilt-iOS: all }
+  AsBuilt-macOS:
+    build:
+      targets: { AsBuilt-macOS: all, AsBuiltTests: [test] }
+    test:
+      targets: [AsBuiltTests]

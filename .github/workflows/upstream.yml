@@ -1,0 +1,74 @@
+name: Upstream (Engineering Archive)
+
+# Keeps As-Built in step with the web app. Every Engineering Archive release newer than UPSTREAM_VERSION gets a
+# "Port Engineering Archive vX.Y.Z" issue here, carrying that release's notes and a checklist, so no web change is
+# missed. Porting it (or deciding it needs nothing native) and moving UPSTREAM_VERSION up closes the loop; see
+# docs/porting.md. Both repositories are public, so this needs no extra token.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [UPSTREAM_VERSION]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: bradmairs/Engineering-Archive
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open a port issue for each new Engineering Archive release; close ones already ported
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          synced="$(tr -d '[:space:]' < UPSTREAM_VERSION)"
+          newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)" = "$1" ]; }
+          gh label create upstream --color 1d76db --description "An Engineering Archive release to bring to the native apps" 2>/dev/null || true
+
+          gh api "repos/$UPSTREAM_REPO/releases?per_page=100" --jq '.[] | select(.draft|not) | [.tag_name, .html_url] | @tsv' > releases.tsv
+          open_issues="$(gh issue list --label upstream --state all --limit 500 --json title,number,state --jq '.[] | [.title, .number, .state] | @tsv')"
+
+          while IFS=$'\t' read -r tag url; do
+            v="${tag#v}"
+            echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || continue
+            title="Port Engineering Archive $v"
+            existing="$(printf '%s\n' "$open_issues" | awk -F'\t' -v t="$title" '$1==t {print $2" "$3}' | head -1)"
+            if newer "$v" "$synced"; then
+              [ -n "$existing" ] && continue
+              gh api "repos/$UPSTREAM_REPO/releases/tags/$tag" --jq '.body' > notes.md
+              {
+                echo "Engineering Archive **$v** was released: $url"
+                echo
+                echo "Bring it to the native apps (iPhone, iPad, Mac), following [docs/porting.md](../blob/main/docs/porting.md):"
+                echo
+                echo "- [ ] Read the notes below and the release's diff (\`frontend/src/api\`, \`frontend/src/pages\`, \`backend/src/routes\`)"
+                echo "- [ ] Update models/endpoints (\`AsBuilt/Core\`) for any API change, with a fixture in \`Tests/\`"
+                echo "- [ ] Build the feature natively, or record in PARITY.md why it stays web-only"
+                echo "- [ ] Update PARITY.md, set UPSTREAM_VERSION to $v, bump VERSION (\`scripts/bump-version.sh\`)"
+                echo
+                echo "<details><summary>Release notes</summary>"
+                echo
+                cat notes.md
+                echo
+                echo "</details>"
+              } > body.md
+              gh issue create --title "$title" --label upstream --body-file body.md
+              echo "Opened: $title"
+            elif [ -n "$existing" ] && [ "${existing#* }" = "OPEN" ]; then
+              gh issue close "${existing%% *}" --comment "Ported: UPSTREAM_VERSION is now $synced."
+              echo "Closed: $title"
+            fi
+          done < releases.tsv
+          echo "As-Built is synced to Engineering Archive $synced."
