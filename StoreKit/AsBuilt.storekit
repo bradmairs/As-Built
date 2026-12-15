@@ -1,0 +1,74 @@
+{
+  "identifier" : "7A5B1C2E",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "29.99",
+      "familyShareable" : true,
+      "internalID" : "6747000001",
+      "localizations" : [
+        {
+          "description" : "Every Pro feature, paid once.",
+          "displayName" : "As-Built Pro, lifetime",
+          "locale" : "en_AU"
+        }
+      ],
+      "productID" : "com.bradmairs.asbuilt.pro.lifetime",
+      "referenceName" : "As-Built Pro Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_AU",
+    "_storefront" : "AUS",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21700001",
+      "localizations" : [
+
+      ],
+      "name" : "As-Built Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "2.99",
+          "familyShareable" : true,
+          "groupNumber" : 1,
+          "internalID" : "6747000002",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Every Pro feature, month by month.",
+              "displayName" : "As-Built Pro, monthly",
+              "locale" : "en_AU"
+            }
+          ],
+          "productID" : "com.bradmairs.asbuilt.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "As-Built Pro Monthly",
+          "subscriptionGroupID" : "21700001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

@@ -1,0 +1,43 @@
+import Foundation
+
+/// As-Built Pro: the products, and what Pro adds, as plain rules. The purchase itself is StoreKit 2 in the app, checked
+/// on the device: no server, no third-party SDK. Prices come from App Store Connect, in the buyer's currency
+/// (ROADMAP.md: A$4.99 a month or A$49.99 lifetime, launched at A$2.99 / A$29.99).
+///
+/// The whole archive is free and stays free. Pro adds field and power features on top; never someone's own data.
+public enum Pro {
+    /// An auto-renewable subscription, the only plan in the "As-Built Pro" subscription group.
+    public static let monthly = "com.bradmairs.asbuilt.pro.monthly"
+    /// A non-consumable: Pro for good.
+    public static let lifetime = "com.bradmairs.asbuilt.pro.lifetime"
+    public static let products = [monthly, lifetime]
+
+    /// What Pro adds, in the order the paywall shows them.
+    public enum Feature: String, CaseIterable, Sendable {
+        case ask, report, folderWatch
+
+        public var title: String {
+            switch self {
+            case .ask: return "Ask your archive"
+            case .report: return "Site visit reports, drafted"
+            case .folderWatch: return "Watch a folder on your Mac"
+            }
+        }
+
+        public var detail: String {
+            switch self {
+            case .ask: return "Connect Claude, ChatGPT or your own Ollama and ask in plain words: when an asset was last inspected, which drawing shows a valve, what was found on the last visit. Answers link straight to the assets, drawings and photos."
+            case .report: return "A first draft of a site visit report from an asset's photos, captions, tags, inspections and notes, for you to edit and keep with the asset."
+            case .folderWatch: return "Point As-Built at a folder (a NAS share, Dropbox or a camera's import folder) and new photos and files are added as they land, filed on their assets."
+            }
+        }
+
+        public var symbol: String {
+            switch self {
+            case .ask: return "sparkles"
+            case .report: return "doc.text.magnifyingglass"
+            case .folderWatch: return "folder.badge.gearshape"
+            }
+        }
+    }
+}
