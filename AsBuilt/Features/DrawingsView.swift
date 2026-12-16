@@ -103,7 +103,8 @@ struct DrawingDetailView: View {
         return Form {
             if let f = d.fileID, let file = store.archive.files[f] {
                 Section {
-                    StoredThumb(id: f, symbol: "doc.richtext").frame(maxWidth: .infinity, minHeight: 200, maxHeight: 360)
+                    ViewablePreview(id: f, symbol: "doc.richtext").frame(maxWidth: .infinity, minHeight: 240, maxHeight: 420)
+                        .aspectRatio(1.414, contentMode: .fit)
                         .listRowInsets(EdgeInsets())
                     OpenFileButton(id: f, name: file.fileName)
                 }

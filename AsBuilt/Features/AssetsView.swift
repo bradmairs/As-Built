@@ -76,6 +76,7 @@ struct AssetDetailView: View {
     @State private var addingChild: Asset?
     @State private var includeChildren = true
     @State private var drafting = false
+    @State private var makingDossier = false
     @Environment(ProStore.self) private var pro
 
     var body: some View {
@@ -170,8 +171,10 @@ struct AssetDetailView: View {
             Section {
                 if pro.isPro {
                     Button { drafting = true } label: { Label("Draft a site visit report", systemImage: Pro.Feature.report.symbol) }
+                    Button { makingDossier = true } label: { Label("Make an asset dossier (PDF)", systemImage: Pro.Feature.dossier.symbol) }
                 } else {
                     ProLock(feature: .report).listRowInsets(EdgeInsets())
+                    ProLock(feature: .dossier).listRowInsets(EdgeInsets())
                 }
             }
 
@@ -189,6 +192,7 @@ struct AssetDetailView: View {
         .sheet(item: $editing) { AssetEditor(asset: $0) }
         .sheet(item: $addingChild) { AssetEditor(asset: $0) }
         .sheet(isPresented: $drafting) { ReportDraftView(assetID: id) }
+        .sheet(isPresented: $makingDossier) { DossierView(assetID: id) }
     }
 }
 

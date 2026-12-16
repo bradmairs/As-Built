@@ -1,6 +1,6 @@
 # Parity with the Engineering Archive web app
 
-As-Built **0.2.0** covers Engineering Archive **2.4.1**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
+As-Built **0.3.0** covers Engineering Archive **2.4.2**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
 equivalent without a server (why). Update this table in every port (docs/porting.md).
 
 | Web app | As-Built | Notes |
@@ -8,15 +8,15 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Media scan of a NAS folder | ✅ | Add → From a folder: photos and videos in it and its subfolders, folder names kept for matching. Pro: a watched folder on the Mac, looked at every few minutes (the web app's scheduled scan). |
 | EXIF, video metadata, thumbnails, checksums, place names | ✅ | On the device (ImageIO, AVFoundation, CryptoKit, Apple's geocoder). |
 | Asset matching (GPS radius, folder names) | ✅ | AsBuiltKit, same rules; radius in Settings. |
-| Dashboard | 🟡 | Totals, to review, 30-day activity, assets by type, inspections due, recent photos, storage. ⏳ organisation rings. |
-| Gallery | ✅ | Grid, search, kind/asset/tag/not-filed filters, multi-select bulk file/tag/trash. ⏳ date range, saved searches. |
-| Photo/video detail | ✅ | Photo, video playback, details, map, asset, caption, tags, rename to asset and date, review, trash, share. |
+| Dashboard | ✅ | The web app's widgets: a greeting with what needs attention, totals with 30-day sparklines, 30-day activity, organisation rings (reviewed, filed, drawings with a sheet), assets by type, latest photos, inspections timeline, storage with the largest assets, recent drawings and recent activity. |
+| Gallery | ✅ | Grid, search, kind/asset/tag/not-filed/date-taken filters with chips, saved searches, multi-select bulk file/tag/trash, full-screen viewer that pages through the grid. |
+| Photo/video detail | ✅ | Photo, video playback, details, map, asset, caption, tags, rename to asset and date, review, trash, share. Full screen with pinch and double-tap zoom; download to Files, a folder or Photos. |
 | Review queue | ✅ | With bulk file and mark reviewed. |
 | Map | ✅ | Assets in type colour and symbol, photos as thumbnails. ⏳ service-area outlines, drag to relocate. |
 | Assets and types | ✅ | Tree, search, type filter, detail (parts, photos incl. parts, drawings, files, notes, map, inspection), new/edit/delete, types with colour and symbol. ⏳ site visit reports, share links. |
 | Inspections | ✅ | Interval, last inspected, due/overdue, mark inspected. |
-| Files | ✅ | Import, text inside (PDF text, OCR), category, asset, revision label, revision chains, notes, review, share/open, trash. ⏳ suggested names, organise. |
-| Drawings and drawing sets | ✅ | Register, discipline/status filters, group by set, detail, revisions, applies-to assets and types, new/edit, PDF set split with title-block reading. ⏳ AI naming (Pro assistant). |
+| Files | ✅ | Import, text inside (PDF text, OCR), category, asset, revision label, revision chains, notes, review, view full screen, download, share/open, trash. ⏳ suggested names, organise. |
+| Drawings and drawing sets | ✅ | Register, discipline/status filters, group by set, detail, revisions, applies-to assets and types, new/edit, PDF set split with title-block reading, sheets viewed full screen (vector, zoomable) and downloaded. ⏳ AI naming (Pro assistant). |
 | Search | ✅ | Every word across assets, photos, files (incl. text inside) and drawings. |
 | Obsidian note links | ✅ | Add, open and remove, on assets and drawings. |
 | Duplicates | ✅ | Groups by checksum, keep oldest, trash extras. |
@@ -27,4 +27,5 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Upload from phone | ✅ | Camera, Photos, Files/Finder. |
 | Sign in, two-factor, users and roles, sessions, audit log | 🚫 | No account: the archive is the person's own, protected by their device and Apple ID. Sharing with a team is Pro (iCloud sharing). |
 | Integrations (API keys), backup, server settings | 🚫 | No server. iCloud keeps the copy; export from Settings. |
-| Public share page | ⏳ | Pro: share an asset's dossier (PDF) or an iCloud share. |
+| Public share page | 🟡 Pro | An asset dossier (one PDF: details, inspection, parts, drawing and file registers, photos, current drawings), made on the device and sent with the share sheet. ⏳ iCloud sharing. |
+| Demo data | ✅ | A water utility's archive (17 assets, 45 photos, 15 drawings and a set, revisions, saved search) with drawn photos, sheets and documents, removable in one tap. |

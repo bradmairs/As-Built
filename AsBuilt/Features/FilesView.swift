@@ -82,7 +82,7 @@ struct FileDetailView: View {
         let revisions = store.archive.fileRevisions(of: id)
         return Form {
             Section {
-                StoredThumb(id: id, symbol: "doc").frame(maxWidth: .infinity, minHeight: 180, maxHeight: 320)
+                ViewablePreview(id: id, symbol: "doc").frame(maxWidth: .infinity, minHeight: 200, maxHeight: 380)
                     .listRowInsets(EdgeInsets())
                 OpenFileButton(id: id, name: f.fileName)
             }
