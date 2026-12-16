@@ -34,7 +34,10 @@ targets:
   AsBuilt-iOS:
     type: application
     platform: iOS
-    sources: [AsBuilt]
+    sources:
+      - path: AsBuilt
+        # Leave out the other platform's Info.plist and entitlements: copied in as resources, they break the archive.
+        excludes: [Resources/Info-macOS.plist, Resources/AsBuilt-macOS.entitlements]
     dependencies:
       - package: AsBuiltKit
         product: AsBuiltCore
@@ -75,7 +78,9 @@ targets:
   AsBuilt-macOS:
     type: application
     platform: macOS
-    sources: [AsBuilt]
+    sources:
+      - path: AsBuilt
+        excludes: [Resources/Info-iOS.plist, Resources/AsBuilt-iOS.entitlements]
     dependencies:
       - package: AsBuiltKit
         product: AsBuiltCore
