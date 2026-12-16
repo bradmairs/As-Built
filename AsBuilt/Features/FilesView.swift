@@ -7,13 +7,32 @@ struct FileRow: View {
     let file: FileDocument
     var body: some View {
         HStack(spacing: 12) {
-            StoredThumb(id: file.id, symbol: symbol).frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 6))
+            StoredThumb(id: file.id, symbol: symbol).frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(alignment: .bottomTrailing) {
+                    Text(file.fileExtension.uppercased().prefix(4))
+                        .font(.system(size: 8, weight: .bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 4).padding(.vertical, 2)
+                        .background(extColor, in: RoundedRectangle(cornerRadius: 3, style: .continuous))
+                        .offset(x: 4, y: 4)
+                }
             VStack(alignment: .leading, spacing: 2) {
-                Text(file.fileName).lineLimit(1)
+                Text(file.fileName).fontWeight(.medium).lineLimit(1)
                 Text([file.category, file.revisionLabel.map { "Rev \($0)" }, store.archive.asset(file.assetID)?.name, Format.bytes(file.fileSize)]
                     .compactMap { $0 }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
+        }
+    }
+    private var extColor: Color {
+        switch file.fileExtension {
+        case "pdf": .rose
+        case "xlsx", "xls", "csv": .green
+        case "docx", "doc", "txt", "md": .series1
+        case "dwg", "dxf": .series3
+        case "zip": .amber
+        case "jpg", "jpeg", "png", "heic": .violet
+        default: .slate
         }
     }
     private var symbol: String {
@@ -51,6 +70,7 @@ struct FilesView: View {
             }
         }
         .searchable(text: $query, prompt: "Name or text inside")
+        .archiveBackground()
         .navigationTitle("Files")
         .toolbar {
             Menu {
@@ -82,7 +102,7 @@ struct FileDetailView: View {
         let revisions = store.archive.fileRevisions(of: id)
         return Form {
             Section {
-                StoredThumb(id: id, symbol: "doc").frame(maxWidth: .infinity, minHeight: 180, maxHeight: 320)
+                ViewablePreview(id: id, symbol: "doc").frame(maxWidth: .infinity, minHeight: 200, maxHeight: 380)
                     .listRowInsets(EdgeInsets())
                 OpenFileButton(id: id, name: f.fileName)
             }
@@ -134,6 +154,7 @@ struct FileDetailView: View {
             }
         }
         .formStyle(.grouped)
+        .archiveBackground()
         .navigationTitle(f.fileName)
         .inlineTitle()
         .sheet(isPresented: $picking) {

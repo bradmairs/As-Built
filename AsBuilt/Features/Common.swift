@@ -1,5 +1,7 @@
 import AsBuiltCore
 import SwiftUI
+import PDFKit
+import UniformTypeIdentifiers
 #if os(iOS)
 import UIKit
 typealias PlatformImage = UIImage
@@ -56,14 +58,15 @@ struct StoredThumb: View {
     var symbol = "photo"
 
     var body: some View {
-        ZStack {
-            Rectangle().fill(.quaternary)
-            if let image = Image(data: store.thumbnail(for: id)) {
-                image.resizable().scaledToFill()
-            } else {
-                Image(systemName: symbol).font(.title2).foregroundStyle(.secondary)
+        let _ = store.blobRevision
+        Rectangle().fill(.quaternary)
+            .overlay {
+                if let image = Image(data: store.thumbnail(for: id)) {
+                    image.resizable().scaledToFill()
+                } else {
+                    Image(systemName: symbol).font(.title2).foregroundStyle(.secondary)
+                }
             }
-        }
         .clipped()
     }
 }
@@ -96,16 +99,81 @@ struct AssetRow: View {
     @Environment(Store.self) private var store
     let asset: Asset
     var body: some View {
+        let type = store.archive.type(of: asset)
+        let due = store.archive.inspectionsDue().first { $0.id == asset.id }
         HStack(spacing: 12) {
-            Image(systemName: store.archive.type(of: asset)?.symbol ?? "building.2")
-                .foregroundStyle(Color(hex: store.archive.type(of: asset)?.color))
-                .frame(width: 28)
+            IconTile(symbol: type?.symbol ?? "building.2", color: type?.color.map { Color(hex: $0) } ?? .slate, size: 34)
             VStack(alignment: .leading, spacing: 2) {
-                Text(asset.name)
-                Text([store.archive.type(of: asset)?.label, asset.address].compactMap { $0 }.joined(separator: " · "))
+                Text(asset.name).fontWeight(.medium)
+                Text([type?.label, asset.address].compactMap { $0 }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
+            Spacer(minLength: 4)
+            if let due, due.overdue {
+                Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red).help("Inspection overdue")
+            }
         }
+        .padding(.vertical, 2)
+    }
+}
+
+/// The top of an asset's page: its type's colour washed behind a large tile, its name and where it sits, and chips for
+/// what's on it and when it's next due.
+struct AssetHero: View {
+    @Environment(Store.self) private var store
+    @Environment(\.colorScheme) private var scheme
+    let asset: Asset
+    let photos: Int
+    let drawings: Int
+    let files: Int
+
+    var body: some View {
+        let type = store.archive.type(of: asset)
+        let tint = type?.color.map { Color(hex: $0) } ?? Color.brand
+        let due = store.archive.inspectionsDue().first { $0.id == asset.id }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 14) {
+                IconTile(symbol: type?.symbol ?? "building.2", color: tint, size: 58)
+                    .shadow(color: tint.opacity(0.35), radius: 10, y: 4)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(type?.label.uppercased() ?? "ASSET").font(.caption.weight(.semibold)).foregroundStyle(tint).tracking(0.6)
+                    Text(asset.name).font(.title2.weight(.bold)).foregroundStyle(.primary)
+                    let path = store.archive.path(of: asset.id)
+                    if path != asset.name {
+                        Text(path).font(.subheadline).foregroundStyle(.primary).opacity(0.6).lineLimit(1)
+                    } else if let address = asset.address {
+                        Text(address).font(.subheadline).foregroundStyle(.primary).opacity(0.6).lineLimit(1)
+                    }
+                }
+            }
+            FlowLayout(spacing: 8) {
+                Chip(text: "\(photos) photo\(photos == 1 ? "" : "s")", symbol: "photo.on.rectangle", tone: .info)
+                Chip(text: "\(drawings) drawing\(drawings == 1 ? "" : "s")", symbol: "doc.richtext", tone: .info)
+                Chip(text: "\(files) file\(files == 1 ? "" : "s")", symbol: "folder", tone: .info)
+                if let due {
+                    if due.overdue {
+                        Chip(text: "Inspection overdue", symbol: "exclamationmark.circle", tone: .bad)
+                    } else {
+                        let days = due.daysLeft(from: Date())
+                        Chip(text: days <= 14 ? "Inspection in \(days) days" : "Next inspection \(Format.day(due.dueAt))",
+                             symbol: "calendar", tone: days <= 14 ? .warn : .good)
+                    }
+                }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                Rectangle().fill(.regularMaterial)
+                LinearGradient(colors: [tint.opacity(scheme == .dark ? 0.35 : 0.22), tint.opacity(0.02)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Circle().fill(tint.opacity(scheme == .dark ? 0.25 : 0.15)).frame(width: 220).blur(radius: 40)
+                    .offset(x: 160, y: -70)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(tint.opacity(0.25), lineWidth: 1) }
     }
 }
 
@@ -152,25 +220,88 @@ struct AssetPickerSheet: View {
     }
 }
 
-/// Opens a stored file in Quick Look (iOS) or the default app (macOS), or shares it.
+/// A stored file's actions: view it full screen, download the original, open it in another app (Mac), share it.
 struct OpenFileButton: View {
     @Environment(Store.self) private var store
     let id: ID
     let name: String
     @State private var url: URL?
+    @State private var viewing: ViewerRequest?
+    @State private var exporting = false
 
     var body: some View {
-        Group {
-            if let url {
-                #if os(macOS)
-                Button { NSWorkspace.shared.open(url) } label: { Label("Open", systemImage: "arrow.up.forward.app") }
-                #endif
-                ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
-            } else {
-                Label("Waiting for iCloud…", systemImage: "icloud.and.arrow.down").foregroundStyle(.secondary)
-            }
+        // Each child of a Group is its own Form row, so the loader and the presentations go on one row only:
+        // put on the Group, every row would present at once.
+        if let url {
+            Button { viewing = ViewerRequest(.file(id)) } label: { Label("View full screen", systemImage: "arrow.up.left.and.arrow.down.right") }
+                .viewer($viewing)
+                .fileExporter(isPresented: $exporting, document: exporting ? store.data(for: id).map {
+                    BytesDocument(data: $0, name: name, type: type)
+                } : nil, contentType: type, defaultFilename: name) { _ in }
+            Button { exporting = true } label: { Label("Download", systemImage: "arrow.down.circle") }
+            #if os(macOS)
+            Button { NSWorkspace.shared.open(url) } label: { Label("Open in another app", systemImage: "arrow.up.forward.app") }
+            #endif
+            ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+        } else {
+            Label("Waiting for iCloud…", systemImage: "icloud.and.arrow.down").foregroundStyle(.secondary)
+                .task(id: "\(id)-\(store.blobRevision)") { url = store.fileURL(for: id, name: name) }
         }
-        .task(id: id) { url = store.fileURL(for: id, name: name) }
+    }
+
+    private var type: UTType { UTType(filenameExtension: (name as NSString).pathExtension) ?? .data }
+}
+
+/// A stored preview (thumbnail) that opens the full-screen viewer when tapped.
+struct ViewablePreview: View {
+    let id: ID
+    var symbol = "doc"
+    var item: ViewerItem? = nil
+    var items: [ViewerItem] = []
+    @State private var viewing: ViewerRequest?
+
+    @Environment(Store.self) private var store
+    @State private var sharp: PlatformImage?
+
+    var body: some View {
+        let me = item ?? .file(id)
+        Button { viewing = ViewerRequest(items, start: me) } label: {
+            Group {
+                if let sharp {
+                    Rectangle().fill(.white).overlay { platformImage(sharp).resizable().scaledToFit() }
+                } else {
+                    StoredThumb(id: id, symbol: symbol)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.caption.bold()).padding(7).background(.ultraThinMaterial, in: Circle()).padding(8)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .viewer($viewing)
+        .task(id: "\(id)-\(store.blobRevision)") {
+            guard sharp == nil, let data = store.data(for: id) else { return }
+            sharp = await Task.detached(priority: .userInitiated) { () -> PlatformImage? in
+                if let page = PDFDocument(data: data)?.page(at: 0), let cg = Thumbnails.render(page, maxPixels: 2000) {
+                    #if os(iOS)
+                    return UIImage(cgImage: cg)
+                    #else
+                    return NSImage(cgImage: cg, size: .zero)
+                    #endif
+                }
+                return PlatformImage(data: data)
+            }.value
+        }
+    }
+
+    private func platformImage(_ i: PlatformImage) -> Image {
+        #if os(iOS)
+        Image(uiImage: i)
+        #else
+        Image(nsImage: i)
+        #endif
     }
 }
 

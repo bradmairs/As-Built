@@ -10,8 +10,8 @@ options:
   developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "0.2.0"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "3"
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     # The Apple Developer Team ID (developer.apple.com → Membership): the same team as SETSTRA and SirisOS. Not a secret.
@@ -54,6 +54,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSCameraUsageDescription: Take site photos for your archive. They stay on your devices and in your own iCloud.
+        NSPhotoLibraryAddUsageDescription: Save the photos you download from your archive to your photo library.
         NSPhotoLibraryUsageDescription: Choose site photos and videos to add to your archive. They stay on your devices and in your own iCloud.
         NSLocationWhenInUseUsageDescription: Note where a photo was taken when it has no location of its own, so it files itself on the nearest asset.
         UIBackgroundModes: [remote-notification]

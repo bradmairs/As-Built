@@ -12,6 +12,9 @@ struct MediaDetailView: View {
     @State private var picking = false
     @State private var newTag = ""
     @State private var caption = ""
+    @State private var viewing: ViewerRequest?
+    /// The photos to page through in the viewer (the list this one was opened from, or every photo).
+    var siblings: [ID]? = nil
 
     var body: some View {
         if let m = store.archive.media[id] {
@@ -28,7 +31,14 @@ struct MediaDetailView: View {
                     if m.kind == .video, let videoURL {
                         VideoPlayer(player: AVPlayer(url: videoURL)).frame(minHeight: 280)
                     } else if let image = Image(data: full ?? store.thumbnail(for: m.id)) {
-                        image.resizable().scaledToFit().frame(maxWidth: .infinity)
+                        Button { openViewer(m) } label: {
+                            image.resizable().scaledToFit().frame(maxWidth: .infinity)
+                                .overlay(alignment: .bottomTrailing) {
+                                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                        .font(.caption.bold()).padding(8).background(.ultraThinMaterial, in: Circle()).padding(10)
+                                }
+                        }
+                        .buttonStyle(.plain)
                     } else {
                         Label("Waiting for iCloud…", systemImage: "icloud.and.arrow.down").frame(maxWidth: .infinity, minHeight: 200)
                     }
@@ -113,8 +123,13 @@ struct MediaDetailView: View {
             }
         }
         .formStyle(.grouped)
+        .archiveBackground()
         .navigationTitle(m.fileName)
         .inlineTitle()
+        .toolbar {
+            Button { openViewer(m) } label: { Label("View full screen", systemImage: "arrow.up.left.and.arrow.down.right") }
+        }
+        .viewer($viewing)
         .sheet(isPresented: $picking) {
             AssetPickerSheet(current: m.assetID) { asset in
                 store.change { $0.media[id]?.assetID = asset; $0.media[id]?.needsReview = false }
@@ -125,6 +140,11 @@ struct MediaDetailView: View {
             if m.kind == .video { videoURL = store.fileURL(for: id, name: m.fileName) } else { full = store.data(for: id) }
         }
         .onDisappear(perform: saveCaption)
+    }
+
+    private func openViewer(_ m: MediaItem) {
+        let ids = siblings ?? store.archive.liveMedia.map(\.id)
+        viewing = ViewerRequest(ids.map { ViewerItem.media($0) }, start: .media(m.id))
     }
 
     private func saveCaption() {

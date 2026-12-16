@@ -74,6 +74,7 @@ struct AddView: View {
             }
         }
         .formStyle(.grouped)
+        .archiveBackground()
         .navigationTitle("Add")
         .disabled(working)
         .sheet(isPresented: $pickingAsset) { AssetPickerSheet(current: assetID) { assetID = $0 } }

@@ -61,6 +61,7 @@ struct AssistantSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .archiveBackground()
         .navigationTitle("AI assistant")
         .inlineTitle()
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

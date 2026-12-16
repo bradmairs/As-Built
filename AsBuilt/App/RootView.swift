@@ -40,6 +40,25 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .settings: "gearshape"
         }
     }
+
+    /// Each section's tile colour in the sidebar.
+    var color: Color {
+        switch self {
+        case .dashboard: .brand
+        case .gallery: .series1
+        case .review: .orange
+        case .map: .green
+        case .assets: .teal
+        case .drawings: .series3
+        case .files: .series2
+        case .search: .slate
+        case .ask: .violet
+        case .add: .brand
+        case .duplicates: .amber
+        case .trash: .rose
+        case .settings: .gray
+        }
+    }
 }
 
 struct RootView: View {
@@ -60,6 +79,7 @@ struct RootView: View {
                 }
             }
             .navigationTitle("As-Built")
+            .toolbar { ToolbarItem { AppearanceMenu() } }
             #if os(macOS)
             .navigationSplitViewColumnWidth(min: 180, ideal: 210)
             #endif
@@ -96,8 +116,12 @@ struct RootView: View {
 
     private func row(_ section: AppSection) -> some View {
         NavigationLink(value: section) {
-            Label(section.title, systemImage: section.symbol)
-                .badge(badgeCount(section))
+            Label {
+                Text(section.title)
+            } icon: {
+                IconTile(symbol: section.symbol, color: section.color, size: 28)
+            }
+            .badge(badgeCount(section))
         }
     }
 
