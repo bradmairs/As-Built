@@ -42,8 +42,7 @@ Docker.
 
 ## Shipping: the SETSTRA route
 
-Xcode Cloud compiles every pull request and sends `main` to TestFlight; there are no GitHub Actions (an interim build
-check stands in until Xcode Cloud is connected). Setup: [docs/xcode-cloud.md](docs/xcode-cloud.md). Versions stay
+Xcode Cloud compiles every pull request and sends `main` to TestFlight; there are no GitHub Actions. Setup: [docs/xcode-cloud.md](docs/xcode-cloud.md). Versions stay
 on 0.x until the App Store release: `scripts/bump-version.sh fix|feature|section`, then `scripts/release.sh` on a Mac
 after merging ([docs/releases.md](docs/releases.md)).
 

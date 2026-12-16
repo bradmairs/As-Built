@@ -1,5 +1,10 @@
 # Xcode Cloud (Brad, once)
 
+**Done 2026-12-16.** Steps 1–4 are set up; 5 and 6 are still to do before the App Store release. The Xcode Cloud
+product is called **AsBuilt-iOS** (Xcode named it after the scheme) and covers both apps. Its next build number was
+set to 3, above the 0.2.0 (2) builds uploaded by hand. Workflows can only be given schemes in Xcode (Integrate →
+Manage Workflows): `AsBuilt.xcodeproj` isn't committed, so App Store Connect's website has no schemes to offer.
+
 As-Built is compiled, tested and sent to TestFlight by Xcode Cloud, as SETSTRA is. Cloud sessions can't do this part;
 it needs App Store Connect and Xcode on the Mac.
 
@@ -12,7 +17,7 @@ it needs App Store Connect and Xcode on the Mac.
    Until they're approved, TestFlight testers use the "Unlock Pro for testing" switch; Xcode runs use
    `StoreKit/AsBuilt.storekit`.
 3. **Connect the repo:** on the Mac, `git clone`, `brew install xcodegen && xcodegen`, open `AsBuilt.xcodeproj`, then
-   Product → Xcode Cloud → Create Workflow, and grant access to `bradmairs/As-Built` on GitHub.
+   Integrate → Create Workflow (or the Report navigator's Cloud tab → Get Started), and grant access to `bradmairs/As-Built` on GitHub.
 4. **Workflows**, the same two as SETSTRA:
    - **Pull requests**: start on pull request changes (any branch → `main`); actions: Build `AsBuilt-iOS` (iOS) and
      `AsBuilt-macOS` (macOS). `ci_scripts/ci_post_clone.sh` runs `scripts/check.sh` and AsBuiltKit's tests first. Its
@@ -23,6 +28,6 @@ it needs App Store Connect and Xcode on the Mac.
    Deploy Schema Changes to Production, before an App Store release (otherwise the store build can't sync).
 6. **Before submitting to App Review:** take `TESTERS_GET_PRO` out of the Release configuration in `project.yml` for that
    build, so the review copy has no free-unlock switch (SETSTRA's rule).
-7. Tell a session it's done: it deletes `.github/workflows/build.yml` (the interim check) in its next pull request.
+7. ~~Delete the interim GitHub check~~: done, Xcode Cloud now checks pull requests.
 
 After each merge that changes `VERSION`: `git pull && scripts/release.sh` (tags and publishes the GitHub release).
