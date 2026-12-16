@@ -99,16 +99,81 @@ struct AssetRow: View {
     @Environment(Store.self) private var store
     let asset: Asset
     var body: some View {
+        let type = store.archive.type(of: asset)
+        let due = store.archive.inspectionsDue().first { $0.id == asset.id }
         HStack(spacing: 12) {
-            Image(systemName: store.archive.type(of: asset)?.symbol ?? "building.2")
-                .foregroundStyle(Color(hex: store.archive.type(of: asset)?.color))
-                .frame(width: 28)
+            IconTile(symbol: type?.symbol ?? "building.2", color: type?.color.map { Color(hex: $0) } ?? .slate, size: 34)
             VStack(alignment: .leading, spacing: 2) {
-                Text(asset.name)
-                Text([store.archive.type(of: asset)?.label, asset.address].compactMap { $0 }.joined(separator: " · "))
+                Text(asset.name).fontWeight(.medium)
+                Text([type?.label, asset.address].compactMap { $0 }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
+            Spacer(minLength: 4)
+            if let due, due.overdue {
+                Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red).help("Inspection overdue")
+            }
         }
+        .padding(.vertical, 2)
+    }
+}
+
+/// The top of an asset's page: its type's colour washed behind a large tile, its name and where it sits, and chips for
+/// what's on it and when it's next due.
+struct AssetHero: View {
+    @Environment(Store.self) private var store
+    @Environment(\.colorScheme) private var scheme
+    let asset: Asset
+    let photos: Int
+    let drawings: Int
+    let files: Int
+
+    var body: some View {
+        let type = store.archive.type(of: asset)
+        let tint = type?.color.map { Color(hex: $0) } ?? Color.brand
+        let due = store.archive.inspectionsDue().first { $0.id == asset.id }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 14) {
+                IconTile(symbol: type?.symbol ?? "building.2", color: tint, size: 58)
+                    .shadow(color: tint.opacity(0.35), radius: 10, y: 4)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(type?.label.uppercased() ?? "ASSET").font(.caption.weight(.semibold)).foregroundStyle(tint).tracking(0.6)
+                    Text(asset.name).font(.title2.weight(.bold)).foregroundStyle(.primary)
+                    let path = store.archive.path(of: asset.id)
+                    if path != asset.name {
+                        Text(path).font(.subheadline).foregroundStyle(.primary).opacity(0.6).lineLimit(1)
+                    } else if let address = asset.address {
+                        Text(address).font(.subheadline).foregroundStyle(.primary).opacity(0.6).lineLimit(1)
+                    }
+                }
+            }
+            FlowLayout(spacing: 8) {
+                Chip(text: "\(photos) photo\(photos == 1 ? "" : "s")", symbol: "photo.on.rectangle", tone: .info)
+                Chip(text: "\(drawings) drawing\(drawings == 1 ? "" : "s")", symbol: "doc.richtext", tone: .info)
+                Chip(text: "\(files) file\(files == 1 ? "" : "s")", symbol: "folder", tone: .info)
+                if let due {
+                    if due.overdue {
+                        Chip(text: "Inspection overdue", symbol: "exclamationmark.circle", tone: .bad)
+                    } else {
+                        let days = due.daysLeft(from: Date())
+                        Chip(text: days <= 14 ? "Inspection in \(days) days" : "Next inspection \(Format.day(due.dueAt))",
+                             symbol: "calendar", tone: days <= 14 ? .warn : .good)
+                    }
+                }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                Rectangle().fill(.regularMaterial)
+                LinearGradient(colors: [tint.opacity(scheme == .dark ? 0.35 : 0.22), tint.opacity(0.02)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Circle().fill(tint.opacity(scheme == .dark ? 0.25 : 0.15)).frame(width: 220).blur(radius: 40)
+                    .offset(x: 160, y: -70)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(tint.opacity(0.25), lineWidth: 1) }
     }
 }
 

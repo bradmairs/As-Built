@@ -31,6 +31,7 @@ struct AssetsView: View {
             }
         }
         .searchable(text: $query)
+        .archiveBackground()
         .navigationTitle("Assets")
         .toolbar {
             ToolbarItem {
@@ -92,7 +93,11 @@ struct AssetDetailView: View {
         let due = store.archive.inspectionsDue().first { $0.id == id }
         return List {
             Section {
-                TypeBadge(type: store.archive.type(of: a))
+                AssetHero(asset: a, photos: media.count, drawings: drawings.count, files: files.count)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+            Section {
                 if let p = a.parentID, let parent = store.archive.asset(p) {
                     NavigationLink(value: AssetLink(id: p)) { LabeledContent("Part of", value: parent.name) }
                 }
@@ -187,6 +192,7 @@ struct AssetDetailView: View {
                 Text("Its photos and files stay in the archive, unfiled; its parts move up a level.")
             }
         }
+        .archiveBackground()
         .navigationTitle(a.name)
         .toolbar { Button("Edit") { editing = a } }
         .sheet(item: $editing) { AssetEditor(asset: $0) }

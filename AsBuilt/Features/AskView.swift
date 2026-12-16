@@ -27,6 +27,7 @@ struct AskView: View {
                 conversation
             }
         }
+        .archiveBackground()
         .navigationTitle("Ask")
         .toolbar {
             if pro.isPro {

@@ -48,6 +48,7 @@ struct GalleryView: View {
             }
             Button("Cancel", role: .cancel) {}
         }
+        .archiveBackground()
         .navigationTitle(reviewOnly ? "Review" : "Gallery")
         .toolbar { toolbar(items) }
         .sheet(isPresented: $picking) {

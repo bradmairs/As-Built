@@ -123,6 +123,7 @@ struct MediaDetailView: View {
             }
         }
         .formStyle(.grouped)
+        .archiveBackground()
         .navigationTitle(m.fileName)
         .inlineTitle()
         .toolbar {

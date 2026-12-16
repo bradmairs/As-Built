@@ -117,7 +117,7 @@ struct DashboardView: View {
 
     @ViewBuilder private var actions: some View {
         Button { select(.add) } label: { Label("Add", systemImage: "square.and.arrow.down") }
-            .buttonStyle(.borderedProminent).tint(.brand)
+            .buttonStyle(.borderedProminent).tint(.brandFill)
         Button { select(.drawings) } label: { Label("Drawings", systemImage: "square.stack.3d.up") }
             .buttonStyle(.bordered)
         Button { select(.ask) } label: { Label("Ask", systemImage: "sparkles") }
@@ -627,7 +627,7 @@ struct WelcomeCard: View {
             Text("Your engineering archive: site photos filed on the assets they show, drawings and their revisions, and the files that go with them. Everything stays on your devices and in your own iCloud — no account, no server.")
                 .foregroundStyle(.secondary)
             Button("Try the demo archive") { store.loadDemo() }
-                .buttonStyle(.borderedProminent).tint(.brand)
+                .buttonStyle(.borderedProminent).tint(.brandFill)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)

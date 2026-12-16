@@ -32,6 +32,7 @@ struct TrashView: View {
                 }
             }
         }
+        .archiveBackground()
         .navigationTitle("Trash")
         .toolbar {
             Button("Empty Trash", role: .destructive) { confirming = true }.disabled(t.isEmpty)
@@ -89,6 +90,7 @@ struct DuplicatesView: View {
                 }
             }
         }
+        .archiveBackground()
         .navigationTitle("Duplicates")
     }
 }

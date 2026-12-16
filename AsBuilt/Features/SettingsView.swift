@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @Environment(Store.self) private var store
     @State private var iCloud = Store.iCloudEnabled
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
     @State private var confirmingDemoRemoval = false
     @State private var showingPaywall = false
     @State private var choosingFolder = false
@@ -21,6 +22,18 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(Appearance.allCases) { Label($0.label, systemImage: $0.symbol).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            } header: {
+                Text("Appearance")
+            } footer: {
+                Text("Automatic follows this device's light and dark setting.")
+            }
+
             Section {
                 Toggle("Sync with iCloud", isOn: $iCloud)
                     .onChange(of: iCloud) { _, on in Store.iCloudEnabled = on }
@@ -102,6 +115,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .archiveBackground()
         .navigationTitle("Settings")
         .sheet(isPresented: $showingPaywall) { PaywallView() }
         #if os(macOS)
