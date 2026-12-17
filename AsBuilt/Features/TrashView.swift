@@ -25,7 +25,7 @@ struct TrashView: View {
                 Section("Photos and videos") {
                     ForEach(t.media) { m in
                         HStack {
-                            MediaThumb(item: m).frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 6))
+                            MediaThumb(item: m).scaledSquare(44).clipShape(RoundedRectangle(cornerRadius: 6))
                             row(m.fileName, m.id, m.deletedAt)
                         }
                     }
@@ -75,7 +75,7 @@ struct DuplicatesView: View {
                         HStack {
                             NavigationLink(value: MediaLink(id: m.id)) {
                                 HStack {
-                                    MediaThumb(item: m).frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 6))
+                                    MediaThumb(item: m).scaledSquare(44).clipShape(RoundedRectangle(cornerRadius: 6))
                                     VStack(alignment: .leading) {
                                         Text(m.fileName)
                                         Text((i == 0 ? "Keep · " : "") + (store.archive.asset(m.assetID)?.name ?? "No asset"))

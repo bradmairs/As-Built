@@ -87,5 +87,9 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   `Navigator` (RootView.swift) holds the section and the opened record, for links, Spotlight and the Mac's Go menu.
   `AppCommands` (AsBuiltApp.swift) is the Mac's menus. What's New reads `Resources/WhatsNew.json`, which
   `scripts/build-whats-new.py` makes from docs/releases (check.sh fails if it's out of date).
+- 0.4: `RecordWindow` (a record's own window, by `RecordLink`; `OpenInWindowButton`, `recordWindowButton`,
+  `recordContextMenu`), `TourView` (first run, and Settings → About), `ScaledSquare`/`ScaledGrid` in Common (sizes
+  that grow with Dynamic Type: use them, not fixed frames, for thumbnails and grids). Text goes in
+  `Resources/Localizable.xcstrings`: write `Text("…")` or `String(localized:)`, never a plain String shown as is.
 - `Widgets`: the iOS widget extension (`AsBuiltWidgets`, its own App ID `com.bradmairs.asbuilt.widgets`), sharing
   `group.com.bradmairs.asbuilt` with the app.

@@ -4,6 +4,8 @@ import SwiftUI
 /// Every photo and video, newest first, with filters; or (reviewOnly) the ones waiting to be checked.
 /// Select several to file them on an asset, tag them, mark them reviewed or move them to the Trash.
 struct GalleryView: View {
+    /// 1 at the default text size, more at larger sizes: grid cells grow with Dynamic Type.
+    @ScaledMetric(relativeTo: .body) private var gridScale: CGFloat = 1
     @Environment(Store.self) private var store
     let reviewOnly: Bool
 
@@ -47,7 +49,7 @@ struct GalleryView: View {
                                                : "Add photos and videos from Add, or try the demo archive in Settings.")
                     .padding(.top, 60)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 4)], spacing: 4) {
+            LazyVGrid(columns: ScaledGrid.columns(110, scale: gridScale), spacing: 4) {
                 ForEach(items) { m in cell(m) }
             }
             .padding(4)
@@ -97,6 +99,7 @@ struct GalleryView: View {
             .buttonStyle(.plain)
         } else {
             NavigationLink(value: MediaLink(id: m.id)) { thumb }.buttonStyle(.plain)
+                .recordContextMenu(RecordLink(.media, m.id))
         }
     }
 

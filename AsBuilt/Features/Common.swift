@@ -110,6 +110,7 @@ struct AssetRow: View {
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
         }
+        .recordContextMenu(RecordLink(.asset, asset.id))
     }
 }
 
@@ -185,4 +186,22 @@ struct EmptyState: View {
     var body: some View {
         ContentUnavailableView(title, systemImage: symbol, description: Text(message))
     }
+}
+
+/// A square that grows with Dynamic Type (0.4), for the thumbnails in rows: 44 points at the default size.
+struct ScaledSquare: ViewModifier {
+    @ScaledMetric private var side: CGFloat
+    init(_ side: CGFloat) { _side = ScaledMetric(wrappedValue: side, relativeTo: .body) }
+    func body(content: Content) -> some View { content.frame(width: side, height: side) }
+}
+
+/// A grid's cells, at least `minimum` points wide at the default text size and wider at larger ones.
+struct ScaledGrid {
+    static func columns(_ minimum: CGFloat, scale: CGFloat, spacing: CGFloat = 4) -> [GridItem] {
+        [GridItem(.adaptive(minimum: minimum * scale), spacing: spacing)]
+    }
+}
+
+extension View {
+    func scaledSquare(_ side: CGFloat) -> some View { modifier(ScaledSquare(side)) }
 }

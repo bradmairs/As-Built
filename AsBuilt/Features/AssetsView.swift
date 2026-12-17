@@ -69,6 +69,8 @@ struct AssetTreeRow: View {
 }
 
 struct AssetDetailView: View {
+    /// 1 at the default text size, more at larger sizes: grid cells grow with Dynamic Type.
+    @ScaledMetric(relativeTo: .body) private var gridScale: CGFloat = 1
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     let id: ID
@@ -137,7 +139,7 @@ struct AssetDetailView: View {
                 if media.isEmpty {
                     Text("No photos yet").foregroundStyle(.secondary)
                 } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 4)], spacing: 4) {
+                    LazyVGrid(columns: ScaledGrid.columns(80, scale: gridScale), spacing: 4) {
                         ForEach(media.prefix(60)) { m in
                             NavigationLink(value: MediaLink(id: m.id)) { MediaThumb(item: m).aspectRatio(1, contentMode: .fit) }
                                 .buttonStyle(.plain)
@@ -186,6 +188,7 @@ struct AssetDetailView: View {
         }
         .navigationTitle(a.name)
         .toolbar { Button("Edit") { editing = a } }
+        .recordWindowButton(RecordLink(.asset, id))
         .sheet(item: $editing) { AssetEditor(asset: $0) }
         .sheet(item: $addingChild) { AssetEditor(asset: $0) }
         .sheet(isPresented: $drafting) { ReportDraftView(assetID: id) }

@@ -6,21 +6,22 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     case dashboard, gallery, review, map, assets, drawings, files, search, ask, add, duplicates, trash, settings
     var id: String { rawValue }
 
+    /// Localised: String(localized:) puts each title in the string catalogue.
     var title: String {
         switch self {
-        case .dashboard: "Dashboard"
-        case .gallery: "Gallery"
-        case .review: "Review"
-        case .map: "Map"
-        case .assets: "Assets"
-        case .drawings: "Drawings"
-        case .files: "Files"
-        case .search: "Search"
-        case .ask: "Ask"
-        case .add: "Add"
-        case .duplicates: "Duplicates"
-        case .trash: "Trash"
-        case .settings: "Settings"
+        case .dashboard: String(localized: "Dashboard")
+        case .gallery: String(localized: "Gallery")
+        case .review: String(localized: "Review")
+        case .map: String(localized: "Map")
+        case .assets: String(localized: "Assets")
+        case .drawings: String(localized: "Drawings")
+        case .files: String(localized: "Files")
+        case .search: String(localized: "Search")
+        case .ask: String(localized: "Ask")
+        case .add: String(localized: "Add")
+        case .duplicates: String(localized: "Duplicates")
+        case .trash: String(localized: "Trash")
+        case .settings: String(localized: "Settings")
         }
     }
 
@@ -60,6 +61,7 @@ struct RootView: View {
     @Environment(Store.self) private var store
     @Environment(Navigator.self) private var nav
     @State private var showingWhatsNew = false
+    @State private var showingTour = false
 
     var body: some View {
         @Bindable var nav = nav
@@ -110,8 +112,16 @@ struct RootView: View {
             }
         }
         .onChange(of: store.revision, initial: true) { _, _ in SystemIntegration.shared.archiveChanged(store.archive) }
-        .task { if ReleaseNotes.due { showingWhatsNew = true } }
+        .task {
+            // A new archive gets the tour; an update gets What's New. Never both at once.
+            if Tour.due(archiveIsEmpty: store.archive.liveAssets.isEmpty && store.archive.liveMedia.isEmpty) {
+                showingTour = true
+            } else if ReleaseNotes.due {
+                showingWhatsNew = true
+            }
+        }
         .sheet(isPresented: $showingWhatsNew, onDismiss: ReleaseNotes.markSeen) { WhatsNewSheet() }
+        .sheet(isPresented: $showingTour, onDismiss: { Tour.markDone(); ReleaseNotes.markSeen() }) { TourSheet() }
         .overlay(alignment: .top) {
             if let problem = store.problem {
                 Label(problem, systemImage: "exclamationmark.triangle")

@@ -6,9 +6,9 @@ struct DrawingRow: View {
     var body: some View {
         HStack(spacing: 12) {
             if let f = drawing.fileID {
-                StoredThumb(id: f, symbol: "doc.richtext").frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 6))
+                StoredThumb(id: f, symbol: "doc.richtext").scaledSquare(44).clipShape(RoundedRectangle(cornerRadius: 6))
             } else {
-                Image(systemName: "doc.richtext").frame(width: 44, height: 44).foregroundStyle(.secondary)
+                Image(systemName: "doc.richtext").scaledSquare(44).foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text([drawing.number, drawing.revision.map { "Rev \($0)" }].compactMap { $0 }.joined(separator: " ").isEmpty
@@ -19,6 +19,7 @@ struct DrawingRow: View {
             Spacer()
             if let status = drawing.status { Text(status).font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(.quaternary, in: Capsule()) }
         }
+        .recordContextMenu(RecordLink(.drawing, drawing.id))
     }
 }
 
@@ -143,6 +144,7 @@ struct DrawingDetailView: View {
         .navigationTitle(d.number ?? d.title)
         .inlineTitle()
         .toolbar { Button("Edit") { editing = d } }
+        .recordWindowButton(RecordLink(.drawing, id))
         .sheet(item: $editing) { DrawingEditor(drawing: $0) }
     }
 }

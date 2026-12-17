@@ -137,27 +137,28 @@ def concept_e():
     bottom = [(700, 740), (320, 740), (370, 690), (630, 690)]
     return glyph(img, [(top, 0.95), (upper, 0.5), (mid, 0.85), (lower, 0.25), (bottom, 0.45)])
 
-concepts = [("1-faceted-a", "Faceted A", concept_a), ("2-elevation", "Elevation", concept_b),
-            ("3-benchmark", "Benchmark", concept_c), ("4-set-square", "Set square", concept_d),
-            ("5-built-s", "Built S", concept_e)]
-out = sys.argv[1]
-tiles = []
-for slug, title, fn in concepts:
-    im = fn()
-    im.save(f"{out}/{slug}.png")
-    tiles.append((title, im))
+if __name__ == "__main__":
+    concepts = [("1-faceted-a", "Faceted A", concept_a), ("2-elevation", "Elevation", concept_b),
+                ("3-benchmark", "Benchmark", concept_c), ("4-set-square", "Set square", concept_d),
+                ("5-built-s", "Built S", concept_e)]
+    out = sys.argv[1]
+    tiles = []
+    for slug, title, fn in concepts:
+        im = fn()
+        im.save(f"{out}/{slug}.png")
+        tiles.append((title, im))
 
-T = 360; pad = 30
-sheet = Image.new("RGB", (pad + len(tiles) * (T + pad), T + 2 * pad + 50), (12, 16, 20))
-d = ImageDraw.Draw(sheet)
-try:
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 26)
-except OSError:
-    font = ImageFont.load_default()
-for i, (title, im) in enumerate(tiles):
-    x = pad + i * (T + pad)
-    m = Image.new("L", (T, T), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, T - 1, T - 1], radius=80, fill=255)
-    sheet.paste(im.resize((T, T), Image.LANCZOS), (x, pad), m)
-    w = d.textlength(f"{i+1} · {title}", font=font)
-    d.text((x + (T - w) / 2, pad + T + 12), f"{i+1} · {title}", fill=(200, 230, 245), font=font)
-sheet.save(f"{out}/concepts.png")
+    T = 360; pad = 30
+    sheet = Image.new("RGB", (pad + len(tiles) * (T + pad), T + 2 * pad + 50), (12, 16, 20))
+    d = ImageDraw.Draw(sheet)
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 26)
+    except OSError:
+        font = ImageFont.load_default()
+    for i, (title, im) in enumerate(tiles):
+        x = pad + i * (T + pad)
+        m = Image.new("L", (T, T), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, T - 1, T - 1], radius=80, fill=255)
+        sheet.paste(im.resize((T, T), Image.LANCZOS), (x, pad), m)
+        w = d.textlength(f"{i+1} · {title}", font=font)
+        d.text((x + (T - w) / 2, pad + T + 12), f"{i+1} · {title}", fill=(200, 230, 245), font=font)
+    sheet.save(f"{out}/concepts.png")

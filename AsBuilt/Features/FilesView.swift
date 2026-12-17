@@ -7,7 +7,7 @@ struct FileRow: View {
     let file: FileDocument
     var body: some View {
         HStack(spacing: 12) {
-            StoredThumb(id: file.id, symbol: symbol).frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 6))
+            StoredThumb(id: file.id, symbol: symbol).scaledSquare(44).clipShape(RoundedRectangle(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 2) {
                 Text(file.fileName).lineLimit(1)
                 Text([file.category, file.revisionLabel.map { "Rev \($0)" }, store.archive.asset(file.assetID)?.name, Format.bytes(file.fileSize)]
@@ -15,6 +15,7 @@ struct FileRow: View {
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
         }
+        .recordContextMenu(RecordLink(.file, file.id))
     }
     private var symbol: String {
         switch file.category {
@@ -135,6 +136,7 @@ struct FileDetailView: View {
         }
         .formStyle(.grouped)
         .navigationTitle(f.fileName)
+        .recordWindowButton(RecordLink(.file, id))
         .inlineTitle()
         .sheet(isPresented: $picking) {
             AssetPickerSheet(current: f.assetID) { a in store.change { $0.files[id]?.assetID = a; $0.files[id]?.needsReview = false } }

@@ -3,6 +3,8 @@ import SwiftUI
 
 /// One search across assets, photos, files (and the text inside them) and drawings.
 struct SearchView: View {
+    /// 1 at the default text size, more at larger sizes: grid cells grow with Dynamic Type.
+    @ScaledMetric(relativeTo: .body) private var gridScale: CGFloat = 1
     @Environment(Store.self) private var store
     @State private var query = ""
 
@@ -26,7 +28,7 @@ struct SearchView: View {
             }
             if !r.media.isEmpty {
                 Section("Photos and videos") {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 4)], spacing: 4) {
+                    LazyVGrid(columns: ScaledGrid.columns(80, scale: gridScale), spacing: 4) {
                         ForEach(r.media) { m in
                             NavigationLink(value: MediaLink(id: m.id)) { MediaThumb(item: m).aspectRatio(1, contentMode: .fit) }
                                 .buttonStyle(.plain)

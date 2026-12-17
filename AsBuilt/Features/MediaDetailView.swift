@@ -114,6 +114,7 @@ struct MediaDetailView: View {
         }
         .formStyle(.grouped)
         .navigationTitle(m.fileName)
+        .recordWindowButton(RecordLink(.media, id))
         .inlineTitle()
         .sheet(isPresented: $picking) {
             AssetPickerSheet(current: m.assetID) { asset in

@@ -63,14 +63,19 @@ first, key in the Keychain). A watched folder on the Mac.
 Brad connected Xcode Cloud (docs/xcode-cloud.md): its Pull Requests check replaced the interim GitHub build, and `main`
 goes to TestFlight (0.2.0 build 2 was the first).
 
-### 0.3: native polish (Free, this release)
+### 0.3: native polish (Free)
 The inspections-due widgets (Home Screen and Lock Screen), Spotlight, `asbuilt://` links to records, drag and drop,
 the Mac's menus and keyboard shortcuts and a Settings window, What's New built from the release notes, VoiceOver
 labels on the gallery.
 
-### 0.4: native polish, continued (Free)
-Several windows, Dynamic Type and accessibility audit, string catalogue ready to translate, the final icon (Faceted A
-or another concept) with Liquid Glass layers, an onboarding tour. Fixes from the first builds on real devices.
+### 0.4: native polish, continued (Free, this release)
+Records in their own windows (Mac and iPad), the first-run tour, Dynamic Type for thumbnails, grids and inspections,
+the string catalogue ready to translate, and the icon split into Icon Composer layers for the final Liquid Glass icon
+(Brad picks the concept and saves it in Icon Composer on the Mac).
+
+### 0.5: fixes from the field (Free)
+What the first TestFlight builds on real devices turn up, a VoiceOver and Dynamic Type check on a device, and the
+first translation if one is wanted.
 
 ### 0.6: team sharing (Pro)
 Share an asset, a site or the whole archive with colleagues through iCloud (CKShare), read-only or with edits. SwiftData

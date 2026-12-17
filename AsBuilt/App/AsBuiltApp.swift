@@ -1,3 +1,4 @@
+import AsBuiltCore
 import SwiftUI
 
 @main
@@ -25,6 +26,21 @@ struct AsBuiltApp: App {
         .commands { AppCommands(nav: nav) }
         #if os(macOS)
         .defaultSize(width: 1200, height: 800)
+        #endif
+
+        // 0.4: a record in a window of its own (Mac and iPad), from "Open in New Window".
+        WindowGroup("Record", id: RecordWindow.sceneID, for: RecordLink.self) { $link in
+            RecordWindow(link: link)
+                .environment(nav)
+                .environment(store)
+                .environment(pro)
+                .environment(assistant)
+                #if os(macOS)
+                .environment(watcher)
+                #endif
+        }
+        #if os(macOS)
+        .defaultSize(width: 720, height: 760)
         #endif
 
         #if os(macOS)
