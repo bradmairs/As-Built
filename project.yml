@@ -152,6 +152,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt.widgets
+        # Its own product (and module) name: the project's "As-Built" would give it the app's module, As_Built, and
+        # both targets would write the same .swiftmodule. People see CFBundleDisplayName.
+        PRODUCT_NAME: AsBuiltWidgets
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
 # In the project for Xcode's Run, not in any target: nothing here goes into the app. Pro's two products, for buying
