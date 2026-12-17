@@ -19,3 +19,9 @@ All five are drawn by `render_concepts.py` (`python3 render_concepts.py .`, need
 (`AsBuilt/Resources/Assets.xcassets/AppIcon.appiconset`). To change it, replace `icon-1024.png` and the `mac-*` sizes
 with another concept. A final icon should be redrawn as vectors by hand (Icon Composer or Figma), with the Liquid Glass
 layers iOS 26 uses.
+
+**Liquid Glass layers (0.4):** `render_icon_layers.py icon-layers` splits Faceted A into `icon-layers/1-background.png`,
+`2-ring.png` and `3-glyph.png` (the ring and glyph on transparency, glow kept). To make the final icon, drag them into a
+new Icon Composer document in that order, give the glyph its glass, and save it as `AsBuilt/Resources/AppIcon.icon`
+(then point `ASSETCATALOG_COMPILER_APPICON_NAME` at it). Pick the concept first: the same script works for another one.
+

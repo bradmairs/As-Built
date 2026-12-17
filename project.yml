@@ -10,8 +10,8 @@ options:
   developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "0.3.0"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "0.4.0"
+    CURRENT_PROJECT_VERSION: "4"
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     # The Apple Developer Team ID (developer.apple.com → Membership): the same team as SETSTRA and SirisOS. Not a secret.
@@ -20,6 +20,8 @@ settings:
     PRODUCT_NAME: As-Built
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    # 0.4: Text("…") and String(localized:) go into Resources/Localizable.xcstrings when Xcode builds, ready to translate.
+    SWIFT_EMIT_LOC_STRINGS: YES
   # Pro for testers in TestFlight and Xcode builds (AsBuilt/Core/ProStore.swift), as in SETSTRA. Take TESTERS_GET_PRO out
   # of Release for the build submitted to App Review. A copy from the App Store never gets Pro free either way.
   configs:

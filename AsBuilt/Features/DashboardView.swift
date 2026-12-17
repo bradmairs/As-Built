@@ -3,6 +3,9 @@ import Charts
 import SwiftUI
 
 struct DashboardView: View {
+    /// 1 at the default text size, more at larger sizes: grid cells grow with Dynamic Type.
+    @ScaledMetric(relativeTo: .body) private var gridScale: CGFloat = 1
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(Store.self) private var store
     let select: (AppSection) -> Void
 
@@ -14,7 +17,7 @@ struct DashboardView: View {
                 if store.archive.liveAssets.isEmpty && store.archive.liveMedia.isEmpty {
                     WelcomeCard()
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+                LazyVGrid(columns: ScaledGrid.columns(150, scale: gridScale, spacing: 12), spacing: 12) {
                     tile("Photos & videos", "\(s.totalMedia)", "photo.on.rectangle", .gallery)
                     tile("To review", "\(s.mediaToReview)", "checklist", .review, highlight: s.mediaToReview > 0)
                     tile("Assets", "\(s.assets)", "building.2", .assets)
@@ -54,14 +57,21 @@ struct DashboardView: View {
                     GroupBox("Inspections due") {
                         ForEach(due.prefix(8)) { d in
                             NavigationLink(value: AssetLink(id: d.id)) {
-                                HStack {
-                                    Image(systemName: d.overdue ? "exclamationmark.circle.fill" : "clock")
-                                        .foregroundStyle(d.overdue ? Color.red : Color.orange)
-                                    Text(d.name)
-                                    Spacer()
+                                // At the accessibility text sizes the due date goes under the name, not beside it.
+                                let layout = typeSize.isAccessibilitySize
+                                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())
+                                layout {
+                                    Label {
+                                        Text(d.name)
+                                    } icon: {
+                                        Image(systemName: d.overdue ? "exclamationmark.circle.fill" : "clock")
+                                            .foregroundStyle(d.overdue ? Color.red : Color.orange)
+                                    }
+                                    if !typeSize.isAccessibilitySize { Spacer() }
                                     Text(d.overdue ? "Overdue \(-d.daysLeft(from: Date())) d" : "In \(d.daysLeft(from: Date())) d")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
+                                .accessibilityElement(children: .combine)
                             }
                             .buttonStyle(.plain)
                         }
@@ -71,7 +81,7 @@ struct DashboardView: View {
                 let recent = Array(store.archive.liveMedia.sorted { $0.importedAt > $1.importedAt }.prefix(12))
                 if !recent.isEmpty {
                     GroupBox("Recently added") {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 4)], spacing: 4) {
+                        LazyVGrid(columns: ScaledGrid.columns(90, scale: gridScale), spacing: 4) {
                             ForEach(recent) { m in
                                 NavigationLink(value: MediaLink(id: m.id)) {
                                     MediaThumb(item: m).aspectRatio(1, contentMode: .fit)
@@ -87,7 +97,7 @@ struct DashboardView: View {
         .navigationTitle("Dashboard")
     }
 
-    private func tile(_ title: String, _ value: String, _ symbol: String, _ section: AppSection, highlight: Bool = false) -> some View {
+    private func tile(_ title: LocalizedStringKey, _ value: String, _ symbol: String, _ section: AppSection, highlight: Bool = false) -> some View {
         Button { select(section) } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Label(title, systemImage: symbol).font(.caption).foregroundStyle(.secondary)

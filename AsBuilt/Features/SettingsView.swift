@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
+    @State private var showingTour = false
     @Environment(Store.self) private var store
     @State private var iCloud = Store.iCloudEnabled
     @State private var confirmingDemoRemoval = false
@@ -98,12 +99,14 @@ struct SettingsView: View {
             Section("About") {
                 LabeledContent("Version", value: version)
                 NavigationLink("What's new") { WhatsNewLog() }
+                Button("Take the tour") { showingTour = true }
                 LabeledContent("Privacy", value: "Data Not Collected")
                 Link("Source code", destination: URL(string: "https://github.com/bradmairs/As-Built")!)
             }
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
+        .sheet(isPresented: $showingTour) { TourSheet() }
         .sheet(isPresented: $showingPaywall) { PaywallView() }
         #if os(macOS)
         .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in

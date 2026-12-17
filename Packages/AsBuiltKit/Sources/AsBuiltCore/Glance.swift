@@ -64,9 +64,10 @@ public struct Glance: Codable, Equatable, Sendable {
     }
 }
 
-/// A link to one record: `asbuilt://asset/<id>`. Used by the widget, Spotlight and the assistant's answers.
-public struct RecordLink: Hashable, Sendable {
-    public enum Kind: String, CaseIterable, Sendable { case asset, drawing, file, media }
+/// A link to one record: `asbuilt://asset/<id>`. Used by the widget, Spotlight and the assistant's answers, and (0.4)
+/// as the value of a record's own window, which the system saves and restores, hence Codable.
+public struct RecordLink: Hashable, Codable, Sendable {
+    public enum Kind: String, CaseIterable, Codable, Sendable { case asset, drawing, file, media }
     public let kind: Kind
     public let id: ID
 
@@ -90,6 +91,22 @@ public struct RecordLink: Hashable, Sendable {
         let parts = identifier.split(separator: "/", maxSplits: 1).map(String.init)
         guard parts.count == 2, let kind = Kind(rawValue: parts[0]), !parts[1].isEmpty else { return nil }
         self.kind = kind; self.id = parts[1]
+    }
+}
+
+extension Archive {
+    /// What a record's window is called: the asset's name, the drawing's number and revision (or its title), the file's
+    /// or photo's name. Nil when the record is gone, so the window can say so.
+    public func title(of link: RecordLink) -> String? {
+        switch link.kind {
+        case .asset: return assets[link.id]?.name
+        case .drawing:
+            guard let d = drawings[link.id] else { return nil }
+            let number = [d.number, d.revision.map { "Rev \($0)" }].compactMap { $0 }.joined(separator: " ")
+            return number.isEmpty ? d.title : number
+        case .file: return files[link.id]?.fileName
+        case .media: return media[link.id]?.fileName
+        }
     }
 }
 

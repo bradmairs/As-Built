@@ -1,6 +1,32 @@
 {
  "versions": [
   {
+   "version": "0.4.0",
+   "summary": "More native polish: records in their own windows, a tour for new archives, and text that grows with your reading size. All free.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Open in New Window** (Mac and iPad): open an asset, drawing, file or photo in a window of its own, from its toolbar or by right-clicking (or touching and holding) it in a list."
+    },
+    {
+     "kind": "new",
+     "text": "**A tour for new archives**: five pages on what As-Built does, then try the demo archive or start your own. Take it again from Settings → About."
+    },
+    {
+     "kind": "new",
+     "text": "**Bigger text, better layout**: thumbnails and grids grow with Dynamic Type, and inspections due stack neatly at the largest sizes."
+    },
+    {
+     "kind": "new",
+     "text": "**Better with VoiceOver**: each inspection due on the Dashboard reads as one item."
+    },
+    {
+     "kind": "changed",
+     "text": "As-Built is ready to translate: its text goes into a string catalogue when it's built."
+    }
+   ]
+  },
+  {
    "version": "0.3.0",
    "summary": "Native polish: As-Built now feels at home on iPhone, iPad and Mac, with widgets, Spotlight, links, drag and drop, and full Mac menus. All free.",
    "items": [

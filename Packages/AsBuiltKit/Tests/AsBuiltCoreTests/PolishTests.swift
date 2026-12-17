@@ -50,4 +50,18 @@ final class PolishTests: XCTestCase {
         if let id = b.liveAssets.first?.id { b.trash(asset: id) }
         XCTAssertEqual(SpotlightEntry.entries(b).filter { $0.link.kind == .asset }.count, a.liveAssets.count - 1)
     }
+
+    func testRecordWindows() throws {
+        let l = RecordLink(.asset, "A-1")
+        let data = try JSONEncoder().encode(l)
+        XCTAssertEqual(try JSONDecoder().decode(RecordLink.self, from: data), l)
+
+        let a = Demo.archive()
+        let asset = try XCTUnwrap(a.liveAssets.first)
+        XCTAssertEqual(a.title(of: RecordLink(.asset, asset.id)), asset.name)
+        let numbered = try XCTUnwrap(a.liveDrawings.first { $0.number != nil && $0.revision != nil })
+        XCTAssertEqual(a.title(of: RecordLink(.drawing, numbered.id)), "\(numbered.number!) Rev \(numbered.revision!)")
+        if let m = a.liveMedia.first { XCTAssertEqual(a.title(of: RecordLink(.media, m.id)), m.fileName) }
+        XCTAssertNil(a.title(of: RecordLink(.file, "gone")))
+    }
 }
