@@ -95,5 +95,7 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   `ViewerView` (full screen, paging, download), `DossierView` + `DossierPDF` (Pro); in the kit, `Dashboard` (the
   widgets' figures), `MediaFilter` (gallery filters and saved searches) and `Dossier`. Note the two meanings of
   "widget": the dashboard's cards (`Widget` in Theme) and the Home Screen widgets (the `Widgets` extension).
+- `Widgets` is paused in the iOS app until its App ID and App Group are registered: `scripts/widgets.sh on|off|status`
+  (docs/xcode-cloud.md, step 7).
 - `Widgets`: the iOS widget extension (`AsBuiltWidgets`, its own App ID `com.bradmairs.asbuilt.widgets`), sharing
   `group.com.bradmairs.asbuilt` with the app.

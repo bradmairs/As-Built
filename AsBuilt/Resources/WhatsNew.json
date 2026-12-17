@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": "0.5.1",
+   "summary": "TestFlight builds for iPhone and iPad are back.",
+   "items": [
+    {
+     "kind": "fixed",
+     "text": "iPhone and iPad builds reach TestFlight again. The Home Screen and Lock Screen widgets are paused for now and come back in an update."
+    }
+   ]
+  },
+  {
    "version": "0.5.0",
    "summary": "The dashboard becomes the Engineering Archive's widgets, everything opens full screen and downloads, the app gets a dark mode and a lot more colour, and the demo archive grows into a whole water utility. Asset dossiers join Pro.",
    "items": [

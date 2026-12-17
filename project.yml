@@ -10,8 +10,8 @@ options:
   developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "0.5.0"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "0.5.1"
+    CURRENT_PROJECT_VERSION: "7"
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     # The Apple Developer Team ID (developer.apple.com → Membership): the same team as SETSTRA and SirisOS. Not a secret.
@@ -43,8 +43,10 @@ targets:
     dependencies:
       - package: AsBuiltKit
         product: AsBuiltCore
-      # 0.3: the inspections-due widgets (Home Screen and Lock Screen).
-      - target: AsBuiltWidgets
+      # 0.3: the inspections-due widgets (Home Screen and Lock Screen). PAUSED in 0.5.1: their App ID and App Group
+      # aren't registered yet, so Xcode Cloud can't sign the TestFlight export. Uncomment the WIDGETS lines once they
+      # are (docs/xcode-cloud.md, step 7).
+      # WIDGETS - target: AsBuiltWidgets
     info:
       path: AsBuilt/Resources/Info-iOS.plist
       properties:
@@ -78,8 +80,8 @@ targets:
         com.apple.developer.icloud-container-identifiers: [iCloud.com.bradmairs.asbuilt]
         com.apple.developer.icloud-services: [CloudKit]
         aps-environment: development
-        # 0.3: shared with the widgets, for what they show (Glance). Register it before Xcode Cloud can export (docs/xcode-cloud.md).
-        com.apple.security.application-groups: [group.com.bradmairs.asbuilt]
+        # 0.3: shared with the widgets, for what they show (Glance). PAUSED with them in 0.5.1 (docs/xcode-cloud.md, step 7).
+        # WIDGETS com.apple.security.application-groups: [group.com.bradmairs.asbuilt]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt
