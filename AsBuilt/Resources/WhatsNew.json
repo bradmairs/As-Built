@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": "0.4.1",
+   "summary": "A new icon with engineering in it.",
+   "items": [
+    {
+     "kind": "changed",
+     "text": "**New app icon**: the faceted A now stands on a protractor ring, with a surveyor's station mark at its peak."
+    }
+   ]
+  },
+  {
    "version": "0.4.0",
    "summary": "More native polish: records in their own windows, a tour for new archives, and text that grows with your reading size. All free.",
    "items": [
