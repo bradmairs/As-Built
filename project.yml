@@ -10,8 +10,8 @@ options:
   developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "0.2.0"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "3"
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     # The Apple Developer Team ID (developer.apple.com → Membership): the same team as SETSTRA and SirisOS. Not a secret.
@@ -41,6 +41,8 @@ targets:
     dependencies:
       - package: AsBuiltKit
         product: AsBuiltCore
+      # 0.3: the inspections-due widgets (Home Screen and Lock Screen).
+      - target: AsBuiltWidgets
     info:
       path: AsBuilt/Resources/Info-iOS.plist
       properties:
@@ -57,6 +59,10 @@ targets:
         NSPhotoLibraryUsageDescription: Choose site photos and videos to add to your archive. They stay on your devices and in your own iCloud.
         NSLocationWhenInUseUsageDescription: Note where a photo was taken when it has no location of its own, so it files itself on the nearest asset.
         UIBackgroundModes: [remote-notification]
+        # 0.3: asbuilt://asset/<id> and friends open a record (from the widgets, and links in the assistant's answers).
+        CFBundleURLTypes:
+          - CFBundleURLName: com.bradmairs.asbuilt
+            CFBundleURLSchemes: [asbuilt]
         # Pro's AI assistant can use the person's own Ollama on their network.
         NSLocalNetworkUsageDescription: As-Built connects to the Ollama AI model you set up on your own network, if you choose it for the assistant.
         NSAppTransportSecurity:
@@ -69,6 +75,8 @@ targets:
         com.apple.developer.icloud-container-identifiers: [iCloud.com.bradmairs.asbuilt]
         com.apple.developer.icloud-services: [CloudKit]
         aps-environment: development
+        # 0.3: shared with the widgets, for what they show (Glance). Register it before Xcode Cloud can export (docs/xcode-cloud.md).
+        com.apple.security.application-groups: [group.com.bradmairs.asbuilt]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt
@@ -105,6 +113,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.productivity
+        CFBundleURLTypes:
+          - CFBundleURLName: com.bradmairs.asbuilt
+            CFBundleURLSchemes: [asbuilt]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSPhotoLibraryUsageDescription: Choose site photos and videos to add to your archive. They stay on your devices and in your own iCloud.
@@ -116,6 +127,33 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
+  AsBuiltWidgets:
+    # 0.3: inspections due on the Home Screen and Lock Screen. Reads the glance the app writes to the App Group.
+    type: app-extension
+    platform: iOS
+    sources: [Widgets]
+    dependencies:
+      - package: AsBuiltKit
+        product: AsBuiltCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: As-Built
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widgets/AsBuiltWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.bradmairs.asbuilt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
 # In the project for Xcode's Run, not in any target: nothing here goes into the app. Pro's two products, for buying
 # Pro when run from Xcode (free, nothing to set up in App Store Connect first). TestFlight uses the real products.
 fileGroups:

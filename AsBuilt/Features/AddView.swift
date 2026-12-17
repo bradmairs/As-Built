@@ -76,6 +76,13 @@ struct AddView: View {
         .formStyle(.grouped)
         .navigationTitle("Add")
         .disabled(working)
+        // Drag photos, videos and files in from Finder, Files or another app (iPad and Mac).
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            guard !files.isEmpty, !working else { return false }
+            run { await importURLs(files, folder: nil) }
+            return true
+        }
         .sheet(isPresented: $pickingAsset) { AssetPickerSheet(current: assetID) { assetID = $0 } }
         .onChange(of: photoItems) { _, items in
             guard !items.isEmpty else { return }

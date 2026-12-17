@@ -8,7 +8,7 @@ struct AskView: View {
     @Environment(ProStore.self) private var pro
     @Environment(AssistantModel.self) private var assistant
     @State private var question = ""
-    @State private var opened: OpenedRecord?
+    @State private var opened: RecordLink?
     @State private var showingSettings = false
 
     var body: some View {
@@ -35,7 +35,7 @@ struct AskView: View {
             }
         }
         .sheet(isPresented: $showingSettings) { NavigationStack { AssistantSettingsView() } }
-        .navigationDestination(item: $opened) { $0.destination }
+        .navigationDestination(item: $opened) { RecordView(link: $0) }
     }
 
     private var conversation: some View {
@@ -76,7 +76,7 @@ struct AskView: View {
                 .font(.caption2).foregroundStyle(.secondary).padding(.bottom, 6)
         }
         .environment(\.openURL, OpenURLAction { url in
-            if let r = OpenedRecord(url: url) { opened = r; return .handled }
+            if let r = RecordLink(url: url) { opened = r; return .handled }
             return .systemAction
         })
     }
@@ -110,7 +110,7 @@ enum LinkedText {
                 out += (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
             case .link(let kind, let id):
                 var link = AttributedString(name(kind, id, archive) ?? "(not found)")
-                link.link = URL(string: "asbuilt://\(kind.rawValue)/\(id)")
+                link.link = RecordLink.Kind(rawValue: kind.rawValue).map { RecordLink($0, id).url }
                 out += link
             }
         }
@@ -123,29 +123,6 @@ enum LinkedText {
         case .drawing: a.drawings[id]?.displayName
         case .file: a.files[id]?.fileName
         case .media: a.media[id]?.fileName
-        }
-    }
-}
-
-/// A record opened from a link in a reply.
-struct OpenedRecord: Hashable {
-    let kind: AssistantLinks.Kind
-    let id: ID
-
-    init?(url: URL) {
-        guard url.scheme == "asbuilt", let host = url.host(), let kind = AssistantLinks.Kind(rawValue: host) else { return nil }
-        let id = url.lastPathComponent
-        guard !id.isEmpty, id != "/" else { return nil }
-        self.kind = kind
-        self.id = id
-    }
-
-    @ViewBuilder var destination: some View {
-        switch kind {
-        case .asset: AssetDetailView(id: id)
-        case .drawing: DrawingDetailView(id: id)
-        case .file: FileDetailView(id: id)
-        case .media: MediaDetailView(id: id)
         }
     }
 }

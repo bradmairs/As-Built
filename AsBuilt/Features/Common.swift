@@ -78,6 +78,10 @@ struct MediaThumb: View {
                     Image(systemName: "play.circle.fill").font(.title3).foregroundStyle(.white).shadow(radius: 2).padding(6)
                 }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("\(item.kind == .video ? "Video" : "Photo") \(item.fileName)"))
+            .accessibilityValue(Text([item.capturedAt.map { Format.day($0) }, item.needsReview ? "to review" : nil]
+                .compactMap { $0 }.joined(separator: ", ")))
     }
 }
 

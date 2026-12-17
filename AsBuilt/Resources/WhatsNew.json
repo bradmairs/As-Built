@@ -1,0 +1,102 @@
+{
+ "versions": [
+  {
+   "version": "0.3.0",
+   "summary": "Native polish: As-Built now feels at home on iPhone, iPad and Mac, with widgets, Spotlight, links, drag and drop, and full Mac menus. All free.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Inspections due, at a glance**: Home Screen and Lock Screen widgets on iPhone and iPad show what's overdue and due in the next two weeks. Tap an asset to open it."
+    },
+    {
+     "kind": "new",
+     "text": "**Find it from Spotlight**: your assets and drawings show up in Spotlight search. Tap one to open it in As-Built."
+    },
+    {
+     "kind": "new",
+     "text": "**Links to records**: `asbuilt://` links open an asset, drawing, file or photo straight from Notes, Mail or a calendar event, and the assistant's links use them too."
+    },
+    {
+     "kind": "new",
+     "text": "**Drag and drop**: drop photos, videos and files on Add to file them, or onto an asset to add them to that asset."
+    },
+    {
+     "kind": "new",
+     "text": "**Mac menus and shortcuts**: Add Photos and Files (⌘N), a Go menu with ⌘1–⌘9 for each section, Search (⇧⌘F) and Ask (⇧⌘K). Settings now opens in its own window (⌘,)."
+    },
+    {
+     "kind": "new",
+     "text": "**What's new**: after an update, As-Built shows what changed, and Settings keeps the full list."
+    },
+    {
+     "kind": "new",
+     "text": "**Better with VoiceOver**: photos and videos in the gallery read their file name, date and whether they're waiting for review."
+    }
+   ]
+  },
+  {
+   "version": "0.2.0",
+   "summary": "As-Built Pro arrives: your own AI assistant, drafted site visit reports and a watched folder on the Mac. The whole archive stays free.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**As-Built Pro**, monthly or lifetime, bought with the App Store (StoreKit 2, no account), with Restore purchases and Family Sharing. One purchase covers iPhone, iPad and Mac. TestFlight builds have a switch to unlock Pro for testing."
+    },
+    {
+     "kind": "new",
+     "text": "**Ask your archive** (Pro): connect Claude, ChatGPT or your own Ollama and ask in plain words. The answer comes from the assets, drawings, files and photos that match your question, with each one a link. You agree to exactly what's sent first: names, notes, captions, tags, dates and text read from files. Never the photos or files themselves, and never GPS coordinates. Your key stays in this device's Keychain."
+    },
+    {
+     "kind": "new",
+     "text": "**Site visit reports, drafted** (Pro): pick the days of a visit and the assistant drafts a report from the asset's photos, captions, tags, inspections and notes. Edit it, then save it to the asset as a Markdown file."
+    },
+    {
+     "kind": "new",
+     "text": "**Watch a folder on your Mac** (Pro): choose a NAS share, Dropbox or camera folder, and new photos and videos (and other files, if you like) are added every few minutes while As-Built is open, filed by location or folder name."
+    }
+   ]
+  },
+  {
+   "version": "0.1.0",
+   "summary": "The server-free rebuild. As-Built no longer signs in to an Engineering Archive server: the archive lives on your iPhone, iPad and Mac and syncs through your own iCloud, with no account and nothing collected.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Your archive on your devices.** Assets, photos, videos, files and drawings are stored with SwiftData and synced through your private iCloud database. Turn sync off in Settings to keep it on one device."
+    },
+    {
+     "kind": "new",
+     "text": "**Add from anywhere.** Camera, Photos, Files/Finder, or a whole folder: each photo's date, camera, location and place name are read on the device, and it's filed on the nearest asset (or the one its folder is named after), waiting in Review for you to check."
+    },
+    {
+     "kind": "new",
+     "text": "**Drawing sets.** Import a multi-sheet PDF and each sheet becomes a drawing, with its number, revision and title read from the title block."
+    },
+    {
+     "kind": "new",
+     "text": "**Search inside files.** Text in PDFs and scans (OCR) is searchable alongside everything else."
+    },
+    {
+     "kind": "new",
+     "text": "**Gallery with filters and bulk actions**: by kind, asset, tag or not filed; select several to file, tag, review or delete."
+    },
+    {
+     "kind": "new",
+     "text": "**Assets**: a tree of sites and parts, types with colours and symbols, inspections due, Obsidian note links, and full editing."
+    },
+    {
+     "kind": "new",
+     "text": "**Duplicates, Trash** (restore or empty), **CSV export**, and a **demo archive** to try it with."
+    },
+    {
+     "kind": "changed",
+     "text": "Versions follow SETSTRA's rule and stay on 0.x until As-Built is on the App Store, so this restarts at 0.1.0 after the server-client 1.0.0."
+    },
+    {
+     "kind": "changed",
+     "text": "Needs iOS/iPadOS 18 or macOS 15."
+    }
+   ]
+  }
+ ]
+}

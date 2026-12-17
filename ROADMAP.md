@@ -54,34 +54,37 @@ server. On Apple Intelligence devices, Apple's on-device model handles the small
 SwiftData + iCloud, on-device import and filing, the whole archive (PARITY.md), demo archive; Xcode Cloud scripts and
 SETSTRA versions.
 
-### 0.2: Pro, first features (this release)
+### 0.2: Pro, first features
 StoreKit 2 Pro (monthly and lifetime, Restore, Family Sharing, Pro for TestFlight testers), ported from SETSTRA. Ask
 your archive and drafted site visit reports with the bring-your-own assistant (Claude, ChatGPT or Ollama, consent
 first, key in the Keychain). A watched folder on the Mac.
 
-### 0.3: TestFlight
-Brad connects Xcode Cloud (docs/xcode-cloud.md): the Pull requests check replaces the interim GitHub build, and
-`main` goes to TestFlight. The App ID with iCloud and the CloudKit container registered; the schema deployed. Fixes
-from the first builds on real devices.
+### TestFlight ✅
+Brad connected Xcode Cloud (docs/xcode-cloud.md): its Pull Requests check replaced the interim GitHub build, and `main`
+goes to TestFlight (0.2.0 build 2 was the first).
 
-### 0.4: native polish (Free)
-Spotlight, the inspections-due widget, drag and drop (iPad and Mac), menus and keyboard shortcuts on the Mac, several
-windows, accessibility (VoiceOver, Dynamic Type), string catalogue ready to translate, the final icon (Faceted A or
-another concept) with Liquid Glass layers, an onboarding tour, What's New built from the release notes.
+### 0.3: native polish (Free, this release)
+The inspections-due widgets (Home Screen and Lock Screen), Spotlight, `asbuilt://` links to records, drag and drop,
+the Mac's menus and keyboard shortcuts and a Settings window, What's New built from the release notes, VoiceOver
+labels on the gallery.
 
-### 0.5: team sharing (Pro)
+### 0.4: native polish, continued (Free)
+Several windows, Dynamic Type and accessibility audit, string catalogue ready to translate, the final icon (Faceted A
+or another concept) with Liquid Glass layers, an onboarding tour. Fixes from the first builds on real devices.
+
+### 0.6: team sharing (Pro)
 Share an asset, a site or the whole archive with colleagues through iCloud (CKShare), read-only or with edits. SwiftData
 doesn't sync shared databases, so this needs the records on Core Data with NSPersistentCloudKitContainer, or CloudKit
 directly: a design choice to make first.
 
-### 0.6: more from the assistant (Pro)
+### 0.7: more from the assistant (Pro)
 Describe photos and suggest tags (sending pictures, with their own consent); voice notes to observations; drawing-set
 Q&A; Apple's on-device model for small jobs, free and offline.
 
-### 0.7: field (Pro)
+### 0.8: field (Pro)
 Site visit mode with the Live Activity; inspection checklists and PDF reports; Pencil markup saved as revisions.
 
-### 0.8 and later (Pro)
+### 0.9 and later (Pro)
 LiDAR measure, revision compare, dossier export, CSV/zip import, an Apple Watch companion (inspections due, voice
 notes, site visit controls).
 

@@ -229,6 +229,21 @@ struct Importer {
         return file.id
     }
 
+    /// A file dropped or picked from Files or Finder: a photo or video goes through `addMedia`, anything else through
+    /// `addFile`. Returns false when it couldn't be read.
+    @discardableResult
+    func importItem(at url: URL, assetID: ID? = nil) async -> Bool {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else { return false }
+        if FileNames.mediaKind(url.lastPathComponent) != nil {
+            await addMedia(data, fileName: url.lastPathComponent, assetID: assetID)
+        } else {
+            await addFile(data, fileName: url.lastPathComponent, assetID: assetID)
+        }
+        return true
+    }
+
     func thumbnail(of data: Data, fileName: String) -> Data? {
         if FileCategory.isPicture(fileName) { return Thumbnails.jpeg(fromImageData: data, maxPixels: 480) }
         if (fileName as NSString).pathExtension.lowercased() == "pdf", let page = PDFDocument(data: data)?.page(at: 0),

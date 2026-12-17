@@ -78,7 +78,14 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   Tests in `Tests/AsBuiltCoreTests`.
 - `AsBuilt/Core`: `Store` (SwiftData + iCloud), `Importer` (metadata, thumbnails, checksums, OCR, drawing sets),
   `DemoArt`, `Locator`, `Formatting`; Pro: `ProStore` (StoreKit 2, SETSTRA's), `Keychain`, `AssistantModel`,
-  `FolderWatcher` (Mac).
+  `FolderWatcher` (Mac); `SystemIntegration` (writes the widgets' glance to the App Group, indexes Spotlight).
 - Pro's rules are in AsBuiltKit too: `Pro` (products, features), `Assistant` (providers, settings, consent, the HTTPS
   each takes), `AssistantContext` (what's sent for a question or a report, and reply links), `FolderWatch`.
+- 0.3's rules in AsBuiltKit: `Glance` (what the widgets show), `RecordLink` (`asbuilt://kind/id`, also Spotlight's
+  identifiers), `SpotlightEntry`.
 - `AsBuilt/App`, `AsBuilt/Features`: the screens, one file per area. `#if os(iOS)` / `#if os(macOS)` for differences.
+  `Navigator` (RootView.swift) holds the section and the opened record, for links, Spotlight and the Mac's Go menu.
+  `AppCommands` (AsBuiltApp.swift) is the Mac's menus. What's New reads `Resources/WhatsNew.json`, which
+  `scripts/build-whats-new.py` makes from docs/releases (check.sh fails if it's out of date).
+- `Widgets`: the iOS widget extension (`AsBuiltWidgets`, its own App ID `com.bradmairs.asbuilt.widgets`), sharing
+  `group.com.bradmairs.asbuilt` with the app.

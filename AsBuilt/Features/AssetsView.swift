@@ -189,6 +189,13 @@ struct AssetDetailView: View {
         .sheet(item: $editing) { AssetEditor(asset: $0) }
         .sheet(item: $addingChild) { AssetEditor(asset: $0) }
         .sheet(isPresented: $drafting) { ReportDraftView(assetID: id) }
+        // Drop photos and files on an asset to file them there (iPad and Mac).
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            guard !files.isEmpty else { return false }
+            Task { for url in files { await Importer(store: store).importItem(at: url, assetID: id) } }
+            return true
+        }
     }
 }
 
