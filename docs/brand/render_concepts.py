@@ -137,10 +137,43 @@ def concept_e():
     bottom = [(700, 740), (320, 740), (370, 690), (630, 690)]
     return glyph(img, [(top, 0.95), (upper, 0.5), (mid, 0.85), (lower, 0.25), (bottom, 0.45)])
 
+def degree_ticks(img, r=360):
+    """A protractor scale inside the ring: a tick every 6°, a longer, brighter one every 30°."""
+    c = S // 2
+    d = ImageDraw.Draw(img)
+    for deg in range(0, 360, 6):
+        long = deg % 30 == 0
+        a = math.radians(deg)
+        r0, r1 = r - 4, r - (42 if long else 22)
+        d.line([c + r0 * math.cos(a), c + r0 * math.sin(a), c + r1 * math.cos(a), c + r1 * math.sin(a)],
+               fill=(70, 140, 175) if long else (34, 74, 94), width=7 if long else 4)
+    return img
+
+def crosshair(img, p=(512, 230), r=34):
+    """A surveyor's station mark: a ring and crosshair, glowing."""
+    x, y = p
+    def fn(dd):
+        dd.ellipse([x - r, y - r, x + r, y + r], outline=CYAN_L, width=7)
+        dd.line([x - r - 22, y, x + r + 22, y], fill=CYAN_L, width=5)
+        dd.line([x, y - r - 22, x, y + r + 22], fill=CYAN_L, width=5)
+    return add(img, glow_layer(fn, blur=14, strength=0.8))
+
+A_FACES = [([(512, 230), (300, 790), (390, 790), (512, 420)], 0.35), ([(512, 230), (512, 420), (440, 600), (380, 600)], 0.85),
+           ([(512, 230), (724, 790), (634, 790), (512, 420)], 0.15), ([(512, 230), (512, 420), (584, 600), (644, 600)], 0.6),
+           ([(392, 610), (632, 610), (606, 680), (418, 680)], 0.3), ([(392, 610), (632, 610), (622, 636), (402, 636)], 0.95)]
+A_EDGE = [((512, 230), (300, 790)), ((512, 230), (724, 790))]
+
+def concept_f():
+    """6 · Surveyed A (the app icon, chosen 2026-12): Faceted A on a protractor ring, a survey station mark at its apex."""
+    img = ring(degree_ticks(base()), arcs=((-120, -40), (60, 140)), nodes=(-40, 140))
+    img = glyph(img, A_FACES, edge=A_EDGE)
+    return crosshair(img)
+
 if __name__ == "__main__":
     concepts = [("1-faceted-a", "Faceted A", concept_a), ("2-elevation", "Elevation", concept_b),
                 ("3-benchmark", "Benchmark", concept_c), ("4-set-square", "Set square", concept_d),
-                ("5-built-s", "Built S", concept_e)]
+                ("5-built-s", "Built S", concept_e),
+                ("6-surveyed-a", "Surveyed A", concept_f)]
     out = sys.argv[1]
     tiles = []
     for slug, title, fn in concepts:
