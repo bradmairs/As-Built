@@ -28,11 +28,19 @@ it needs App Store Connect and Xcode on the Mac.
    Deploy Schema Changes to Production, before an App Store release (otherwise the store build can't sync).
 6. **Before submitting to App Review:** take `TESTERS_GET_PRO` out of the Release configuration in `project.yml` for that
    build, so the review copy has no free-unlock switch (SETSTRA's rule).
-7. **A new App ID, App Group or capability** (0.3.0: the widget's `com.bradmairs.asbuilt.widgets` and the App Group
-   `group.com.bradmairs.asbuilt`): Xcode Cloud can't register them (SETSTRA's lesson), so archive once from the Mac
-   first, with automatic signing: `xcodegen && xcodebuild -project AsBuilt.xcodeproj -scheme AsBuilt-iOS -destination
-   'generic/platform=iOS' archive -archivePath /tmp/AsBuilt.xcarchive -allowProvisioningUpdates`. Then the TestFlight
-   build exports.
+7. **The widgets' App ID and App Group.** Xcode Cloud can't register a new App ID, App Group or capability (SETSTRA's
+   lesson). The widgets need two, so from 0.3.0 to 0.5.0 every iOS TestFlight archive failed at "Exporting for App
+   Store Distribution". 0.5.1 pauses the widgets (`scripts/widgets.sh status` says "off") so TestFlight works again.
+   To bring them back, register both once, either way:
+   - **On developer.apple.com** (Certificates, Identifiers & Profiles → Identifiers): add an **App Group**
+     `group.com.bradmairs.asbuilt`; on the App ID `com.bradmairs.asbuilt` turn on **App Groups** and pick that group;
+     add an **App ID** `com.bradmairs.asbuilt.widgets` (an app extension) with **App Groups** on and the same group.
+   - **Or from the Mac**: `scripts/widgets.sh on && xcodegen`, then archive once with automatic signing:
+     `xcodebuild -project AsBuilt.xcodeproj -scheme AsBuilt-iOS -destination 'generic/platform=iOS' archive
+     -archivePath /tmp/AsBuilt.xcarchive -allowProvisioningUpdates` (it registers them for you).
+
+   Then `scripts/widgets.sh on`, bump with `scripts/bump-version.sh fix`, and merge it in a pull request: the next
+   TestFlight build has the widgets.
 8. ~~Delete the interim GitHub check~~: done, Xcode Cloud now checks pull requests.
 
 After each merge that changes `VERSION`: `git pull && scripts/release.sh` (tags and publishes the GitHub release).

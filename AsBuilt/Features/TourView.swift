@@ -24,7 +24,7 @@ enum Tour {
              text: "Split a drawing set into sheets and As-Built suggests each one's number, revision and title from its title block. Search finds the words inside every file."),
         Page(id: 3, symbol: "checklist",
              title: "Inspections, never missed",
-             text: "Give an asset an inspection interval and what's due shows on the Dashboard and in the Home Screen and Lock Screen widgets."),
+             text: "Give an asset an inspection interval and what's due shows on the Dashboard, overdue first."),
         Page(id: 4, symbol: "lock.icloud",
              title: "Yours alone",
              text: "No account and no server: the archive stays on your devices and in your own iCloud, which keeps them in step. Pro adds an assistant you connect yourself, only if you want it."),
