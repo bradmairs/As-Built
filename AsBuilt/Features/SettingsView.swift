@@ -97,6 +97,7 @@ struct SettingsView: View {
 
             Section("About") {
                 LabeledContent("Version", value: version)
+                NavigationLink("What's new") { WhatsNewLog() }
                 LabeledContent("Privacy", value: "Data Not Collected")
                 Link("Source code", destination: URL(string: "https://github.com/bradmairs/As-Built")!)
             }

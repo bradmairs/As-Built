@@ -1,4 +1,5 @@
 import AsBuiltCore
+import CoreSpotlight
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
@@ -42,13 +43,28 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
+/// Where the window is: the sidebar section, and a record opened from outside (a widget, Spotlight, a link). The Mac's
+/// menus and keyboard shortcuts move it too.
+@MainActor @Observable
+final class Navigator {
+    var selection: AppSection? = .dashboard
+    var opened: RecordLink?
+
+    func open(_ link: RecordLink) {
+        opened = nil
+        Task { @MainActor in self.opened = link }
+    }
+}
+
 struct RootView: View {
     @Environment(Store.self) private var store
-    @State private var selection: AppSection? = .dashboard
+    @Environment(Navigator.self) private var nav
+    @State private var showingWhatsNew = false
 
     var body: some View {
+        @Bindable var nav = nav
         NavigationSplitView {
-            List(selection: $selection) {
+            List(selection: $nav.selection) {
                 Section {
                     ForEach([AppSection.dashboard, .gallery, .review, .map]) { row($0) }
                 }
@@ -66,8 +82,8 @@ struct RootView: View {
         } detail: {
             NavigationStack {
                 Group {
-                    switch selection ?? .dashboard {
-                    case .dashboard: DashboardView(select: { selection = $0 })
+                    switch nav.selection ?? .dashboard {
+                    case .dashboard: DashboardView(select: { nav.selection = $0 })
                     case .gallery: GalleryView(reviewOnly: false)
                     case .review: GalleryView(reviewOnly: true)
                     case .map: ArchiveMapView()
@@ -83,9 +99,19 @@ struct RootView: View {
                     }
                 }
                 .archiveDestinations()
+                .navigationDestination(item: $nav.opened) { RecordView(link: $0) }
             }
-            .id(selection)
+            .id(nav.selection)
         }
+        .onOpenURL { url in if let link = RecordLink(url: url) { nav.open(link) } }
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            if let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String, let link = RecordLink(identifier: id) {
+                nav.open(link)
+            }
+        }
+        .onChange(of: store.revision, initial: true) { _, _ in SystemIntegration.shared.archiveChanged(store.archive) }
+        .task { if ReleaseNotes.due { showingWhatsNew = true } }
+        .sheet(isPresented: $showingWhatsNew, onDismiss: ReleaseNotes.markSeen) { WhatsNewSheet() }
         .overlay(alignment: .top) {
             if let problem = store.problem {
                 Label(problem, systemImage: "exclamationmark.triangle")
@@ -105,6 +131,19 @@ struct RootView: View {
         switch section {
         case .review: store.archive.liveMedia.filter(\.needsReview).count
         default: 0
+        }
+    }
+}
+
+/// A record opened by a link: its screen.
+struct RecordView: View {
+    let link: RecordLink
+    var body: some View {
+        switch link.kind {
+        case .asset: AssetDetailView(id: link.id)
+        case .drawing: DrawingDetailView(id: link.id)
+        case .file: FileDetailView(id: link.id)
+        case .media: MediaDetailView(id: link.id)
         }
     }
 }

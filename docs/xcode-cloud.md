@@ -28,6 +28,11 @@ it needs App Store Connect and Xcode on the Mac.
    Deploy Schema Changes to Production, before an App Store release (otherwise the store build can't sync).
 6. **Before submitting to App Review:** take `TESTERS_GET_PRO` out of the Release configuration in `project.yml` for that
    build, so the review copy has no free-unlock switch (SETSTRA's rule).
-7. ~~Delete the interim GitHub check~~: done, Xcode Cloud now checks pull requests.
+7. **A new App ID, App Group or capability** (0.3.0: the widget's `com.bradmairs.asbuilt.widgets` and the App Group
+   `group.com.bradmairs.asbuilt`): Xcode Cloud can't register them (SETSTRA's lesson), so archive once from the Mac
+   first, with automatic signing: `xcodegen && xcodebuild -project AsBuilt.xcodeproj -scheme AsBuilt-iOS -destination
+   'generic/platform=iOS' archive -archivePath /tmp/AsBuilt.xcarchive -allowProvisioningUpdates`. Then the TestFlight
+   build exports.
+8. ~~Delete the interim GitHub check~~: done, Xcode Cloud now checks pull requests.
 
 After each merge that changes `VERSION`: `git pull && scripts/release.sh` (tags and publishes the GitHub release).
