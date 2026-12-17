@@ -14,12 +14,13 @@ public enum Pro {
 
     /// What Pro adds, in the order the paywall shows them.
     public enum Feature: String, CaseIterable, Sendable {
-        case ask, report, folderWatch
+        case ask, report, dossier, folderWatch
 
         public var title: String {
             switch self {
             case .ask: return "Ask your archive"
             case .report: return "Site visit reports, drafted"
+            case .dossier: return "Asset dossiers"
             case .folderWatch: return "Watch a folder on your Mac"
             }
         }
@@ -28,6 +29,7 @@ public enum Pro {
             switch self {
             case .ask: return "Connect Claude, ChatGPT or your own Ollama and ask in plain words: when an asset was last inspected, which drawing shows a valve, what was found on the last visit. Answers link straight to the assets, drawings and photos."
             case .report: return "A first draft of a site visit report from an asset's photos, captions, tags, inspections and notes, for you to edit and keep with the asset."
+            case .dossier: return "Hand over an asset as one PDF: its details and inspections, its parts, a register of drawings and files, its photos with captions, and the current drawings themselves. Every file stays free to open, download and export one by one."
             case .folderWatch: return "Point As-Built at a folder (a NAS share, Dropbox or a camera's import folder) and new photos and files are added as they land, filed on their assets."
             }
         }
@@ -36,6 +38,7 @@ public enum Pro {
             switch self {
             case .ask: return "sparkles"
             case .report: return "doc.text.magnifyingglass"
+            case .dossier: return "books.vertical"
             case .folderWatch: return "folder.badge.gearshape"
             }
         }

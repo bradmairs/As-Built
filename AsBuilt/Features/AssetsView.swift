@@ -31,6 +31,7 @@ struct AssetsView: View {
             }
         }
         .searchable(text: $query)
+        .archiveBackground()
         .navigationTitle("Assets")
         .toolbar {
             ToolbarItem {
@@ -78,6 +79,7 @@ struct AssetDetailView: View {
     @State private var addingChild: Asset?
     @State private var includeChildren = true
     @State private var drafting = false
+    @State private var makingDossier = false
     @Environment(ProStore.self) private var pro
 
     var body: some View {
@@ -93,7 +95,11 @@ struct AssetDetailView: View {
         let due = store.archive.inspectionsDue().first { $0.id == id }
         return List {
             Section {
-                TypeBadge(type: store.archive.type(of: a))
+                AssetHero(asset: a, photos: media.count, drawings: drawings.count, files: files.count)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+            Section {
                 if let p = a.parentID, let parent = store.archive.asset(p) {
                     NavigationLink(value: AssetLink(id: p)) { LabeledContent("Part of", value: parent.name) }
                 }
@@ -172,8 +178,10 @@ struct AssetDetailView: View {
             Section {
                 if pro.isPro {
                     Button { drafting = true } label: { Label("Draft a site visit report", systemImage: Pro.Feature.report.symbol) }
+                    Button { makingDossier = true } label: { Label("Make an asset dossier (PDF)", systemImage: Pro.Feature.dossier.symbol) }
                 } else {
                     ProLock(feature: .report).listRowInsets(EdgeInsets())
+                    ProLock(feature: .dossier).listRowInsets(EdgeInsets())
                 }
             }
 
@@ -186,19 +194,14 @@ struct AssetDetailView: View {
                 Text("Its photos and files stay in the archive, unfiled; its parts move up a level.")
             }
         }
+        .archiveBackground()
         .navigationTitle(a.name)
         .toolbar { Button("Edit") { editing = a } }
         .recordWindowButton(RecordLink(.asset, id))
         .sheet(item: $editing) { AssetEditor(asset: $0) }
         .sheet(item: $addingChild) { AssetEditor(asset: $0) }
         .sheet(isPresented: $drafting) { ReportDraftView(assetID: id) }
-        // Drop photos and files on an asset to file them there (iPad and Mac).
-        .dropDestination(for: URL.self) { urls, _ in
-            let files = urls.filter(\.isFileURL)
-            guard !files.isEmpty else { return false }
-            Task { for url in files { await Importer(store: store).importItem(at: url, assetID: id) } }
-            return true
-        }
+        .sheet(isPresented: $makingDossier) { DossierView(assetID: id) }
     }
 }
 

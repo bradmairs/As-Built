@@ -38,6 +38,7 @@ struct SearchView: View {
             }
         }
         .searchable(text: $query)
+        .archiveBackground()
         .navigationTitle("Search")
     }
 }

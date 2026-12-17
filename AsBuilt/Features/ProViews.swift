@@ -14,7 +14,7 @@ struct PaywallView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("As-Built Pro").font(.largeTitle.weight(.bold)).foregroundStyle(Color.accentColor)
-                        Text("Your whole archive stays free, and yours. Pro adds the field and power tools: your own AI assistant, drafted reports and a watched folder.")
+                        Text("Your whole archive stays free, and yours. Pro adds the field and power tools: your own AI assistant, drafted reports, asset dossiers and a watched folder.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
 
