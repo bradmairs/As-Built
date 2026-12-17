@@ -16,16 +16,29 @@ the compile check is green. Work through the open "Port Engineering Archive" iss
 
 ## Free and Pro
 
-| Free: the whole archive | Pro: As-Built in the field and with a team |
+**The rule.** Free is everything needed to get records in, keep them, find them, see them and get every one of them
+back out: capture and import, filing, review, search (including OCR), the dashboard, the full-screen viewer, download,
+share and CSV export. Pro **makes something new** from the archive, or saves time at scale: documents it generates,
+field workflows, automation, teams and the assistant. The test for every Pro idea: if someone stops paying, do they lose
+anything they made or saved? It must be no. A dossier, a marked-up revision or a report made with Pro is an ordinary
+file in the archive afterwards, free to open, download and export like any other.
+
+| Free: the whole archive | Pro: makes more of it, in the field and with a team |
 |---|---|
-| Everything in PARITY.md, on iPhone, iPad and Mac | **Team sharing**: share an asset, a site or the whole archive with colleagues through iCloud (CKShare), with read-only or edit access |
-| iCloud sync across your own devices | **Site visit mode**: start a visit at an asset (or let geofencing offer it), every capture files itself there, a Live Activity shows it, finishing drafts the report |
-| Import from camera, Photos, Files and folders | **Folder watching on the Mac**: a NAS or Dropbox folder imported as photos land in it (the web app's scheduled scan) |
-| Drawing sets split and read on the device | **Markup**: Apple Pencil or finger redlines on photos and PDF drawings, saved as a new revision |
-| Search inside PDFs and scans (OCR) | **Inspection checklists** per asset type, with photos per item, a signature and a PDF report |
-| CSV export, demo archive | **AI assistant** (below) |
-| Home Screen widget: inspections due | All widgets, Lock Screen widgets, Control Center capture, Shortcuts and Siri, a Share extension |
-| Spotlight search of assets and drawings | **Measure** (LiDAR/AR), **compare revisions**, **dossier export** (an asset as one PDF), CSV/zip import |
+| Everything in PARITY.md, on iPhone, iPad and Mac | **Asset dossiers** (0.5): an asset as one handover PDF (details, inspection, parts, registers, photos, current drawings) |
+| iCloud sync across your own devices | **Revision compare**: two revisions of a drawing overlaid, the changes highlighted, or side by side with a slider |
+| Import from camera, Photos, Files and folders | **Markup**: Apple Pencil or finger redlines on photos and drawings, saved as a new revision beside the original |
+| The dashboard's widgets, saved searches | **Site visit mode**: start a visit at an asset (or let geofencing offer it), every capture files itself there, a Live Activity shows it, finishing drafts the report |
+| View any photo, video, drawing or file full screen; download, share | **Inspection checklists** per asset type, with photos per item, a signature and a PDF report |
+| Drawing sets split and read on the device | **Asset labels**: print a sheet of QR labels; scanning one on site opens the asset and offers a visit |
+| Search inside PDFs and scans (OCR) | **Branded documents**: your logo and title block on dossiers, reports and checklists |
+| CSV export, demo archive | **Rules**: auto-file and auto-tag by folder, place or camera, beyond the free GPS and folder matching |
+| Home Screen widget: inspections due | **Weekly digest**: a local notification summarising new defects, overdue inspections and items to review |
+| Spotlight search of assets and drawings | **Team sharing**: an asset, a site or the whole archive with colleagues through iCloud (CKShare) |
+| | **AI assistant** (below), **folder watching on the Mac**, more widgets and Shortcuts, LiDAR **measure**, CSV/zip **import** |
+
+Not Pro, on purpose: viewing and downloading originals, export, search, the dashboard, sync between your own devices,
+and anything that only shows the archive back to its owner. Those are the core of the tool.
 
 **Price**, following SETSTRA: **A$4.99 a month or A$49.99 lifetime**, launched at an introductory A$2.99 / A$29.99, with
 Family Sharing. One purchase covers iPhone, iPad and Mac (one bundle ID). Brad's call before launch.
@@ -68,14 +81,17 @@ The inspections-due widgets (Home Screen and Lock Screen), Spotlight, `asbuilt:/
 the Mac's menus and keyboard shortcuts and a Settings window, What's New built from the release notes, VoiceOver
 labels on the gallery.
 
-### 0.4: native polish, continued (Free, this release)
+### 0.4: native polish, continued (Free)
 Records in their own windows (Mac and iPad), the first-run tour, Dynamic Type for thumbnails, grids and inspections,
 the string catalogue ready to translate, and the icon split into Icon Composer layers for the final Liquid Glass icon
-(Brad picks the concept and saves it in Icon Composer on the Mac).
+(Brad picks the concept and saves it in Icon Composer on the Mac). 0.4.1: the Surveyed A icon.
 
-### 0.5: fixes from the field (Free)
-What the first TestFlight builds on real devices turn up, a VoiceOver and Dynamic Type check on a device, and the
-first translation if one is wanted.
+### 0.5: the dashboard's widgets, a real viewer, dossiers (this release)
+The Engineering Archive's widget dashboard; every photo, video, drawing and file opens full screen (zoom, paging) and
+downloads; dark mode and a livelier, more colourful UI; the Gallery's date range and saved searches; a much bigger demo
+archive with drawn photos, sheets and documents; asset dossiers (Pro). Built on a Mac session as "0.3.0" (PR #7) while
+main shipped 0.3 and 0.4, then merged onto them. Fixes from the first TestFlight builds on real devices follow as 0.5.x,
+with a VoiceOver and Dynamic Type check on a device.
 
 ### 0.6: team sharing (Pro)
 Share an asset, a site or the whole archive with colleagues through iCloud (CKShare), read-only or with edits. SwiftData
@@ -90,7 +106,7 @@ Q&A; Apple's on-device model for small jobs, free and offline.
 Site visit mode with the Live Activity; inspection checklists and PDF reports; Pencil markup saved as revisions.
 
 ### 0.9 and later (Pro)
-LiDAR measure, revision compare, dossier export, CSV/zip import, an Apple Watch companion (inspections due, voice
+LiDAR measure, revision compare, CSV/zip import, an Apple Watch companion (inspections due, voice
 notes, site visit controls).
 
 ### 1.0: the App Store

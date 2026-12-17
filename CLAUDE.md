@@ -91,5 +91,9 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   `recordContextMenu`), `TourView` (first run, and Settings → About), `ScaledSquare`/`ScaledGrid` in Common (sizes
   that grow with Dynamic Type: use them, not fixed frames, for thumbnails and grids). Text goes in
   `Resources/Localizable.xcstrings`: write `Text("…")` or `String(localized:)`, never a plain String shown as is.
+- 0.5: `Theme` (brand colours, `IconTile`, `Chip`, the dashboard's `Widget` cards, `archiveBackground`, `Appearance`),
+  `ViewerView` (full screen, paging, download), `DossierView` + `DossierPDF` (Pro); in the kit, `Dashboard` (the
+  widgets' figures), `MediaFilter` (gallery filters and saved searches) and `Dossier`. Note the two meanings of
+  "widget": the dashboard's cards (`Widget` in Theme) and the Home Screen widgets (the `Widgets` extension).
 - `Widgets`: the iOS widget extension (`AsBuiltWidgets`, its own App ID `com.bradmairs.asbuilt.widgets`), sharing
   `group.com.bradmairs.asbuilt` with the app.

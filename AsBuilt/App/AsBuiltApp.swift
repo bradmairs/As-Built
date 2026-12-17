@@ -7,6 +7,7 @@ struct AsBuiltApp: App {
     @State private var pro = ProStore()
     @State private var assistant = AssistantModel()
     @State private var nav = Navigator()
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
     #if os(macOS)
     @State private var watcher = FolderWatcher()
     #endif
@@ -15,6 +16,8 @@ struct AsBuiltApp: App {
         WindowGroup {
             RootView()
                 .environment(nav)
+                .preferredColorScheme(appearance.scheme)
+                .tint(.brand)
                 .environment(store)
                 .environment(pro)
                 .environment(assistant)
@@ -31,6 +34,8 @@ struct AsBuiltApp: App {
         // 0.4: a record in a window of its own (Mac and iPad), from "Open in New Window".
         WindowGroup("Record", id: RecordWindow.sceneID, for: RecordLink.self) { $link in
             RecordWindow(link: link)
+                .preferredColorScheme(appearance.scheme)
+                .tint(.brand)
                 .environment(nav)
                 .environment(store)
                 .environment(pro)
@@ -47,6 +52,8 @@ struct AsBuiltApp: App {
         Settings {
             NavigationStack { SettingsView() }
                 .frame(minWidth: 520, minHeight: 600)
+                .preferredColorScheme(appearance.scheme)
+                .tint(.brand)
                 .environment(nav)
                 .environment(store)
                 .environment(pro)

@@ -40,7 +40,7 @@ import SwiftData
 }
 
 enum Kind: String, CaseIterable {
-    case assetType, asset, media, file, drawing, drawingSet, note, settings
+    case assetType, asset, media, file, drawing, drawingSet, note, savedSearch, settings
 }
 
 /// The app's copy of the archive, saved to SwiftData whenever it changes, and reloaded when iCloud brings changes in.
@@ -52,6 +52,8 @@ final class Store {
     private(set) var problem: String?
     /// Bumped whenever the archive changes, for views that cache something derived from it.
     private(set) var revision = 0
+    /// Bumped when bytes or a thumbnail are saved, so pictures waiting for them redraw.
+    private(set) var blobRevision = 0
 
     @ObservationIgnored private let container: ModelContainer?
     @ObservationIgnored private var context: ModelContext? { container?.mainContext }
@@ -108,6 +110,7 @@ final class Store {
             case .drawing: if let v = try? Records.decode(Drawing.self, from: r.payload) { a.drawings[v.id] = v }
             case .drawingSet: if let v = try? Records.decode(DrawingSet.self, from: r.payload) { a.drawingSets[v.id] = v }
             case .note: if let v = try? Records.decode(NoteLink.self, from: r.payload) { a.notes[v.id] = v }
+            case .savedSearch: if let v = try? Records.decode(SavedSearch.self, from: r.payload) { a.savedSearches[v.id] = v }
             case .settings: if let v = try? Records.decode(ArchiveSettings.self, from: r.payload) { a.settings = v }
             case nil: continue  // a kind from a newer version
             }
@@ -152,6 +155,7 @@ final class Store {
         sync(.drawing, before.drawings, after.drawings)
         sync(.drawingSet, before.drawingSets, after.drawingSets)
         sync(.note, before.notes, after.notes)
+        sync(.savedSearch, before.savedSearches, after.savedSearches)
         if before.settings != after.settings { upsert(.settings, id: "settings", value: after.settings, in: context) }
         try? context.save()
     }
@@ -190,6 +194,7 @@ final class Store {
         }
         if let thumbnail { thumbnailCache.setObject(thumbnail as NSData, forKey: id as NSString) }
         try? context.save()
+        blobRevision += 1
     }
 
     private func blobRecord(_ id: ID) -> BlobRecord? {
@@ -230,11 +235,30 @@ final class Store {
 
     // MARK: Demo archive
 
+    /// Set while the demo's pictures and PDFs are being drawn (a few seconds), for a progress note.
+    private(set) var drawingDemo = false
+
     func loadDemo() {
         change { Demo.merge(into: &$0) }
-        for item in Demo.archive().media.values where thumbnail(for: item.id) == nil {
-            let image = DemoArt.photo(for: item)
-            saveBlob(id: item.id, data: image, thumbnail: image.flatMap { Thumbnails.jpeg(fromImageData: $0, maxPixels: 480) })
+        let demo = Demo.archive()
+        let photos = demo.media.values.filter { thumbnail(for: $0.id) == nil }
+        let files = demo.files.values.filter { thumbnail(for: $0.id) == nil }
+        guard !photos.isEmpty || !files.isEmpty else { return }
+        drawingDemo = true
+        Task {
+            // Drawn off the main thread, a few at a time, so the screens fill in as they're ready.
+            for item in photos {
+                let made = await Task.detached(priority: .userInitiated) { () -> (Data?, Data?) in
+                    let image = DemoArt.photo(for: item)
+                    return (image, image.flatMap { Thumbnails.jpeg(fromImageData: $0, maxPixels: 480) })
+                }.value
+                saveBlob(id: item.id, data: made.0, thumbnail: made.1)
+            }
+            for file in files {
+                let made = await Task.detached(priority: .userInitiated) { DemoArt.file(file, in: demo) }.value
+                if let made { saveBlob(id: file.id, data: made.data, thumbnail: made.thumbnail) }
+            }
+            drawingDemo = false
         }
     }
 

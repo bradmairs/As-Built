@@ -9,39 +9,22 @@ struct GalleryView: View {
     @Environment(Store.self) private var store
     let reviewOnly: Bool
 
-    @State private var query = ""
-    @State private var assetFilter: ID?
-    @State private var tagFilter: String?
-    @State private var kindFilter: MediaKind?
-    @State private var unassignedOnly = false
+    @State private var filter = MediaFilter()
+    @State private var savingSearch = false
+    @State private var searchName = ""
+    @State private var viewing: ViewerRequest?
     @State private var selecting = false
     @State private var selected: Set<ID> = []
     @State private var picking = false
     @State private var tagging = false
     @State private var newTag = ""
 
-    private var items: [MediaItem] {
-        var list = store.archive.liveMedia
-        if reviewOnly { list = list.filter(\.needsReview) }
-        if let assetFilter {
-            let ids = store.archive.subtree(of: assetFilter)
-            list = list.filter { $0.assetID.map(ids.contains) ?? false }
-        }
-        if let tagFilter { list = list.filter { $0.tags.contains(tagFilter) } }
-        if let kindFilter { list = list.filter { $0.kind == kindFilter } }
-        if unassignedOnly { list = list.filter { $0.assetID == nil } }
-        let words = Search.words(query)
-        if !words.isEmpty {
-            list = list.filter { m in
-                Search.matches(words, in: [m.fileName, m.caption, m.placeName, m.sourceFolder, store.archive.asset(m.assetID)?.name] + m.tags)
-            }
-        }
-        return list
-    }
+    private var items: [MediaItem] { store.archive.media(matching: filter, reviewOnly: reviewOnly) }
 
     var body: some View {
         let items = self.items
         ScrollView {
+            if filter.hasFilters { activeFilters.padding(.horizontal, 8).padding(.top, 6) }
             if items.isEmpty {
                 EmptyState(title: reviewOnly ? "All reviewed" : "No photos yet",
                            symbol: reviewOnly ? "checkmark.seal" : "photo.on.rectangle",
@@ -54,7 +37,20 @@ struct GalleryView: View {
             }
             .padding(4)
         }
-        .searchable(text: $query, prompt: "Name, place, tag, asset")
+        .searchable(text: $filter.query, prompt: "Name, place, tag, asset")
+        .viewer($viewing)
+        .alert("Save this search", isPresented: $savingSearch) {
+            TextField("Name", text: $searchName)
+            Button("Save") {
+                let name = searchName.trimmingCharacters(in: .whitespaces)
+                guard !name.isEmpty else { return }
+                let saved = SavedSearch(name: name, filter: filter)
+                store.change { $0.savedSearches[saved.id] = saved }
+                searchName = ""
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .archiveBackground()
         .navigationTitle(reviewOnly ? "Review" : "Gallery")
         .toolbar { toolbar(items) }
         .sheet(isPresented: $picking) {
@@ -98,31 +94,69 @@ struct GalleryView: View {
             }
             .buttonStyle(.plain)
         } else {
-            NavigationLink(value: MediaLink(id: m.id)) { thumb }.buttonStyle(.plain)
-                .recordContextMenu(RecordLink(.media, m.id))
+            NavigationLink(value: MediaLink(id: m.id)) { thumb }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    OpenInWindowButton(link: RecordLink(.media, m.id))
+                    Button { viewing = ViewerRequest(items.map { .media($0.id) }, start: .media(m.id)) } label: {
+                        Label("View full screen", systemImage: "arrow.up.left.and.arrow.down.right")
+                    }
+                    if let url = store.fileURL(for: m.id, name: m.fileName) {
+                        ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+                    }
+                    Button(role: .destructive) { store.change { $0.trash(media: [m.id]) } } label: { Label("Move to Trash", systemImage: "trash") }
+                }
         }
     }
 
     @ToolbarContentBuilder private func toolbar(_ items: [MediaItem]) -> some ToolbarContent {
         ToolbarItem {
             Menu {
-                Picker("Kind", selection: $kindFilter) {
+                Picker("Kind", selection: $filter.kind) {
                     Text("Photos and videos").tag(MediaKind?.none)
                     Text("Photos").tag(MediaKind?.some(.photo))
                     Text("Videos").tag(MediaKind?.some(.video))
                 }
-                Picker("Asset", selection: $assetFilter) {
+                Picker("Asset", selection: $filter.assetID) {
                     Text("Any asset").tag(ID?.none)
-                    ForEach(store.archive.liveAssets) { Text($0.name).tag(ID?.some($0.id)) }
+                    ForEach(store.archive.liveAssets) { Text(store.archive.path(of: $0.id)).tag(ID?.some($0.id)) }
                 }
-                Picker("Tag", selection: $tagFilter) {
+                Picker("Tag", selection: $filter.tag) {
                     Text("Any tag").tag(String?.none)
                     ForEach(store.archive.tags, id: \.name) { Text("\($0.name) (\($0.count))").tag(String?.some($0.name)) }
                 }
-                Toggle("Not on an asset", isOn: $unassignedOnly)
+                Menu("Date taken") {
+                    Button("Any time") { filter.from = nil; filter.to = nil }
+                    Button("Last 7 days") { setRange(days: 7) }
+                    Button("Last 30 days") { setRange(days: 30) }
+                    Button("Last 90 days") { setRange(days: 90) }
+                    Button("This year") {
+                        filter.from = Calendar.current.date(from: Calendar.current.dateComponents([.year], from: Date())); filter.to = nil
+                    }
+                }
+                Toggle("Not on an asset", isOn: $filter.unassignedOnly)
+                Divider()
+                if !filter.isEmpty {
+                    Button { savingSearch = true } label: { Label("Save this search…", systemImage: "bookmark") }
+                    Button("Clear filters", role: .destructive) { filter = MediaFilter() }
+                }
             } label: {
-                Label("Filter", systemImage: filtering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                Label("Filter", systemImage: filter.hasFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
             }
+        }
+        ToolbarItem {
+            Menu {
+                let saved = store.archive.savedSearches.values.sorted { $0.createdAt > $1.createdAt }
+                if saved.isEmpty { Text("Set filters, then Filter → Save this search") }
+                ForEach(saved) { s in
+                    Button(s.name) { filter = s.filter }
+                }
+                if !saved.isEmpty {
+                    Menu("Delete a saved search") {
+                        ForEach(saved) { s in Button(s.name, role: .destructive) { store.change { $0.savedSearches[s.id] = nil } } }
+                    }
+                }
+            } label: { Label("Saved searches", systemImage: "bookmark") }
         }
         ToolbarItem {
             Button(selecting ? "Done" : "Select") { selecting.toggle(); selected = [] }
@@ -144,7 +178,31 @@ struct GalleryView: View {
         }
     }
 
-    private var filtering: Bool { assetFilter != nil || tagFilter != nil || kindFilter != nil || unassignedOnly }
+    private func setRange(days: Int) {
+        filter.from = Calendar.current.date(byAdding: .day, value: -(days - 1), to: Date()); filter.to = nil
+    }
+
+    /// The filters in use, as chips that clear themselves when tapped.
+    private var activeFilters: some View {
+        FlowLayout(spacing: 6) {
+            if let a = filter.assetID { clear(store.archive.asset(a)?.name ?? "Asset", "mappin") { filter.assetID = nil } }
+            if let t = filter.tag { clear(t, "tag") { filter.tag = nil } }
+            if let k = filter.kind { clear(k == .photo ? "Photos" : "Videos", "photo") { filter.kind = nil } }
+            if filter.unassignedOnly { clear("Not on an asset", "mappin.slash") { filter.unassignedOnly = false } }
+            if filter.from != nil || filter.to != nil {
+                clear([filter.from.map { "From \(Format.day($0))" }, filter.to.map { "to \(Format.day($0))" }].compactMap { $0 }.joined(separator: " "),
+                      "calendar") { filter.from = nil; filter.to = nil }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func clear(_ text: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) { Chip(text: text, symbol: symbol, tone: .info); Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+        }
+        .buttonStyle(.plain)
+    }
 }
 
 extension ToolbarItemPlacement {

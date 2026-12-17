@@ -74,6 +74,7 @@ struct AddView: View {
             }
         }
         .formStyle(.grouped)
+        .archiveBackground()
         .navigationTitle("Add")
         .disabled(working)
         // Drag photos, videos and files in from Finder, Files or another app (iPad and Mac).

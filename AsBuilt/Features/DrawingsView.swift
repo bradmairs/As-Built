@@ -4,21 +4,34 @@ import SwiftUI
 struct DrawingRow: View {
     let drawing: Drawing
     var body: some View {
+        let heading = [drawing.number, drawing.revision.map { "Rev \($0)" }].compactMap { $0 }.joined(separator: " ")
         HStack(spacing: 12) {
-            if let f = drawing.fileID {
-                StoredThumb(id: f, symbol: "doc.richtext").scaledSquare(44).clipShape(RoundedRectangle(cornerRadius: 6))
-            } else {
-                Image(systemName: "doc.richtext").scaledSquare(44).foregroundStyle(.secondary)
+            ZStack(alignment: .bottomLeading) {
+                if let f = drawing.fileID {
+                    StoredThumb(id: f, symbol: "doc.richtext").frame(width: 56, height: 40)
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(.quaternary, lineWidth: 0.5) }
+                } else {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(.quaternary).frame(width: 56, height: 40)
+                        .overlay { Image(systemName: "doc.richtext").foregroundStyle(.secondary) }
+                }
+                // The discipline's colour along the sheet's edge.
+                Rectangle().fill(Color.discipline(drawing.discipline)).frame(width: 3, height: 40)
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: 6, bottomLeadingRadius: 6))
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text([drawing.number, drawing.revision.map { "Rev \($0)" }].compactMap { $0 }.joined(separator: " ").isEmpty
-                     ? drawing.title : [drawing.number, drawing.revision.map { "Rev \($0)" }].compactMap { $0 }.joined(separator: " "))
-                    .font(.body.monospaced())
-                if drawing.number != nil { Text(drawing.title).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                Text(heading.isEmpty ? drawing.title : heading).font(.body.monospaced().weight(.medium))
+                HStack(spacing: 6) {
+                    if let d = drawing.discipline {
+                        Text(d).font(.caption2.weight(.semibold)).foregroundStyle(Color.discipline(d))
+                    }
+                    if drawing.number != nil { Text(drawing.title).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                }
             }
-            Spacer()
-            if let status = drawing.status { Text(status).font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(.quaternary, in: Capsule()) }
+            Spacer(minLength: 4)
+            if let status = drawing.status { StatusPill(text: status) }
         }
+        .padding(.vertical, 2)
         .recordContextMenu(RecordLink(.drawing, drawing.id))
     }
 }
@@ -66,6 +79,7 @@ struct DrawingsView: View {
             }
         }
         .searchable(text: $query, prompt: "Number, title, text on the sheet")
+        .archiveBackground()
         .navigationTitle("Drawings")
         .toolbar {
             ToolbarItem {
@@ -104,7 +118,8 @@ struct DrawingDetailView: View {
         return Form {
             if let f = d.fileID, let file = store.archive.files[f] {
                 Section {
-                    StoredThumb(id: f, symbol: "doc.richtext").frame(maxWidth: .infinity, minHeight: 200, maxHeight: 360)
+                    ViewablePreview(id: f, symbol: "doc.richtext").frame(maxWidth: .infinity, minHeight: 240, maxHeight: 420)
+                        .aspectRatio(1.414, contentMode: .fit)
                         .listRowInsets(EdgeInsets())
                     OpenFileButton(id: f, name: file.fileName)
                 }
@@ -141,6 +156,7 @@ struct DrawingDetailView: View {
             }
         }
         .formStyle(.grouped)
+        .archiveBackground()
         .navigationTitle(d.number ?? d.title)
         .inlineTitle()
         .toolbar { Button("Edit") { editing = d } }
@@ -240,6 +256,7 @@ struct DrawingSetView: View {
                 }
             }
         }
+        .archiveBackground()
         .navigationTitle(set?.name ?? "Drawing set")
     }
 }

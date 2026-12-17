@@ -10,11 +10,12 @@ public struct Archive: Codable, Hashable, Sendable {
     public var drawings: [ID: Drawing] = [:]
     public var drawingSets: [ID: DrawingSet] = [:]
     public var notes: [ID: NoteLink] = [:]
+    public var savedSearches: [ID: SavedSearch] = [:]
     public var settings = ArchiveSettings()
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case assetTypes, assets, media, files, drawings, drawingSets, notes, settings }
+    enum CodingKeys: String, CodingKey { case assetTypes, assets, media, files, drawings, drawingSets, notes, savedSearches, settings }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -25,6 +26,7 @@ public struct Archive: Codable, Hashable, Sendable {
         drawings = try c.decodeIfPresent([ID: Drawing].self, forKey: .drawings) ?? [:]
         drawingSets = try c.decodeIfPresent([ID: DrawingSet].self, forKey: .drawingSets) ?? [:]
         notes = try c.decodeIfPresent([ID: NoteLink].self, forKey: .notes) ?? [:]
+        savedSearches = try c.decodeIfPresent([ID: SavedSearch].self, forKey: .savedSearches) ?? [:]
         settings = try c.decodeIfPresent(ArchiveSettings.self, forKey: .settings) ?? ArchiveSettings()
     }
 
