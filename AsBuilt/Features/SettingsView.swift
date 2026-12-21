@@ -103,11 +103,12 @@ struct SettingsView: View {
                 csvLink("Assets (CSV)", "Assets.csv", CSV.assets(store.archive))
                 csvLink("Photos and videos (CSV)", "Photos.csv", CSV.media(store.archive))
                 csvLink("Drawings (CSV)", "Drawings.csv", CSV.drawings(store.archive))
+                csvLink("Files (CSV)", "Files.csv", CSV.files(store.archive))
                 ExportArchiveButton()
             } header: {
                 Text("Export")
             } footer: {
-                Text("The whole archive as one zip: the three registers, and every photo, video and file in a folder for its asset. A copy for safe keeping or to take elsewhere; it doesn't change anything here.")
+                Text("The whole archive as one zip: the four registers, and every photo, video and file in a folder for its asset. A copy for safe keeping or to take elsewhere; it doesn't change anything here.")
             }
 
             Section {

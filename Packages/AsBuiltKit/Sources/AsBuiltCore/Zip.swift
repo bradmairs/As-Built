@@ -165,7 +165,8 @@ extension Archive {
         for f in liveFiles.sorted(by: { $0.importedAt < $1.importedAt }) {
             entries.append((f.id, place("files", f.assetID, f.fileName), f.modifiedAt))
         }
-        let csv = [("Assets.csv", CSV.assets(self)), ("Photos.csv", CSV.media(self)), ("Drawings.csv", CSV.drawings(self))]
+        let csv = [("Assets.csv", CSV.assets(self)), ("Photos.csv", CSV.media(self)), ("Drawings.csv", CSV.drawings(self)),
+                   ("Files.csv", CSV.files(self))]
         return (csv, entries)
     }
 }

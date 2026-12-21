@@ -38,6 +38,14 @@ public enum CSV {
               })
     }
 
+    /// The files register, as the web app's `/api/files/export.csv` (with the date as a day).
+    public static func files(_ archive: Archive) -> String {
+        table(["file_name", "category", "asset", "notes", "revision", "size_bytes", "modified"],
+              archive.liveFiles.map { f in
+                  [f.fileName, f.category, archive.asset(f.assetID)?.name, f.notes, f.revisionLabel, String(f.fileSize), day(f.modifiedAt)]
+              })
+    }
+
     public static func drawings(_ archive: Archive) -> String {
         table(["number", "title", "revision", "discipline", "status", "date", "assets", "asset_types", "file"],
               archive.liveDrawings.map { d in
