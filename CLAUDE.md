@@ -97,7 +97,10 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   "widget": the dashboard's cards (`Widget` in Theme) and the Home Screen widgets (the `Widgets` extension).
 - 0.6: `LocationPickerSheet` (tap the map or use where you are), `ImportAssetsButton` (Settings); in the kit,
   `Parity.swift`: `ServiceArea` (GeoJSON rings), `CSV.parse`, `Archive.importAssets`, `makeDrawingsFromFiles`,
-  `Drawing.fillEmpty(from:)`, `review(files:)`. The server behaviour they port is in its comments.
+  `Drawing.fillEmpty(from:)`, `review(files:)`; `Zip` (a stored-entry ZIP writer, streaming) with `exportPlan(for:)` and
+  `exportPlanAll()`; `AssistantDocuments` (the AI document tools' prompts and reply cleaners; text only, consent v2).
+  Views: `AssistantTools.swift` (`AssistantGate`, file, drawing and set tools), `ExportArchiveButton`. The server
+  behaviour they port is in their comments.
 - `Widgets` is paused in the iOS app until its App ID and App Group are registered: `scripts/widgets.sh on|off|status`
   (docs/xcode-cloud.md, step 7).
 - `Widgets`: the iOS widget extension (`AsBuiltWidgets`, its own App ID `com.bradmairs.asbuilt.widgets`), sharing

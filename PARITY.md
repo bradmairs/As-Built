@@ -15,17 +15,17 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Map | ✅ | Assets in type colour and symbol, photos as thumbnails, service areas shaded in type colour, places picked on the map (assets and photos). |
 | Assets and types | ✅ | Tree, search, type filter, detail (parts, photos incl. parts, drawings, files, notes, map, inspection), new/edit/delete, types with colour and symbol. ⏳ site visit reports, share links. |
 | Inspections | ✅ | Interval, last inspected, due/overdue, mark inspected. |
-| Files | ✅ | Import, text inside (PDF text, OCR), category, asset, revision label, revision chains, notes, review (one at a time or in bulk: mark reviewed, file on an asset), view full screen, download, share/open, trash. ⏳ suggested names, organise. |
-| Drawings and drawing sets | ✅ | Register, discipline/status filters, group by set, detail, revisions, applies-to assets and types, new/edit, PDF set split with title-block reading, sheets viewed full screen (vector, zoomable) and downloaded, drawings made from files typed Drawing, empty fields filled from the title block. ⏳ AI naming (Pro assistant). |
+| Files | ✅ | Import, text inside (PDF text, OCR), category, asset, revision label, revision chains, notes, review (one at a time or in bulk: mark reviewed, file on an asset), rename, view full screen, download, share/open, trash. Pro: suggested names and summaries from the assistant (text only). |
+| Drawings and drawing sets | ✅ | Register, discipline/status filters, group by set, detail, revisions, applies-to assets and types, new/edit, PDF set split with title-block reading, sheets viewed full screen (vector, zoomable) and downloaded, drawings made from files typed Drawing, empty fields filled from the title block. Pro: the assistant reads a sheet into its empty fields and names a set (text only). |
 | Search | ✅ | Every word across assets, photos, files (incl. text inside) and drawings. |
 | Obsidian note links | ✅ | Add, open and remove, on assets and drawings. |
 | Duplicates | ✅ | Groups by checksum, keep oldest, trash extras. |
 | Trash | ✅ | Restore, empty, kept for a set number of days. |
-| CSV export | ✅ | Assets, photos and drawings, from Settings; asset CSV import (matched by name, updates existing). ⏳ zip export. |
+| CSV export, zip export | ✅ | Assets, photos, drawings and files, from Settings; asset CSV import (matched by name, updates existing); an asset's photos and files as a zip, and the whole archive as a zip. |
 | Ask, summaries (server's Ollama) | ✅ Pro | Ask your archive and drafted site visit reports, with the person's own Claude, ChatGPT or Ollama. ⏳ describe photos and suggest tags (sending pictures needs its own consent). |
 | Site visit reports | ✅ Pro | Drafted by the assistant from a visit's photos and notes, saved to the asset. |
 | Upload from phone | ✅ | Camera, Photos, Files/Finder. |
 | Sign in, two-factor, users and roles, sessions, audit log | 🚫 | No account: the archive is the person's own, protected by their device and Apple ID. Sharing with a team is Pro (iCloud sharing). |
-| Integrations (API keys), backup, server settings | 🚫 | No server. iCloud keeps the copy; export from Settings. |
+| Integrations (API keys), backup, server settings | 🚫 | No server. iCloud keeps the copy; Settings → Export → Everything (zip) is a copy to keep. |
 | Public share page | 🟡 Pro | An asset dossier (one PDF: details, inspection, parts, drawing and file registers, photos, current drawings), made on the device and sent with the share sheet. ⏳ iCloud sharing. |
 | Demo data | ✅ | A water utility's archive (17 assets, 45 photos, 15 drawings and a set, revisions, saved search) with drawn photos, sheets and documents, removable in one tap. |

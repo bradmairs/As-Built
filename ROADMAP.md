@@ -96,7 +96,8 @@ with a VoiceOver and Dynamic Type check on a device.
 ### 0.6: parity (this release)
 More of the Engineering Archive on the device: asset service areas on the Map, places picked on a map (assets and
 photos), bulk file review, drawings made from files typed Drawing, empty drawing fields filled from the title block,
-and asset CSV import. 0.6.x: fixes from devices.
+asset CSV import, zip exports (an asset, everything), the files register, and the assistant's document tools (Pro).
+0.6.x: fixes from devices.
 
 ### 0.6.5: team sharing (Pro)
 Share an asset, a site or the whole archive with colleagues through iCloud (CKShare), read-only or with edits. SwiftData
@@ -111,7 +112,7 @@ Q&A; Apple's on-device model for small jobs, free and offline.
 Site visit mode with the Live Activity; inspection checklists and PDF reports; Pencil markup saved as revisions.
 
 ### 0.9 and later (Pro)
-LiDAR measure, revision compare, zip import and export, an Apple Watch companion (inspections due, voice
+LiDAR measure, revision compare, zip import, an Apple Watch companion (inspections due, voice
 notes, site visit controls).
 
 ### 1.0: the App Store
