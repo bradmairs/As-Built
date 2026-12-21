@@ -95,6 +95,9 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   `ViewerView` (full screen, paging, download), `DossierView` + `DossierPDF` (Pro); in the kit, `Dashboard` (the
   widgets' figures), `MediaFilter` (gallery filters and saved searches) and `Dossier`. Note the two meanings of
   "widget": the dashboard's cards (`Widget` in Theme) and the Home Screen widgets (the `Widgets` extension).
+- 0.6: `LocationPickerSheet` (tap the map or use where you are), `ImportAssetsButton` (Settings); in the kit,
+  `Parity.swift`: `ServiceArea` (GeoJSON rings), `CSV.parse`, `Archive.importAssets`, `makeDrawingsFromFiles`,
+  `Drawing.fillEmpty(from:)`, `review(files:)`. The server behaviour they port is in its comments.
 - `Widgets` is paused in the iOS app until its App ID and App Group are registered: `scripts/widgets.sh on|off|status`
   (docs/xcode-cloud.md, step 7).
 - `Widgets`: the iOS widget extension (`AsBuiltWidgets`, its own App ID `com.bradmairs.asbuilt.widgets`), sharing

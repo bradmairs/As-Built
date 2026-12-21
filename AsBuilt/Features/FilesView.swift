@@ -54,6 +54,7 @@ struct FilesView: View {
     @State private var query = ""
     @State private var category: String?
     @State private var reviewOnly = false
+    @State private var filingAll = false
 
     var body: some View {
         let words = Search.words(query)
@@ -68,6 +69,12 @@ struct FilesView: View {
             ForEach(files) { f in
                 NavigationLink(value: FileLink(id: f.id)) { FileRow(file: f) }
                     .swipeActions { Button("Delete", role: .destructive) { store.change { $0.trash(file: f.id) } } }
+                    .swipeActions(edge: .leading) {
+                        if f.needsReview {
+                            Button { store.change { $0.review(files: [f.id]) } } label: { Label("Reviewed", systemImage: "checkmark") }
+                                .tint(.green)
+                        }
+                    }
             }
         }
         .searchable(text: $query, prompt: "Name or text inside")
@@ -81,6 +88,20 @@ struct FilesView: View {
                 }
                 Toggle("To review", isOn: $reviewOnly)
             } label: { Label("Filter", systemImage: "line.3.horizontal.decrease.circle") }
+            // 0.6: the web app's File Review, in bulk: what's shown, reviewed at once.
+            if reviewOnly && !files.isEmpty {
+                Menu {
+                    Button { filingAll = true } label: { Label("File all on an asset…", systemImage: "building.2") }
+                    Button { store.change { $0.review(files: files.map(\.id)) } } label: {
+                        Label("Mark all reviewed", systemImage: "checkmark.circle")
+                    }
+                } label: { Label("Review all", systemImage: "checkmark.circle") }
+            }
+        }
+        .sheet(isPresented: $filingAll) {
+            AssetPickerSheet(current: nil, allowNone: false) { a in
+                if let a { store.change { $0.review(files: files.map(\.id), assetID: a) } }
+            }
         }
     }
 }

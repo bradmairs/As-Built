@@ -1,6 +1,6 @@
 # Parity with the Engineering Archive web app
 
-As-Built **0.5.0** covers Engineering Archive **2.4.2**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
+As-Built **0.6.0** covers Engineering Archive **2.4.2**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
 equivalent without a server (why). Update this table in every port (docs/porting.md).
 
 | Web app | As-Built | Notes |
@@ -12,16 +12,16 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Gallery | ✅ | Grid, search, kind/asset/tag/not-filed/date-taken filters with chips, saved searches, multi-select bulk file/tag/trash, full-screen viewer that pages through the grid. |
 | Photo/video detail | ✅ | Photo, video playback, details, map, asset, caption, tags, rename to asset and date, review, trash, share. Full screen with pinch and double-tap zoom; download to Files, a folder or Photos. |
 | Review queue | ✅ | With bulk file and mark reviewed. |
-| Map | ✅ | Assets in type colour and symbol, photos as thumbnails. ⏳ service-area outlines, drag to relocate. |
+| Map | ✅ | Assets in type colour and symbol, photos as thumbnails, service areas shaded in type colour, places picked on the map (assets and photos). |
 | Assets and types | ✅ | Tree, search, type filter, detail (parts, photos incl. parts, drawings, files, notes, map, inspection), new/edit/delete, types with colour and symbol. ⏳ site visit reports, share links. |
 | Inspections | ✅ | Interval, last inspected, due/overdue, mark inspected. |
-| Files | ✅ | Import, text inside (PDF text, OCR), category, asset, revision label, revision chains, notes, review, view full screen, download, share/open, trash. ⏳ suggested names, organise. |
-| Drawings and drawing sets | ✅ | Register, discipline/status filters, group by set, detail, revisions, applies-to assets and types, new/edit, PDF set split with title-block reading, sheets viewed full screen (vector, zoomable) and downloaded. ⏳ AI naming (Pro assistant). |
+| Files | ✅ | Import, text inside (PDF text, OCR), category, asset, revision label, revision chains, notes, review (one at a time or in bulk: mark reviewed, file on an asset), view full screen, download, share/open, trash. ⏳ suggested names, organise. |
+| Drawings and drawing sets | ✅ | Register, discipline/status filters, group by set, detail, revisions, applies-to assets and types, new/edit, PDF set split with title-block reading, sheets viewed full screen (vector, zoomable) and downloaded, drawings made from files typed Drawing, empty fields filled from the title block. ⏳ AI naming (Pro assistant). |
 | Search | ✅ | Every word across assets, photos, files (incl. text inside) and drawings. |
 | Obsidian note links | ✅ | Add, open and remove, on assets and drawings. |
 | Duplicates | ✅ | Groups by checksum, keep oldest, trash extras. |
 | Trash | ✅ | Restore, empty, kept for a set number of days. |
-| CSV export | ✅ | Assets, photos and drawings, from Settings. ⏳ CSV import, zip export. |
+| CSV export | ✅ | Assets, photos and drawings, from Settings; asset CSV import (matched by name, updates existing). ⏳ zip export. |
 | Ask, summaries (server's Ollama) | ✅ Pro | Ask your archive and drafted site visit reports, with the person's own Claude, ChatGPT or Ollama. ⏳ describe photos and suggest tags (sending pictures needs its own consent). |
 | Site visit reports | ✅ Pro | Drafted by the assistant from a visit's photos and notes, saved to the asset. |
 | Upload from phone | ✅ | Camera, Photos, Files/Finder. |

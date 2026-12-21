@@ -16,6 +16,15 @@ struct ArchiveMapView: View {
             m.latitude.flatMap { la in m.longitude.map { Geo.isValid(latitude: la, longitude: $0) } } ?? false
         }.prefix(500) : []
         Map(selection: $selection) {
+            // 0.6: service areas, in the asset's type colour, under the pins.
+            ForEach(store.archive.serviceAreas) { area in
+                let color = Color(hex: store.archive.type(of: area.asset)?.color)
+                ForEach(Array(area.rings.enumerated()), id: \.offset) { _, ring in
+                    MapPolygon(coordinates: ring.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) })
+                        .foregroundStyle(color.opacity(0.18))
+                        .stroke(color, lineWidth: 2)
+                }
+            }
             ForEach(assets) { a in
                 Marker(a.name, systemImage: store.archive.type(of: a)?.symbol ?? "building.2",
                        coordinate: .init(latitude: a.latitude!, longitude: a.longitude!))

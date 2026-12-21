@@ -91,6 +91,14 @@ struct SettingsView: View {
                         in: 1...365)
             }
 
+            Section {
+                ImportAssetsButton()
+            } header: {
+                Text("Import")
+            } footer: {
+                Text("A CSV with a name column, and any of type, parent, address, lat and lon (or latitude and longitude), description or notes, and inspection_interval_days. An asset with the same name is updated; types are matched by name. The Engineering Archive's asset export and As-Built's own both work.")
+            }
+
             Section("Export") {
                 csvLink("Assets (CSV)", "Assets.csv", CSV.assets(store.archive))
                 csvLink("Photos and videos (CSV)", "Photos.csv", CSV.media(store.archive))
@@ -151,5 +159,49 @@ struct CSVFile: Transferable {
             try Data(file.text.utf8).write(to: url)
             return SentTransferredFile(url)
         }
+    }
+}
+
+/// Imports assets from a CSV file (0.6, the web app's "Import CSV"), then says what it did. Its own view, so its file
+/// importer doesn't clash with Settings' other one.
+struct ImportAssetsButton: View {
+    @Environment(Store.self) private var store
+    @State private var choosing = false
+    @State private var result: AssetImport?
+    @State private var failed = false
+
+    var body: some View {
+        Button { choosing = true } label: { Label("Import assets from CSV…", systemImage: "square.and.arrow.down") }
+            .fileImporter(isPresented: $choosing, allowedContentTypes: [.commaSeparatedText, .plainText]) { picked in
+                guard case .success(let url) = picked else { return }
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? Data(contentsOf: url),
+                      let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) else {
+                    failed = true
+                    return
+                }
+                var outcome = AssetImport()
+                store.change { outcome = $0.importAssets(csv: text) }
+                result = outcome
+            }
+            .alert("Assets imported", isPresented: Binding(get: { result != nil }, set: { if !$0 { result = nil } }), presenting: result) { _ in
+                Button("OK") {}
+            } message: { r in
+                Text(summary(r))
+            }
+            .alert("Couldn't read that file", isPresented: $failed) { Button("OK") {} } message: {
+                Text("Choose a CSV file saved as text (UTF-8).")
+            }
+    }
+
+    private func summary(_ r: AssetImport) -> String {
+        var lines = [String(localized: "\(r.created) added, \(r.updated) updated.")]
+        if !r.warnings.isEmpty {
+            lines.append("")
+            lines.append(contentsOf: r.warnings.prefix(8))
+            if r.warnings.count > 8 { lines.append(String(localized: "…and \(r.warnings.count - 8) more.")) }
+        }
+        return lines.joined(separator: "\n")
     }
 }

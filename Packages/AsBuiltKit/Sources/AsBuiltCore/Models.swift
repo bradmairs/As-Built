@@ -62,6 +62,8 @@ public struct Asset: Record, Hashable, Identifiable {
     /// Inspect every so many days; nil for no schedule.
     public var inspectionIntervalDays: Int?
     public var lastInspectedAt: Date?
+    /// 0.6: the area it serves, as GeoJSON text (a Polygon, MultiPolygon or a Feature holding one), drawn on the map.
+    public var serviceAreaGeoJSON: String?
     public var createdAt: Date = Date()
     public var updatedAt: Date = Date()
     public var deletedAt: Date?

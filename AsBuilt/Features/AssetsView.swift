@@ -248,6 +248,7 @@ struct AssetEditor: View {
     @State private var hasSchedule = false
     @State private var locating = false
     @State private var showingParent = false
+    @State private var pickingPlace = false
 
     var body: some View {
         NavigationStack {
@@ -280,6 +281,21 @@ struct AssetEditor: View {
                         }
                     }
                     .disabled(locating)
+                    Button("Pick on the map") { pickingPlace = true }
+                }
+                Section {
+                    TextField("GeoJSON", text: Binding($asset.serviceAreaGeoJSON, default: ""), axis: .vertical)
+                        .font(.caption.monospaced())
+                        .lineLimit(2...8)
+                        .autocorrectionDisabled()
+                } header: {
+                    Text("Service area")
+                } footer: {
+                    if let problem = ServiceArea.problem(asset.serviceAreaGeoJSON) {
+                        Text(problem).foregroundStyle(.red)
+                    } else {
+                        Text("Optional: the area it serves, as a GeoJSON Polygon or MultiPolygon (or a Feature holding one), drawn on the Map in its type's colour.")
+                    }
                 }
                 Section("Inspection") {
                     Toggle("Inspect regularly", isOn: $hasSchedule)
@@ -296,6 +312,11 @@ struct AssetEditor: View {
             .formStyle(.grouped)
             .navigationTitle(store.archive.assets[asset.id] == nil ? "New asset" : "Edit asset")
             .inlineTitle()
+            .sheet(isPresented: $pickingPlace) {
+                LocationPickerSheet(title: "Where it is", latitude: asset.latitude, longitude: asset.longitude) { lat, lon in
+                    asset.latitude = lat; asset.longitude = lon
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
