@@ -150,7 +150,8 @@ struct MediaDetailView: View {
                     archive.media[id]?.placeName = nil
                     // Unfiled: file it on the nearest asset, and leave it for review like any automatic match.
                     if archive.media[id]?.assetID == nil {
-                        archive.media[id]?.assetID = archive.matchAsset(latitude: lat, longitude: lon, folder: nil)
+                        let match = archive.matchAsset(latitude: lat, longitude: lon, folder: nil)
+                        archive.media[id]?.assetID = match
                     }
                 }
             }
