@@ -130,6 +130,12 @@ public struct AssetImport: Hashable, Sendable {
     public var created = 0
     public var updated = 0
     public var warnings: [String] = []
+
+    public init(created: Int = 0, updated: Int = 0, warnings: [String] = []) {
+        self.created = created
+        self.updated = updated
+        self.warnings = warnings
+    }
 }
 
 extension Archive {
