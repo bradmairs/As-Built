@@ -80,6 +80,7 @@ struct AssetDetailView: View {
     @State private var includeChildren = true
     @State private var drafting = false
     @State private var makingDossier = false
+    @State private var zip: BytesDocument?
     @Environment(ProStore.self) private var pro
 
     var body: some View {
@@ -175,6 +176,23 @@ struct AssetDetailView: View {
                 NotesList(assetID: id, drawingID: nil)
             }
 
+            // 0.7: the web app's asset export, every photo, video and file in one zip.
+            let plan = store.archive.exportPlan(for: id)
+            if !plan.entries.isEmpty {
+                Section {
+                    Button {
+                        let entries = plan.entries.compactMap { e in
+                            store.data(for: e.id).map { Zip.Entry(name: e.name, data: $0, modified: e.modified) }
+                        }
+                        zip = BytesDocument(data: Zip.archive(entries), name: plan.fileName, type: .zip)
+                    } label: {
+                        Label("Download photos and files (\(plan.entries.count))", systemImage: "doc.zipper")
+                    }
+                } footer: {
+                    Text("One zip with this asset's photos and videos (media) and its files (files), as they were imported.")
+                }
+            }
+
             Section {
                 if pro.isPro {
                     Button { drafting = true } label: { Label("Draft a site visit report", systemImage: Pro.Feature.report.symbol) }
@@ -202,6 +220,8 @@ struct AssetDetailView: View {
         .sheet(item: $addingChild) { AssetEditor(asset: $0) }
         .sheet(isPresented: $drafting) { ReportDraftView(assetID: id) }
         .sheet(isPresented: $makingDossier) { DossierView(assetID: id) }
+        .fileExporter(isPresented: Binding(get: { zip != nil }, set: { if !$0 { zip = nil } }), document: zip,
+                      contentType: .zip, defaultFilename: zip?.name ?? "Asset.zip") { _ in zip = nil }
     }
 }
 

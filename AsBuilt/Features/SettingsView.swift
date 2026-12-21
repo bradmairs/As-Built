@@ -99,10 +99,15 @@ struct SettingsView: View {
                 Text("A CSV with a name column, and any of type, parent, address, lat and lon (or latitude and longitude), description or notes, and inspection_interval_days. An asset with the same name is updated; types are matched by name. The Engineering Archive's asset export and As-Built's own both work.")
             }
 
-            Section("Export") {
+            Section {
                 csvLink("Assets (CSV)", "Assets.csv", CSV.assets(store.archive))
                 csvLink("Photos and videos (CSV)", "Photos.csv", CSV.media(store.archive))
                 csvLink("Drawings (CSV)", "Drawings.csv", CSV.drawings(store.archive))
+                ExportArchiveButton()
+            } header: {
+                Text("Export")
+            } footer: {
+                Text("The whole archive as one zip: the three registers, and every photo, video and file in a folder for its asset. A copy for safe keeping or to take elsewhere; it doesn't change anything here.")
             }
 
             Section {
@@ -204,4 +209,60 @@ struct ImportAssetsButton: View {
         }
         return lines.joined(separator: "\n")
     }
+}
+
+/// The whole archive as one zip (0.7), written a file at a time to a temporary file so it needn't fit in memory, then
+/// saved where the person chooses.
+struct ExportArchiveButton: View {
+    @Environment(Store.self) private var store
+    @State private var making = false
+    @State private var made: URLDocument?
+
+    var body: some View {
+        Button(action: make) {
+            HStack {
+                Label(making ? "Making the zip…" : "Everything (zip)", systemImage: "doc.zipper")
+                if making { Spacer(); ProgressView() }
+            }
+        }
+        .disabled(making)
+        .fileExporter(isPresented: Binding(get: { made != nil }, set: { if !$0 { made = nil } }), document: made,
+                      contentType: .zip, defaultFilename: made?.url.lastPathComponent ?? "As-Built.zip") { _ in
+            if let url = made?.url { try? FileManager.default.removeItem(at: url) }
+            made = nil
+        }
+    }
+
+    private func make() {
+        making = true
+        Task { @MainActor in
+            defer { making = false }
+            await Task.yield()  // let the button show it's working first
+            let plan = store.archive.exportPlanAll()
+            let day = Date().formatted(.iso8601.year().month().day())
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("As-Built \(day).zip")
+            try? FileManager.default.removeItem(at: url)
+            guard FileManager.default.createFile(atPath: url.path, contents: nil),
+                  let handle = try? FileHandle(forWritingTo: url) else { return }
+            var zip = Zip.Writer { handle.write($0) }
+            for c in plan.csv { zip.add(c.name, Data(c.text.utf8)) }
+            for e in plan.entries {
+                autoreleasepool {
+                    if let data = store.data(for: e.id) { zip.add(e.name, data, modified: e.modified) }
+                }
+            }
+            zip.finish()
+            try? handle.close()
+            made = URLDocument(url: url)
+        }
+    }
+}
+
+/// A file already on disk, handed to the Save dialog without reading it into memory.
+struct URLDocument: SwiftUI.FileDocument {
+    static var readableContentTypes: [UTType] { [.zip] }
+    var url: URL
+    init(url: URL) { self.url = url }
+    init(configuration: ReadConfiguration) throws { throw CocoaError(.featureUnsupported) }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { try FileWrapper(url: url) }
 }
