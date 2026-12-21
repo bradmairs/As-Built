@@ -218,6 +218,7 @@ struct ExportArchiveButton: View {
     @Environment(Store.self) private var store
     @State private var making = false
     @State private var made: URLDocument?
+    @State private var problem: String?
 
     var body: some View {
         Button(action: make) {
@@ -232,30 +233,46 @@ struct ExportArchiveButton: View {
             if let url = made?.url { try? FileManager.default.removeItem(at: url) }
             made = nil
         }
+        if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
     }
 
     private func make() {
         making = true
+        problem = nil
         Task { @MainActor in
             defer { making = false }
             await Task.yield()  // let the button show it's working first
-            let plan = store.archive.exportPlanAll()
             let day = Date().formatted(.iso8601.year().month().day())
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("As-Built \(day).zip")
-            try? FileManager.default.removeItem(at: url)
-            guard FileManager.default.createFile(atPath: url.path, contents: nil),
-                  let handle = try? FileHandle(forWritingTo: url) else { return }
-            var zip = Zip.Writer { handle.write($0) }
-            for c in plan.csv { zip.add(c.name, Data(c.text.utf8)) }
-            for e in plan.entries {
-                autoreleasepool {
-                    if let data = store.data(for: e.id) { zip.add(e.name, data, modified: e.modified) }
+            do {
+                let missing = try write(to: url)
+                if missing > 0 {
+                    problem = String(localized: "\(missing) photos or files aren't on this device yet, so they're not in this zip. Wait for iCloud to finish, then export again.")
                 }
+                made = URLDocument(url: url)
+            } catch {
+                try? FileManager.default.removeItem(at: url)
+                problem = String(localized: "Couldn't make the zip: \(error.localizedDescription)")
             }
-            zip.finish()
-            try? handle.close()
-            made = URLDocument(url: url)
         }
+    }
+
+    /// Writes the zip, and says how many photos and files it had to leave out because their bytes aren't here.
+    private func write(to url: URL) throws -> Int {
+        let plan = store.archive.exportPlanAll()
+        try Data().write(to: url)
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+        var zip = Zip.Writer { try handle.write(contentsOf: $0) }
+        var missing = 0
+        for c in plan.csv { try zip.add(c.name, Data(c.text.utf8)) }
+        for e in plan.entries {
+            try autoreleasepool {
+                if let data = store.data(for: e.id) { try zip.add(e.name, data, modified: e.modified) } else { missing += 1 }
+            }
+        }
+        try zip.finish()
+        return missing
     }
 }
 

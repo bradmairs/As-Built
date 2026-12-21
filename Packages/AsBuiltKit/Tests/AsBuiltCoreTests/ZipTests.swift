@@ -53,15 +53,34 @@ final class ZipTests: XCTestCase {
         XCTAssertEqual(plan.entries.first?.id, m1.id)
     }
 
-    func testStreamingWriterMatches() {
+    func testStreamingWriterMatches() throws {
         var streamed = Data()
         var w = Zip.Writer { streamed.append($0) }
         let when = Date(timeIntervalSince1970: 1_700_000_000)
-        w.add("a.txt", Data("a".utf8), modified: when)
-        w.add("b/c.txt", Data("bc".utf8), modified: when)
-        w.finish()
+        try w.add("a.txt", Data("a".utf8), modified: when)
+        try w.add("b/c.txt", Data("bc".utf8), modified: when)
+        try w.finish()
         XCTAssertEqual(streamed, Zip.archive([Zip.Entry(name: "a.txt", data: Data("a".utf8), modified: when),
                                               Zip.Entry(name: "b/c.txt", data: Data("bc".utf8), modified: when)]))
+    }
+
+    /// Past 4 GB or 65,535 entries a ZIP needs ZIP64 records: the limits lowered, so no huge file is needed here.
+    func testZip64() throws {
+        for (limit32, limit16) in [(0, 0), (40, 0xFFFF), (0xFFFF_FFFF, 1)] {
+            var zip = Data()
+            var w = Zip.Writer(limit32: limit32, limit16: limit16) { zip.append($0) }
+            try w.add("a.txt", Data("a".utf8))
+            try w.add("b.txt", Data(repeating: 7, count: 50))
+            try w.finish()
+            let locator = zip.suffix(42).prefix(4)
+            XCTAssertEqual([UInt8](locator), [0x50, 0x4b, 0x06, 0x07])
+        }
+    }
+
+    func testWriterPassesOnAFullDisk() {
+        struct Full: Error {}
+        var w = Zip.Writer { _ in throw Full() }
+        XCTAssertThrowsError(try w.add("a.txt", Data("a".utf8)))
     }
 
     func testExportPlanAll() {

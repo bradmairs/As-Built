@@ -81,6 +81,7 @@ struct AssetDetailView: View {
     @State private var drafting = false
     @State private var makingDossier = false
     @State private var zip: BytesDocument?
+    @State private var zipMissing = 0
     @Environment(ProStore.self) private var pro
 
     var body: some View {
@@ -184,9 +185,14 @@ struct AssetDetailView: View {
                         let entries = plan.entries.compactMap { e in
                             store.data(for: e.id).map { Zip.Entry(name: e.name, data: $0, modified: e.modified) }
                         }
+                        zipMissing = plan.entries.count - entries.count
                         zip = BytesDocument(data: Zip.archive(entries), name: plan.fileName, type: .zip)
                     } label: {
                         Label("Download photos and files (\(plan.entries.count))", systemImage: "doc.zipper")
+                    }
+                    if zipMissing > 0 {
+                        Text("\(zipMissing) of them aren't on this device yet, so they're not in that zip. Wait for iCloud to finish, then download again.")
+                            .font(.caption).foregroundStyle(.red)
                     }
                 } footer: {
                     Text("One zip with this asset's photos and videos (media) and its files (files), as they were imported.")

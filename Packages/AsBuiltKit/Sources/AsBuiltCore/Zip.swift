@@ -1,7 +1,8 @@
 import Foundation
 
 /// A ZIP writer (stored entries, no compression: photos, videos and PDFs barely shrink). Enough for the web app's
-/// asset export, `/api/assets/:id/export`, without a third-party library. Entries over 4 GB aren't supported.
+/// asset export, `/api/assets/:id/export`, without a third-party library. ZIP64 records are
+/// written where a size, an offset or the number of entries needs them, so a big archive stays readable.
 public enum Zip {
     public struct Entry: Hashable, Sendable {
         public var name: String
@@ -17,49 +18,83 @@ public enum Zip {
     public static func archive(_ entries: [Entry]) -> Data {
         var out = Data()
         var w = Writer { out.append($0) }
-        for e in entries { w.add(e.name, e.data, modified: e.modified) }
-        w.finish()
+        // Appending to memory can't fail; only a file's sink throws.
+        do {
+            for e in entries { try w.add(e.name, e.data, modified: e.modified) }
+            try w.finish()
+        } catch { assertionFailure("\(error)") }
         return out
     }
 
-    /// Writes a ZIP an entry at a time to `sink` (a file handle, say), so a whole archive needn't fit in memory.
+    /// Writes a ZIP an entry at a time to `sink` (a file handle, say), so a whole archive needn't fit in memory. An
+    /// error from the sink (a full disk) stops it: the ZIP isn't usable then.
     public struct Writer {
-        private let sink: (Data) -> Void
+        private let sink: (Data) throws -> Void
+        private let limit32: Int
+        private let limit16: Int
         private var central = Data()
         private var offset = 0
         private var count = 0
-        public init(sink: @escaping (Data) -> Void) { self.sink = sink }
 
-        public mutating func add(_ name: String, _ data: Data, modified: Date = Date()) {
+        public init(sink: @escaping (Data) throws -> Void) { self.init(limit32: 0xFFFF_FFFF, limit16: 0xFFFF, sink: sink) }
+
+        /// The limits past which ZIP64 is used, lowered by the tests.
+        init(limit32: Int, limit16: Int, sink: @escaping (Data) throws -> Void) {
+            self.limit32 = limit32; self.limit16 = limit16; self.sink = sink
+        }
+
+        public mutating func add(_ name: String, _ data: Data, modified: Date = Date()) throws {
             let nameBytes = Data(name.utf8)
             let crc = crc32(data)
             let (time, date) = dosTime(modified)
-            let size = UInt32(truncatingIfNeeded: data.count)
+            let bigSize = data.count >= limit32, bigOffset = offset >= limit32
+            let size: UInt32 = bigSize ? 0xFFFF_FFFF : UInt32(data.count)
+
+            var sizes = Data()  // ZIP64: the real sizes, where the 32-bit fields can't hold them
+            if bigSize { sizes.le64(UInt64(data.count)); sizes.le64(UInt64(data.count)) }
+            var localExtra = Data()
+            if bigSize { localExtra.le16(1); localExtra.le16(UInt16(sizes.count)); localExtra.append(sizes) }
+            var centralExtra = Data()
+            if bigSize || bigOffset {
+                var body = sizes
+                if bigOffset { body.le64(UInt64(offset)) }
+                centralExtra.le16(1); centralExtra.le16(UInt16(body.count)); centralExtra.append(body)
+            }
+
             var header = Data()
             // Local file header. Flag bit 11: the name is UTF-8.
-            header.le32(0x0403_4b50); header.le16(20); header.le16(0x0800); header.le16(0)
+            header.le32(0x0403_4b50); header.le16(bigSize ? 45 : 20); header.le16(0x0800); header.le16(0)
             header.le16(time); header.le16(date); header.le32(crc); header.le32(size); header.le32(size)
-            header.le16(UInt16(nameBytes.count)); header.le16(0)
-            header.append(nameBytes)
+            header.le16(UInt16(nameBytes.count)); header.le16(UInt16(localExtra.count))
+            header.append(nameBytes); header.append(localExtra)
             // Its central directory record, written at the end.
-            central.le32(0x0201_4b50); central.le16(20); central.le16(20); central.le16(0x0800); central.le16(0)
+            let version: UInt16 = bigSize || bigOffset ? 45 : 20
+            central.le32(0x0201_4b50); central.le16(version); central.le16(version); central.le16(0x0800); central.le16(0)
             central.le16(time); central.le16(date); central.le32(crc); central.le32(size); central.le32(size)
-            central.le16(UInt16(nameBytes.count)); central.le16(0); central.le16(0); central.le16(0); central.le16(0)
-            central.le32(0); central.le32(UInt32(truncatingIfNeeded: offset))
-            central.append(nameBytes)
-            sink(header)
-            sink(data)
+            central.le16(UInt16(nameBytes.count)); central.le16(UInt16(centralExtra.count))
+            central.le16(0); central.le16(0); central.le16(0)
+            central.le32(0); central.le32(bigOffset ? 0xFFFF_FFFF : UInt32(offset))
+            central.append(nameBytes); central.append(centralExtra)
+            try sink(header)
+            try sink(data)
             offset += header.count + data.count
             count += 1
         }
 
-        public mutating func finish() {
+        public mutating func finish() throws {
             var end = Data()
-            end.le32(0x0605_4b50); end.le16(0); end.le16(0)
-            end.le16(UInt16(truncatingIfNeeded: count)); end.le16(UInt16(truncatingIfNeeded: count))
-            end.le32(UInt32(truncatingIfNeeded: central.count)); end.le32(UInt32(truncatingIfNeeded: offset)); end.le16(0)
-            sink(central)
-            sink(end)
+            let bigCount = count >= limit16, bigCentral = central.count >= limit32, bigOffset = offset >= limit32
+            if bigCount || bigCentral || bigOffset {
+                // The ZIP64 end record, and the locator that points to it.
+                end.le32(0x0606_4b50); end.le64(44); end.le16(45); end.le16(45); end.le32(0); end.le32(0)
+                end.le64(UInt64(count)); end.le64(UInt64(count)); end.le64(UInt64(central.count)); end.le64(UInt64(offset))
+                end.le32(0x0706_4b50); end.le32(0); end.le64(UInt64(offset + central.count)); end.le32(1)
+            }
+            let n: UInt16 = bigCount ? 0xFFFF : UInt16(count)
+            end.le32(0x0605_4b50); end.le16(0); end.le16(0); end.le16(n); end.le16(n)
+            end.le32(bigCentral ? 0xFFFF_FFFF : UInt32(central.count)); end.le32(bigOffset ? 0xFFFF_FFFF : UInt32(offset)); end.le16(0)
+            try sink(central)
+            try sink(end)
         }
     }
 
@@ -108,6 +143,7 @@ public enum Zip {
 extension Data {
     // Little-endian writers for the ZIP records.
     fileprivate mutating func le16(_ v: UInt16) { Swift.withUnsafeBytes(of: v.littleEndian) { append(contentsOf: $0) } }
+    fileprivate mutating func le64(_ v: UInt64) { Swift.withUnsafeBytes(of: v.littleEndian) { append(contentsOf: $0) } }
     fileprivate mutating func le32(_ v: UInt32) { Swift.withUnsafeBytes(of: v.littleEndian) { append(contentsOf: $0) } }
 }
 
