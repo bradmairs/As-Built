@@ -96,13 +96,14 @@ public struct AssistantSettings: Codable, Equatable, Sendable {
 /// What the person agrees to before anything is sent, per provider (App Review guideline 5.1.2(i)).
 public enum AssistantConsent {
     /// Raised when what's sent changes, so everyone is asked again.
-    public static let version = 1
+    public static let version = 2  // 2 (0.7): a file's text, when you ask the assistant to read that file
 
     public static let sends = [
         "The names, types, addresses and notes of your assets, and their inspection dates",
         "Your photos' and videos' file names, dates, place names, captions and tags (never the pictures themselves)",
         "Your drawings' numbers, titles, revisions and statuses, and your files' names and categories",
         "Up to \(AssistantContext.fileTextLimit) characters of the text read from each file or drawing that matches your question",
+        "Up to \(AssistantDocuments.textLimit) characters of a file's text, when you ask the assistant to name, summarise or read that file",
         "What you type to the assistant",
     ]
 

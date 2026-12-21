@@ -33,6 +33,15 @@ public enum AssistantContext {
             .sorted { $0.1 > $1.1 }.prefix(perKind).map(\.0)
     }
 
+    /// A day as "yyyy-MM-dd" in UTC, to check one read back.
+    static func dayUTC(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: d)
+    }
+
     static func day(_ d: Date?) -> String {
         guard let d else { return "—" }
         let f = DateFormatter()

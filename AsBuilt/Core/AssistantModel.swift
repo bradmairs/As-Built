@@ -68,6 +68,13 @@ final class AssistantModel {
         return try await send(system: prompt.system, messages: [AssistantMessage(role: .user, text: prompt.user)])
     }
 
+    /// One of the document tools (AssistantDocuments): its prompt sent, the reply's text back.
+    func run(_ prompt: (system: String, user: String)) async throws -> String {
+        working = true
+        defer { working = false }
+        return try await send(system: prompt.system, messages: [AssistantMessage(role: .user, text: prompt.user)])
+    }
+
     func ollamaModels() async -> [String] {
         guard let r = try? AssistantWire.ollamaModelsRequest(settings.ollamaURL),
               let result = try? await URLSession.shared.data(for: r) else { return [] }

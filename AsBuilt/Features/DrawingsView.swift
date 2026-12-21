@@ -214,6 +214,7 @@ struct DrawingEditor: View {
                         } label: {
                             Label("Fill empty fields from the title block", systemImage: "text.viewfinder")
                         }
+                        DrawingAssistantRow(drawing: $drawing, filled: $filled)
                         if let filled {
                             Text(filled.isEmpty ? "Nothing new: the empty fields aren't on the title block, or none are empty."
                                                 : "Filled \(ListFormatter.localizedString(byJoining: filled)). Check them.")
@@ -254,6 +255,7 @@ struct DrawingEditor: View {
                 }
             }
             .onAppear { hasDate = drawing.drawingDate != nil }
+            .onChange(of: filled) { if filled?.contains("date") == true { hasDate = true } }
             .sheet(isPresented: $pickingAsset) {
                 AssetPickerSheet(current: nil, allowNone: false) { a in
                     if let a, !drawing.assetIDs.contains(a) { drawing.assetIDs.append(a) }
@@ -280,6 +282,7 @@ struct DrawingSetView: View {
             Section("Sheets (\(sheets.count))") {
                 ForEach(sheets) { d in NavigationLink(value: DrawingLink(id: d.id)) { DrawingRow(drawing: d) } }
             }
+            SetAssistantSection(id: id)
             Section {
                 Button("Delete set and its sheets", role: .destructive) {
                     store.change { a in

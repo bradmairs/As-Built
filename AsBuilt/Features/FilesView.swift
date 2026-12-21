@@ -144,6 +144,7 @@ struct FileDetailView: View {
                 }))
                 if f.needsReview { Button("Mark reviewed") { store.change { $0.files[id]?.needsReview = false } } }
             }
+            FileAssistantSection(id: id)
             Section("Notes") {
                 TextField("Notes", text: Binding(get: { f.notes ?? "" }, set: { v in
                     store.change { $0.files[id]?.notes = v.isEmpty ? nil : v }
