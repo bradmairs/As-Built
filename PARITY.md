@@ -13,7 +13,7 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Photo/video detail | ✅ | Photo, video playback, details, map, asset, caption, tags, rename to asset and date, review, trash, share. Full screen with pinch and double-tap zoom; download to Files, a folder or Photos. |
 | Review queue | ✅ | With bulk file and mark reviewed. |
 | Map | ✅ | Assets in type colour and symbol, photos as thumbnails, service areas shaded in type colour, places picked on the map (assets and photos). |
-| Assets and types | ✅ | Tree, search, type filter, detail (parts, photos incl. parts, drawings, files, notes, map, inspection), new/edit/delete, types with colour and symbol. ⏳ site visit reports, share links. |
+| Assets and types | ✅ | Tree, search, type filter, detail (parts, photos incl. parts, drawings, files, notes, map, inspection), new/edit/delete, types with colour and symbol. |
 | Inspections | ✅ | Interval, last inspected, due/overdue, mark inspected. |
 | Files | ✅ | Import, text inside (PDF text, OCR), category, asset, revision label, revision chains, notes, review (one at a time or in bulk: mark reviewed, file on an asset), rename, view full screen, download, share/open, trash. Pro: suggested names and summaries from the assistant (text only). |
 | Drawings and drawing sets | ✅ | Register, discipline/status filters, group by set, detail, revisions, applies-to assets and types, new/edit, PDF set split with title-block reading, sheets viewed full screen (vector, zoomable) and downloaded, drawings made from files typed Drawing, empty fields filled from the title block. Pro: the assistant reads a sheet into its empty fields and names a set (text only). |

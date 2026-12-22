@@ -14,7 +14,7 @@ struct AssistantGate<Content: View>: View {
 
     var body: some View {
         if !pro.isPro {
-            ProLock(feature: .ask).listRowInsets(EdgeInsets())
+            ProLock(feature: pictures ? .photos : .ask).listRowInsets(EdgeInsets())
         } else if !assistant.ready || (pictures && !assistant.picturesReady) {
             Button { settingUp = true } label: {
                 Label(assistant.ready ? "Allow the assistant to see pictures" : "Set up the assistant", systemImage: "sparkles")
