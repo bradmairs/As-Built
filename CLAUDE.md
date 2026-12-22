@@ -101,6 +101,9 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   `exportPlanAll()`; `AssistantDocuments` (the AI document tools' prompts and reply cleaners; text only, consent v2).
   Views: `AssistantTools.swift` (`AssistantGate`, file, drawing and set tools), `ExportArchiveButton`. The server
   behaviour they port is in their comments.
+- 0.7: `AssistantPhotos` in the kit (the photo prompt, the reply made into a caption, tags, name and asset guess,
+  `Archive.keep`), `AssistantPhotosView` (`PhotoAssistantSection`, `DescribePhotosSheet`), `AssistantModel.describe`.
+  Pictures have their own consent (`pictureConsent`), and only a re-drawn JPEG with no metadata is sent.
 - `Widgets` is paused in the iOS app until its App ID and App Group are registered: `scripts/widgets.sh on|off|status`
   (docs/xcode-cloud.md, step 7).
 - `Widgets`: the iOS widget extension (`AsBuiltWidgets`, its own App ID `com.bradmairs.asbuilt.widgets`), sharing

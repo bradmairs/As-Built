@@ -1,6 +1,28 @@
 {
  "versions": [
   {
+   "version": "0.7.0",
+   "summary": "The assistant can look at your photos, when you ask it to.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Describe a photo (Pro).** On a photo or video, the assistant says what it shows and suggests a caption, tags, a name and, if it isn't filed, the asset it may be of. Tap the ones you want."
+    },
+    {
+     "kind": "new",
+     "text": "**Describe many at once (Pro).** Select photos in the Gallery or Review and choose Describe. Check the suggestions, untick any that are wrong, and keep the rest. Captions you wrote are never replaced."
+    },
+    {
+     "kind": "new",
+     "text": "**Pictures are your choice.** They're off until you allow them, separately, for each provider in Settings. Only a smaller copy goes, without its file name, location or camera details, and only for the photos you pick."
+    },
+    {
+     "kind": "new",
+     "text": "**Ollama can use its own model for pictures.** Set it in Settings, AI assistant."
+    }
+   ]
+  },
+  {
    "version": "0.6.0",
    "summary": "More of the Engineering Archive, on your device: service areas, places on a map, bulk file review, drawings from files, asset import, zip exports, and the assistant's document tools.",
    "items": [

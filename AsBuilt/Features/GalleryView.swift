@@ -18,6 +18,7 @@ struct GalleryView: View {
     @State private var picking = false
     @State private var tagging = false
     @State private var newTag = ""
+    @State private var describing = false
 
     private var items: [MediaItem] { store.archive.media(matching: filter, reviewOnly: reviewOnly) }
 
@@ -61,6 +62,7 @@ struct GalleryView: View {
                 selected = []
             }
         }
+        .sheet(isPresented: $describing) { DescribePhotosSheet(ids: items.map(\.id).filter(selected.contains)) }
         .alert("Add a tag", isPresented: $tagging) {
             TextField("Tag", text: $newTag)
             Button("Add") {
@@ -166,6 +168,7 @@ struct GalleryView: View {
                 Button("All") { selected = Set(items.map(\.id)) }
                 Button { picking = true } label: { Label("File on asset", systemImage: "building.2") }.disabled(selected.isEmpty)
                 Button { tagging = true } label: { Label("Tag", systemImage: "tag") }.disabled(selected.isEmpty)
+                Button { describing = true } label: { Label("Describe", systemImage: "sparkles") }.disabled(selected.isEmpty)
                 if reviewOnly {
                     Button { store.change { a in for s in selected { a.media[s]?.needsReview = false } }; selected = [] } label: {
                         Label("Mark reviewed", systemImage: "checkmark.seal")

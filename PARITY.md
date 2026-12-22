@@ -1,6 +1,6 @@
 # Parity with the Engineering Archive web app
 
-As-Built **0.6.0** covers Engineering Archive **2.4.2**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
+As-Built **0.7.0** covers Engineering Archive **2.4.2**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
 equivalent without a server (why). Update this table in every port (docs/porting.md).
 
 | Web app | As-Built | Notes |
@@ -22,7 +22,7 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Duplicates | ✅ | Groups by checksum, keep oldest, trash extras. |
 | Trash | ✅ | Restore, empty, kept for a set number of days. |
 | CSV export, zip export | ✅ | Assets, photos, drawings and files, from Settings; asset CSV import (matched by name, updates existing); an asset's photos and files as a zip, and the whole archive as a zip. |
-| Ask, summaries (server's Ollama) | ✅ Pro | Ask your archive and drafted site visit reports, with the person's own Claude, ChatGPT or Ollama. ⏳ describe photos and suggest tags (sending pictures needs its own consent). |
+| Ask, summaries (server's Ollama) | ✅ Pro | Ask your archive and drafted site visit reports, with the person's own Claude, ChatGPT or Ollama. Photos described on request (one or a selection) with a caption, tags, a name and a likely asset; pictures have their own consent. The web app does this for every photo on each scan; here only the ones you pick. |
 | Site visit reports | ✅ Pro | Drafted by the assistant from a visit's photos and notes, saved to the asset. |
 | Upload from phone | ✅ | Camera, Photos, Files/Finder. |
 | Sign in, two-factor, users and roles, sessions, audit log | 🚫 | No account: the archive is the person's own, protected by their device and Apple ID. Sharing with a team is Pro (iCloud sharing). |

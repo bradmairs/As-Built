@@ -57,10 +57,16 @@ public struct AssistantSettings: Codable, Equatable, Sendable {
     public var ollamaURL: String = ""
     /// The consent version agreed to, per provider (`AssistantConsent.version`).
     public var consent: [AssistantProvider: Int] = [:]
+    /// 0.7: the pictures consent agreed to, per provider (`AssistantConsent.pictureVersion`). Asked for by itself.
+    public var pictureConsent: [AssistantProvider: Int] = [:]
+    /// Ollama's model for pictures: its usual text models can't see them.
+    public var ollamaPictureModel: String = ""
 
     public init(provider: AssistantProvider = .claude, models: [AssistantProvider: String] = [:], ollamaURL: String = "",
-                consent: [AssistantProvider: Int] = [:]) {
+                consent: [AssistantProvider: Int] = [:], pictureConsent: [AssistantProvider: Int] = [:],
+                ollamaPictureModel: String = "") {
         self.provider = provider; self.models = models; self.ollamaURL = ollamaURL; self.consent = consent
+        self.pictureConsent = pictureConsent; self.ollamaPictureModel = ollamaPictureModel
     }
 
     public init(from decoder: Decoder) throws {
@@ -69,6 +75,8 @@ public struct AssistantSettings: Codable, Equatable, Sendable {
         models = (try? c.decode([AssistantProvider: String].self, forKey: .models)) ?? [:]
         ollamaURL = (try? c.decode(String.self, forKey: .ollamaURL)) ?? ""
         consent = (try? c.decode([AssistantProvider: Int].self, forKey: .consent)) ?? [:]
+        pictureConsent = (try? c.decode([AssistantProvider: Int].self, forKey: .pictureConsent)) ?? [:]
+        ollamaPictureModel = (try? c.decode(String.self, forKey: .ollamaPictureModel)) ?? ""
     }
 
     public func model(for provider: AssistantProvider) -> String {
@@ -77,6 +85,26 @@ public struct AssistantSettings: Codable, Equatable, Sendable {
     }
 
     public var model: String { model(for: provider) }
+
+    public static let defaultOllamaPictureModel = "llama3.2-vision"
+
+    /// The model a request with pictures goes to: the usual one, except Ollama's own model for pictures.
+    public var pictureModel: String {
+        guard provider == .ollama else { return model }
+        let chosen = ollamaPictureModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        return chosen.isEmpty ? Self.defaultOllamaPictureModel : chosen
+    }
+
+    /// Pictures need the usual consent and their own.
+    public func hasPictureConsent(_ provider: AssistantProvider) -> Bool {
+        hasConsent(provider) && (pictureConsent[provider] ?? 0) >= AssistantConsent.pictureVersion
+    }
+
+    /// Takes back everything agreed to for a provider, pictures included.
+    public mutating func withdraw(_ provider: AssistantProvider) {
+        consent[provider] = nil
+        pictureConsent[provider] = nil
+    }
 
     public func hasConsent(_ provider: AssistantProvider) -> Bool { (consent[provider] ?? 0) >= AssistantConsent.version }
 
@@ -96,11 +124,24 @@ public struct AssistantSettings: Codable, Equatable, Sendable {
 /// What the person agrees to before anything is sent, per provider (App Review guideline 5.1.2(i)).
 public enum AssistantConsent {
     /// Raised when what's sent changes, so everyone is asked again.
-    public static let version = 2  // 2 (0.7): a file's text, when you ask the assistant to read that file
+    public static let version = 2  // 2 (0.6): a file's text, when you ask the assistant to read that file
+
+    /// The same, for pictures: agreed to separately, and off until then.
+    public static let pictureVersion = 1
+
+    public static let pictureSends = [
+        "A smaller copy (up to \(AssistantPhotos.maxPixels) pixels) of each photo you ask it to describe, or one still from a video",
+        "The tags used in your archive, so it can suggest the same ones",
+    ]
+
+    public static let pictureNever = [
+        "The original photo or video, its file name, or its location and camera details",
+        "Any picture you haven't asked it to describe",
+    ]
 
     public static let sends = [
         "The names, types, addresses and notes of your assets, and their inspection dates",
-        "Your photos' and videos' file names, dates, place names, captions and tags (never the pictures themselves)",
+        "Your photos' and videos' file names, dates, place names, captions and tags (not the pictures, unless you also allow pictures)",
         "Your drawings' numbers, titles, revisions and statuses, and your files' names and categories",
         "Up to \(AssistantContext.fileTextLimit) characters of the text read from each file or drawing that matches your question",
         "Up to \(AssistantDocuments.textLimit) characters of a file's text, when you ask the assistant to name, summarise or read that file",
@@ -108,7 +149,7 @@ public enum AssistantConsent {
     ]
 
     public static let never = [
-        "Your photos, videos and files themselves",
+        "Your original photos, videos and files",
         "GPS coordinates",
         "Your name, Apple Account or anything else that says who you are",
     ]
@@ -138,6 +179,7 @@ public enum AssistantError: Error, Equatable, LocalizedError {
     case noKey(AssistantProvider)
     case badAddress
     case noConsent
+    case noPictureConsent
     case http(Int, String)
     case refused
     case cutOff
@@ -149,6 +191,7 @@ public enum AssistantError: Error, Equatable, LocalizedError {
         case .noKey(let p): return "Add your \(p.label) API key in Settings, AI assistant."
         case .badAddress: return "Set your Ollama address in Settings, AI assistant, like http://192.168.1.20:11434."
         case .noConsent: return "Agree to what's sent first, in Settings, AI assistant."
+        case .noPictureConsent: return "Allow pictures first, in Settings, AI assistant."
         case .http(let code, let message):
             let extra = message.isEmpty ? "" : " \(message)"
             switch code {
@@ -176,13 +219,17 @@ public enum AssistantWire {
     public static let ollamaContext = 16384
 
     public static func request(_ settings: AssistantSettings, key: String?, system: String,
-                               messages: [AssistantMessage]) throws -> URLRequest {
+                               messages: [AssistantMessage], pictures: [Data] = []) throws -> URLRequest {
         let provider = settings.provider
-        let model = settings.model
+        let model = pictures.isEmpty ? settings.model : settings.pictureModel
         let trimmedKey = key?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if provider.needsKey && trimmedKey.isEmpty { throw AssistantError.noKey(provider) }
         guard settings.hasConsent(provider) else { throw AssistantError.noConsent }
-        let turns = messages.map { ["role": $0.role.rawValue, "content": $0.text] }
+        guard pictures.isEmpty || settings.hasPictureConsent(provider) else { throw AssistantError.noPictureConsent }
+        var turns: [[String: Any]] = messages.map { ["role": $0.role.rawValue, "content": $0.text] }
+        if !pictures.isEmpty, let last = messages.last {
+            turns[turns.count - 1] = pictureTurn(provider, last, pictures.map { $0.base64EncodedString() })
+        }
         var body: [String: Any]
         var request: URLRequest
         switch provider {
@@ -194,11 +241,11 @@ public enum AssistantWire {
         case .openai:
             request = URLRequest(url: openAIURL)
             request.setValue("Bearer \(trimmedKey)", forHTTPHeaderField: "Authorization")
-            body = ["model": model, "messages": [["role": "system", "content": system]] + turns]
+            body = ["model": model, "messages": [["role": "system", "content": system] as [String: Any]] + turns]
         case .ollama:
             guard let base = AssistantSettings.ollamaBase(settings.ollamaURL) else { throw AssistantError.badAddress }
             request = URLRequest(url: base.appendingPathComponent("api/chat"))
-            body = ["model": model, "stream": false, "messages": [["role": "system", "content": system]] + turns,
+            body = ["model": model, "stream": false, "messages": [["role": "system", "content": system] as [String: Any]] + turns,
                     "options": ["num_ctx": ollamaContext]]
         }
         request.httpMethod = "POST"
@@ -206,6 +253,27 @@ public enum AssistantWire {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
         return request
+    }
+
+    /// A turn with JPEGs before its text, as each provider takes them.
+    static func pictureTurn(_ provider: AssistantProvider, _ message: AssistantMessage, _ jpegs: [String]) -> [String: Any] {
+        let text: [String: Any] = ["type": "text", "text": message.text]
+        switch provider {
+        case .claude:
+            let images: [[String: Any]] = jpegs.map {
+                let source: [String: Any] = ["type": "base64", "media_type": "image/jpeg", "data": $0]
+                return ["type": "image", "source": source]
+            }
+            return ["role": message.role.rawValue, "content": images + [text]]
+        case .openai:
+            let images: [[String: Any]] = jpegs.map {
+                let link: [String: Any] = ["url": "data:image/jpeg;base64," + $0]
+                return ["type": "image_url", "image_url": link]
+            }
+            return ["role": message.role.rawValue, "content": images + [text]]
+        case .ollama:
+            return ["role": message.role.rawValue, "content": message.text, "images": jpegs]
+        }
     }
 
     /// The reply's text, or why there isn't one.

@@ -72,6 +72,8 @@ struct MediaDetailView: View {
                     .onSubmit(saveCaption)
             }
 
+            PhotoAssistantSection(id: id, caption: $caption)
+
             Section("Tags") {
                 if !m.tags.isEmpty {
                     ForEach(m.tags, id: \.self) { tag in

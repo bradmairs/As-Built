@@ -1,20 +1,24 @@
 import AsBuiltCore
 import SwiftUI
 
-/// The web app's AI document tools (0.7, Pro): suggest a file's name, summarise it, read a drawing's details, name a
+/// The web app's AI document tools (0.6, Pro): suggest a file's name, summarise it, read a drawing's details, name a
 /// drawing set. Each sends the file's text only, with the person's own assistant, and changes nothing until they
 /// choose to keep what it says.
 struct AssistantGate<Content: View>: View {
     @Environment(ProStore.self) private var pro
     @Environment(AssistantModel.self) private var assistant
+    /// Also needs the pictures consent.
+    var pictures = false
     @ViewBuilder var content: () -> Content
     @State private var settingUp = false
 
     var body: some View {
         if !pro.isPro {
             ProLock(feature: .ask).listRowInsets(EdgeInsets())
-        } else if !assistant.ready {
-            Button { settingUp = true } label: { Label("Set up the assistant", systemImage: "sparkles") }
+        } else if !assistant.ready || (pictures && !assistant.picturesReady) {
+            Button { settingUp = true } label: {
+                Label(assistant.ready ? "Allow the assistant to see pictures" : "Set up the assistant", systemImage: "sparkles")
+            }
                 .sheet(isPresented: $settingUp) { NavigationStack { AssistantSettingsView() } }
         } else {
             content()
@@ -23,7 +27,7 @@ struct AssistantGate<Content: View>: View {
 }
 
 /// A row that runs one tool and shows it's working, and its error if any.
-private struct ToolButton: View {
+struct ToolButton: View {
     let title: LocalizedStringKey
     let symbol: String
     let action: () async throws -> Void
