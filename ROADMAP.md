@@ -105,8 +105,8 @@ doesn't sync shared databases, so this needs the records on Core Data with NSPer
 directly: a design choice to make first.
 
 ### 0.7: the assistant sees photos (Pro)
-Describe a photo, or a selection, and suggest a caption, tags, a name and its asset. Pictures have their own consent.
-Still to come in 0.7.x: voice notes to observations; drawing-set Q&A; Apple's on-device model for small jobs, free and
+Describe a photo, or a selection, and suggest a caption, tags, a name and its asset. Ask a drawing set. Pictures have their own consent.
+Still to come in 0.7.x: voice notes to observations; Apple's on-device model for small jobs, free and
 offline.
 
 ### 0.8: field (Pro)

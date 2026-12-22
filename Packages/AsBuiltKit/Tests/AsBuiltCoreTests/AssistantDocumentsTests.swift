@@ -51,6 +51,27 @@ final class AssistantDocumentsTests: XCTestCase {
         XCTAssertEqual(filled, ["title", "revision", "discipline", "description"])
     }
 
+    func testAskSet() throws {
+        var a = Archive()
+        a.drawingSets["s"] = DrawingSet(id: "s", name: "Hillcrest Upgrade")
+        func sheet(_ id: ID, _ n: Int, _ title: String, _ text: String, set: ID? = "s") {
+            var f = FileDocument(id: "f" + id, fileName: id + ".pdf"); f.text = text
+            var d = Drawing(id: id, number: "M-0\(n)", title: title)
+            d.setID = set; d.sheetNumber = n; d.fileID = f.id
+            a.files[f.id] = f; a.drawings[id] = d
+        }
+        sheet("a", 1, "Cover", "GENERAL ARRANGEMENT")
+        sheet("b", 2, "Inlet works", "DN300 PENSTOCK " + String(repeating: "x", count: 5000))
+        sheet("c", 3, "Penstock elsewhere", "PENSTOCK", set: nil)
+        let r = try XCTUnwrap(AssistantContext.askSet("Which sheet shows the penstock?", setID: "s", archive: a))
+        XCTAssertTrue(r.user.contains("[drawing:a] sheet 1: M-01 · Cover"))
+        XCTAssertTrue(r.user.contains("DN300 PENSTOCK"))
+        XCTAssertFalse(r.user.contains("GENERAL ARRANGEMENT"), "only matching sheets' text goes")
+        XCTAssertFalse(r.user.contains("elsewhere"), "only this set")
+        XCTAssertLessThan(r.user.count, AssistantContext.fileTextLimit + 800)
+        XCTAssertNil(AssistantContext.askSet("x", setID: "gone", archive: a))
+    }
+
     func testSetName() {
         let r = AssistantDocuments.setRequest(sheets: [("M-01", "Cover"), (nil, "Pipework")], coverText: "Hillcrest", fileName: "set.pdf")
         XCTAssertTrue(r.user.contains("1. M-01 — Cover\n2. Pipework"))

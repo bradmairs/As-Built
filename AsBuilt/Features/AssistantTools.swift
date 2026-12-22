@@ -123,6 +123,43 @@ struct DrawingAssistantRow: View {
     }
 }
 
+/// On a drawing set (0.7): a question answered from its sheets, with the sheets it mentions as links.
+struct AskSetSection: View {
+    @Environment(Store.self) private var store
+    @Environment(AssistantModel.self) private var assistant
+    let id: ID
+    @State private var question = ""
+    @State private var asked = ""
+    @State private var answer: String?
+
+    private var trimmed: String { question.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        Section {
+            AssistantGate {
+                TextField("Which sheet shows the inlet valve?", text: $question, axis: .vertical).lineLimit(1...4)
+                ToolButton(title: "Ask this set", symbol: "sparkles") {
+                    let q = trimmed
+                    guard !q.isEmpty, let prompt = AssistantContext.askSet(q, setID: id, archive: store.archive) else { return }
+                    answer = try await assistant.run(prompt)
+                    asked = q
+                }
+                .disabled(trimmed.isEmpty)
+                if let answer {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(asked).font(.caption).foregroundStyle(.secondary)
+                        Text(LinkedText.attributed(answer, archive: store.archive)).textSelection(.enabled)
+                    }
+                }
+            }
+        } header: {
+            Text("Ask")
+        } footer: {
+            Text("Sends the sheets' numbers and titles, and the text of those that match your question. Answers can be wrong: check the sheet.")
+        }
+    }
+}
+
 /// On a drawing set: the assistant names it from its sheets and cover sheet.
 struct SetAssistantSection: View {
     @Environment(Store.self) private var store

@@ -271,6 +271,7 @@ struct DrawingEditor: View {
 struct DrawingSetView: View {
     @Environment(Store.self) private var store
     let id: ID
+    @State private var opened: RecordLink?
 
     var body: some View {
         let set = store.archive.drawingSets[id]
@@ -282,6 +283,7 @@ struct DrawingSetView: View {
             Section("Sheets (\(sheets.count))") {
                 ForEach(sheets) { d in NavigationLink(value: DrawingLink(id: d.id)) { DrawingRow(drawing: d) } }
             }
+            if !sheets.isEmpty { AskSetSection(id: id) }
             SetAssistantSection(id: id)
             Section {
                 Button("Delete set and its sheets", role: .destructive) {
@@ -294,6 +296,12 @@ struct DrawingSetView: View {
         }
         .archiveBackground()
         .navigationTitle(set?.name ?? "Drawing set")
+        .navigationDestination(item: $opened) { RecordView(link: $0) }
+        .environment(\.openURL, OpenURLAction { url in
+            guard let link = RecordLink(url: url) else { return .systemAction }
+            opened = link
+            return .handled
+        })
     }
 }
 

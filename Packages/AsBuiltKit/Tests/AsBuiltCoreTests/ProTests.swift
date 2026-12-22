@@ -82,6 +82,7 @@ final class AssistantTests: XCTestCase {
         XCTAssertTrue(user.contains("[asset:demo-"))
         for m in a.media.values { if let la = m.latitude { XCTAssertFalse(user.contains(String(la)), "no coordinates") } }
         XCTAssertEqual(AssistantContext.keywords("Show me the photos of the valves"), ["valves"])
+        XCTAssertEqual(AssistantContext.keywords("Which drawing shows \"WS-101\", the inlet valve?"), ["shows", "ws-101", "inlet", "valve"])
     }
 
     func testReportContext() throws {

@@ -14,7 +14,15 @@
     },
     {
      "kind": "new",
+     "text": "**Ask a drawing set (Pro).** Open a set and ask, for example, which sheet shows the inlet valve. The answer links to the sheets."
+    },
+    {
+     "kind": "new",
      "text": "**Pictures are your choice.** They're off until you allow them, separately, for each provider in Settings. Only a smaller copy goes, without its file name, location or camera details, and only for the photos you pick."
+    },
+    {
+     "kind": "new",
+     "text": "**Fixed:** Ask missed the last word of a question that ended in a question mark, so it could overlook the right records."
     },
     {
      "kind": "new",
