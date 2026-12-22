@@ -1,6 +1,32 @@
 {
  "versions": [
   {
+   "version": "0.8.0",
+   "summary": "Inspection checklists: check an asset on site, and leave with the report done.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Checklists (Pro).** Write one for each type of asset, one check to a line, or start from the ones for pump stations, tanks and structures. Paste a list from anywhere: bullets and tick boxes are taken off."
+    },
+    {
+     "kind": "new",
+     "text": "**Inspect on site (Pro).** From an asset, start a checklist: pass, fail or not applicable for each check, with a note and photos, which are filed on the asset. It saves as you go, so you can stop and carry on later."
+    },
+    {
+     "kind": "new",
+     "text": "**A PDF report.** Finishing an inspection locks it, marks the asset as inspected, and saves a report to the asset: what needs attention first, every check, and the photos."
+    },
+    {
+     "kind": "new",
+     "text": "**What failed last time** shows on the asset until a later inspection with the same checklist passes it."
+    },
+    {
+     "kind": "new",
+     "text": "**Yours to keep.** Finished inspections, their reports and an inspections register (CSV, also in the full export) stay open with or without Pro."
+    }
+   ]
+  },
+  {
    "version": "0.7.0",
    "summary": "The assistant can look at your photos, when you ask it to.",
    "items": [

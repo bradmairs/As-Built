@@ -99,7 +99,7 @@ photos), bulk file review, drawings made from files typed Drawing, empty drawing
 asset CSV import, zip exports (an asset, everything), the files register, and the assistant's document tools (Pro).
 0.6.x: fixes from devices.
 
-### Next, waiting on a design choice: team sharing (Pro)
+### On hold (Brad, 2026-12-22): team sharing (Pro)
 Share an asset, a site or the whole archive with colleagues through iCloud (CKShare), read-only or with edits. SwiftData
 doesn't sync shared databases, so this needs the records on Core Data with NSPersistentCloudKitContainer, or CloudKit
 directly: a design choice to make first.
@@ -110,7 +110,8 @@ Still to come in 0.7.x: voice notes to observations; Apple's on-device model for
 offline.
 
 ### 0.8: field (Pro)
-Site visit mode with the Live Activity; inspection checklists and PDF reports; Pencil markup saved as revisions.
+Inspection checklists for each type of asset, with notes and photos per check and a PDF report. Still to come in 0.8.x:
+a signature on the report; site visit mode with the Live Activity; Pencil markup saved as revisions.
 
 ### 0.9 and later (Pro)
 LiDAR measure, revision compare, zip import, an Apple Watch companion (inspections due, voice

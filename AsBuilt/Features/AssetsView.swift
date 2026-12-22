@@ -137,6 +137,8 @@ struct AssetDetailView: View {
                 }
             }
 
+            InspectionsSection(assetID: id)
+
             let children = store.archive.children(of: id)
             Section("Inside (\(children.count))") {
                 ForEach(children) { c in NavigationLink(value: AssetLink(id: c.id)) { AssetRow(asset: c) } }
@@ -406,11 +408,7 @@ struct AssetTypesView: View {
                 .onDelete { offsets in
                     let ids = offsets.map { store.archive.sortedTypes[$0].id }
                     store.change { a in
-                        for id in ids {
-                            a.assetTypes[id] = nil
-                            for x in a.assets.values where x.typeID == id { a.assets[x.id]?.typeID = nil }
-                            for d in a.drawings.values where d.assetTypeIDs.contains(id) { a.drawings[d.id]?.assetTypeIDs.removeAll { $0 == id } }
-                        }
+                        for id in ids { a.removeType(id) }
                     }
                 }
                 HStack {

@@ -40,7 +40,7 @@ import SwiftData
 }
 
 enum Kind: String, CaseIterable {
-    case assetType, asset, media, file, drawing, drawingSet, note, savedSearch, settings
+    case assetType, asset, media, file, drawing, drawingSet, note, savedSearch, checklist, inspection, settings
 }
 
 /// The app's copy of the archive, saved to SwiftData whenever it changes, and reloaded when iCloud brings changes in.
@@ -111,6 +111,8 @@ final class Store {
             case .drawingSet: if let v = try? Records.decode(DrawingSet.self, from: r.payload) { a.drawingSets[v.id] = v }
             case .note: if let v = try? Records.decode(NoteLink.self, from: r.payload) { a.notes[v.id] = v }
             case .savedSearch: if let v = try? Records.decode(SavedSearch.self, from: r.payload) { a.savedSearches[v.id] = v }
+            case .checklist: if let v = try? Records.decode(Checklist.self, from: r.payload) { a.checklists[v.id] = v }
+            case .inspection: if let v = try? Records.decode(Inspection.self, from: r.payload) { a.inspections[v.id] = v }
             case .settings: if let v = try? Records.decode(ArchiveSettings.self, from: r.payload) { a.settings = v }
             case nil: continue  // a kind from a newer version
             }
@@ -156,6 +158,8 @@ final class Store {
         sync(.drawingSet, before.drawingSets, after.drawingSets)
         sync(.note, before.notes, after.notes)
         sync(.savedSearch, before.savedSearches, after.savedSearches)
+        sync(.checklist, before.checklists, after.checklists)
+        sync(.inspection, before.inspections, after.inspections)
         if before.settings != after.settings { upsert(.settings, id: "settings", value: after.settings, in: context) }
         try? context.save()
     }
