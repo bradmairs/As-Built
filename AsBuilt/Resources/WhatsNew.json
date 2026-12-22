@@ -1,6 +1,28 @@
 {
  "versions": [
   {
+   "version": "0.9.0",
+   "summary": "A cleaner, more modern look, matched to the Engineering Archive.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Photo cards.** The gallery, asset pages and search show each photo as a card with its name, asset and date, and badges for what needs review and what has a location."
+    },
+    {
+     "kind": "new",
+     "text": "**Filters in view.** Gallery, Assets, Drawings and Files have their main filters as buttons along the top, instead of behind an icon."
+    },
+    {
+     "kind": "new",
+     "text": "**Assets at a glance.** Each asset shows its type as a coloured label, with how many photos and files it has."
+    },
+    {
+     "kind": "new",
+     "text": "**Lighter glass.** Every list, form and panel sits on the same blue-tinted background as the dashboard, in light and dark, with pill-shaped buttons. If you've turned on Reduce Transparency, panels are solid."
+    }
+   ]
+  },
+  {
    "version": "0.8.0",
    "summary": "Inspection checklists: check an asset on site, and leave with the report done.",
    "items": [

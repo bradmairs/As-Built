@@ -74,10 +74,10 @@ struct TourSheet: View {
                         Button { store.loadDemo(); finish() } label: {
                             Text("Try the demo archive").frame(maxWidth: 320)
                         }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .buttonStyle(.primaryPill).controlSize(.large)
                     }
                     Button { finish() } label: { Text("Start my own archive").frame(maxWidth: 320) }
-                        .buttonStyle(.bordered).controlSize(.large)
+                        .buttonStyle(.secondaryPill).controlSize(.large)
                 }
             } else {
                 HStack {
@@ -85,7 +85,7 @@ struct TourSheet: View {
                     Spacer()
                     if page > 0 { Button("Back") { withAnimation { page -= 1 } } }
                     Button("Next") { withAnimation { page += 1 } }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.primaryPill)
                         .keyboardShortcut(.defaultAction)
                 }
                 .frame(maxWidth: 460)

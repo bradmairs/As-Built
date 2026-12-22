@@ -25,7 +25,15 @@ struct GalleryView: View {
     var body: some View {
         let items = self.items
         ScrollView {
-            if filter.hasFilters { activeFilters.padding(.horizontal, 8).padding(.top, 6) }
+            VStack(alignment: .leading, spacing: 8) {
+                quickFilters
+                if filter.assetID != nil || filter.tag != nil || filter.from != nil || filter.to != nil { activeFilters }
+                if !items.isEmpty {
+                    Text("\(items.count.formatted()) item\(items.count == 1 ? "" : "s")").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14).padding(.top, 6)
             if items.isEmpty {
                 EmptyState(title: reviewOnly ? "All reviewed" : "No photos yet",
                            symbol: reviewOnly ? "checkmark.seal" : "photo.on.rectangle",
@@ -33,10 +41,10 @@ struct GalleryView: View {
                                                : "Add photos and videos from Add, or try the demo archive in Settings.")
                     .padding(.top, 60)
             }
-            LazyVGrid(columns: ScaledGrid.columns(110, scale: gridScale), spacing: 4) {
+            LazyVGrid(columns: ScaledGrid.columns(150, scale: gridScale, spacing: 12), spacing: 12) {
                 ForEach(items) { m in cell(m) }
             }
-            .padding(4)
+            .padding(.horizontal, 14).padding(.vertical, 6)
         }
         .searchable(text: $filter.query, prompt: "Name, place, tag, asset")
         .viewer($viewing)
@@ -78,25 +86,15 @@ struct GalleryView: View {
     }
 
     @ViewBuilder private func cell(_ m: MediaItem) -> some View {
-        let thumb = MediaThumb(item: m)
-            .aspectRatio(1, contentMode: .fit)
-            .overlay(alignment: .bottomTrailing) {
-                if reviewOnly, let name = store.archive.asset(m.assetID)?.name {
-                    Text(name).font(.caption2).padding(3).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 4)).padding(4)
-                }
-            }
         if selecting {
             Button {
                 if selected.contains(m.id) { selected.remove(m.id) } else { selected.insert(m.id) }
             } label: {
-                thumb.overlay(alignment: .topTrailing) {
-                    Image(systemName: selected.contains(m.id) ? "checkmark.circle.fill" : "circle")
-                        .font(.title3).foregroundStyle(.white, Color.accentColor).shadow(radius: 2).padding(6)
-                }
+                MediaCard(item: m, showsReview: !reviewOnly, selected: selected.contains(m.id))
             }
             .buttonStyle(.plain)
         } else {
-            NavigationLink(value: MediaLink(id: m.id)) { thumb }
+            NavigationLink(value: MediaLink(id: m.id)) { MediaCard(item: m, showsReview: !reviewOnly) }
                 .buttonStyle(.plain)
                 .contextMenu {
                     OpenInWindowButton(link: RecordLink(.media, m.id))
@@ -185,13 +183,21 @@ struct GalleryView: View {
         filter.from = Calendar.current.date(byAdding: .day, value: -(days - 1), to: Date()); filter.to = nil
     }
 
-    /// The filters in use, as chips that clear themselves when tapped.
+    /// The filters used most, always in view as in the web app's gallery; the rest are in the toolbar's Filter menu.
+    private var quickFilters: some View {
+        FilterBar {
+            FilterPill(text: "All", on: filter.kind == nil && !filter.unassignedOnly) { filter.kind = nil; filter.unassignedOnly = false }
+            FilterPill(text: "Photos", symbol: "photo", on: filter.kind == .photo) { filter.kind = filter.kind == .photo ? nil : .photo }
+            FilterPill(text: "Videos", symbol: "video", on: filter.kind == .video) { filter.kind = filter.kind == .video ? nil : .video }
+            FilterPill(text: "Not on an asset", symbol: "mappin.slash", on: filter.unassignedOnly) { filter.unassignedOnly.toggle() }
+        }
+    }
+
+    /// The other filters in use, as chips that clear themselves when tapped.
     private var activeFilters: some View {
         FlowLayout(spacing: 6) {
             if let a = filter.assetID { clear(store.archive.asset(a)?.name ?? "Asset", "mappin") { filter.assetID = nil } }
             if let t = filter.tag { clear(t, "tag") { filter.tag = nil } }
-            if let k = filter.kind { clear(k == .photo ? "Photos" : "Videos", "photo") { filter.kind = nil } }
-            if filter.unassignedOnly { clear("Not on an asset", "mappin.slash") { filter.unassignedOnly = false } }
             if filter.from != nil || filter.to != nil {
                 clear([filter.from.map { "From \(Format.day($0))" }, filter.to.map { "to \(Format.day($0))" }].compactMap { $0 }.joined(separator: " "),
                       "calendar") { filter.from = nil; filter.to = nil }

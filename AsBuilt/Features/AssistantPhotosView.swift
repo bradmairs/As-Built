@@ -67,7 +67,7 @@ struct DescribePhotosSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GlassForm {
                 Section {
                     AssistantGate(pictures: true) {
                         if running {

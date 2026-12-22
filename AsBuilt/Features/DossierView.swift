@@ -20,7 +20,7 @@ struct DossierView: View {
                 if let pdf {
                     PDFViewer(data: pdf).ignoresSafeArea(edges: .bottom)
                 } else {
-                    Form {
+                    GlassForm {
                         if let d = store.archive.dossier(for: assetID) {
                             Section {
                                 LabeledContent("Parts", value: "\(d.parts.count)")

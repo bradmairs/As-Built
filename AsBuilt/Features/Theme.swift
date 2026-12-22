@@ -1,3 +1,4 @@
+import AsBuiltCore
 import SwiftUI
 
 // The Siris family look, as in the Engineering Archive's web app: an ice-blue accent, "Liquid Glass" cards over a
@@ -31,10 +32,13 @@ struct ArchiveWallpaper: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         ZStack {
-            (scheme == .dark ? Color(red: 0.04, green: 0.06, blue: 0.08) : Color(red: 0.95, green: 0.97, blue: 0.98))
-            RadialGradient(colors: [Color(red: 0.37, green: 0.83, blue: 1).opacity(scheme == .dark ? 0.22 : 0.16), .clear],
+            // The web app's own values: #f7fbfd and #0b0f14, with its two wallpaper tints.
+            (scheme == .dark ? Color(red: 0.043, green: 0.059, blue: 0.078) : Color(red: 0.969, green: 0.984, blue: 0.992))
+            RadialGradient(colors: [scheme == .dark ? Color(red: 0.043, green: 0.227, blue: 0.361).opacity(0.5)
+                                                    : Color(red: 0.373, green: 0.827, blue: 1).opacity(0.10), .clear],
                            center: .topTrailing, startRadius: 0, endRadius: 700)
-            RadialGradient(colors: [Color(red: 0.05, green: 0.34, blue: 0.44).opacity(scheme == .dark ? 0.35 : 0.06), .clear],
+            RadialGradient(colors: [scheme == .dark ? Color(red: 0.051, green: 0.341, blue: 0.439).opacity(0.35)
+                                                    : Color(red: 0.373, green: 0.827, blue: 1).opacity(0.07), .clear],
                            center: .bottomLeading, startRadius: 0, endRadius: 800)
         }
         .ignoresSafeArea()
@@ -47,12 +51,12 @@ struct GlassCard: ViewModifier {
     var radius: CGFloat = 20
     func body(content: Content) -> some View {
         content
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .background { GlassFill().clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous)) }
             .overlay {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(Color.brand.opacity(scheme == .dark ? 0.16 : 0.14), lineWidth: 1)
+                    .strokeBorder(Color.brand.opacity(scheme == .dark ? 0.14 : 0.16), lineWidth: 1)
             }
-            .shadow(color: .black.opacity(scheme == .dark ? 0.4 : 0.07), radius: 14, y: 6)
+            .shadow(color: scheme == .dark ? .black.opacity(0.45) : Color(red: 0.04, green: 0.16, blue: 0.24).opacity(0.08), radius: 14, y: 8)
     }
 }
 
@@ -232,5 +236,183 @@ extension View {
     /// The archive's wallpaper behind a list or form, so every screen sits in the same light as the dashboard.
     func archiveBackground() -> some View {
         scrollContentBackground(.hidden).background { ArchiveWallpaper() }
+    }
+}
+
+// MARK: 0.9: the web app's controls and surfaces, shared by every screen
+
+/// The Engineering Archive's main button: a filled pill with a soft glow.
+struct PrimaryPillStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.controlSize) private var size
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, size == .large ? 22 : 16)
+            .padding(.vertical, size == .large ? 13 : 9)
+            .background(Color.brandFill, in: Capsule())
+            .shadow(color: Color(red: 0.373, green: 0.827, blue: 1).opacity(enabled ? 0.35 : 0), radius: 9)
+            .opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.5)
+            .contentShape(Capsule())
+    }
+}
+
+/// The second button: a glass pill with a rim.
+struct SecondaryPillStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.controlSize) private var size
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, size == .large ? 22 : 16)
+            .padding(.vertical, size == .large ? 13 : 9)
+            .background { GlassFill().clipShape(Capsule()) }
+            .overlay { Capsule().strokeBorder(Color.brand.opacity(0.28), lineWidth: 1) }
+            .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.5)
+            .contentShape(Capsule())
+    }
+}
+
+extension ButtonStyle where Self == PrimaryPillStyle {
+    static var primaryPill: PrimaryPillStyle { PrimaryPillStyle() }
+}
+
+extension ButtonStyle where Self == SecondaryPillStyle {
+    static var secondaryPill: SecondaryPillStyle { SecondaryPillStyle() }
+}
+
+/// The glass itself: nearly white over the light wallpaper, nearly black over the dark one, solid when the device asks
+/// for less transparency.
+struct GlassFill: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    var body: some View {
+        if solid {
+            Rectangle().fill(scheme == .dark ? Color(red: 0.067, green: 0.086, blue: 0.114) : Color.white)
+        } else {
+            Rectangle().fill(.ultraThinMaterial)
+                .overlay { scheme == .dark ? Color(red: 0.051, green: 0.075, blue: 0.102).opacity(0.66) : Color.white.opacity(0.6) }
+        }
+    }
+}
+
+/// A list row's surface. Flat colour rather than a blur, so long lists scroll smoothly.
+struct GlassRow: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        Rectangle().fill(scheme == .dark ? Color(red: 0.067, green: 0.086, blue: 0.114) : Color.white.opacity(0.85))
+    }
+}
+
+/// A list on the archive's wallpaper, its rows in the archive's glass.
+struct GlassList<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        List { Group { content }.listRowBackground(GlassRow()) }
+            .archiveBackground()
+    }
+}
+
+/// The same for a form.
+struct GlassForm<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        Form { Group { content }.listRowBackground(GlassRow()) }
+            .formStyle(.grouped)
+            .archiveBackground()
+    }
+}
+
+/// An asset type as the web app shows it: a pill filled with the type's colour.
+struct TypePill: View {
+    let type: AssetType
+    var body: some View {
+        Text(type.label)
+            .font(.caption2.weight(.semibold)).lineLimit(1)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .foregroundStyle(Format.needsDarkText(hex: type.color) ? Color.black.opacity(0.8) : Color.white)
+            .background(Color(hex: type.color, fallback: .slate), in: Capsule())
+    }
+}
+
+/// The filters in view above a list or grid, in one line that scrolls sideways when it doesn't fit.
+struct FilterBar<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) { content }.padding(.horizontal, 2).padding(.vertical, 4)
+        }
+        .scrollIndicators(.hidden)
+    }
+}
+
+extension View {
+    /// A filter bar as a list's first row: no card behind it.
+    func filterRow() -> some View {
+        listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+    }
+}
+
+/// How a filter pill looks, on or off.
+struct FilterPillLabel: View {
+    let text: String
+    var symbol: String?
+    let on: Bool
+    var body: some View {
+        HStack(spacing: 5) {
+            if let symbol { Image(systemName: symbol).font(.caption) }
+            Text(text).lineLimit(1)
+        }
+        .font(.subheadline.weight(.medium))
+        .fixedSize()
+        .foregroundStyle(on ? Color.white : Color.primary)
+        .padding(.horizontal, 13).padding(.vertical, 7)
+        .background {
+            if on { Capsule().fill(Color.brandFill) } else { GlassRow().clipShape(Capsule()) }
+        }
+        .overlay { Capsule().strokeBorder(Color.brand.opacity(on ? 0 : 0.25), lineWidth: 1) }
+        .contentShape(Capsule())
+    }
+}
+
+/// A filter that's on or off.
+struct FilterPill: View {
+    let text: String
+    var symbol: String?
+    let on: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) { FilterPillLabel(text: text, symbol: symbol, on: on) }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// A filter chosen from a menu: the pill shows the choice.
+struct FilterMenu: View {
+    struct Option: Identifiable {
+        let id: String
+        let label: String
+    }
+    let all: String
+    @Binding var selection: String?
+    let options: [Option]
+
+    var body: some View {
+        Menu {
+            Picker(all, selection: $selection) {
+                Text(all).tag(String?.none)
+                ForEach(options) { Text($0.label).tag(String?.some($0.id)) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            FilterPillLabel(text: options.first { $0.id == selection }?.label ?? all, symbol: "chevron.down", on: selection != nil)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
     }
 }

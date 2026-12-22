@@ -7,7 +7,7 @@ struct TrashView: View {
 
     var body: some View {
         let t = store.archive.trashContents
-        List {
+        GlassList {
             if t.isEmpty {
                 EmptyState(title: "Trash is empty", symbol: "trash",
                            message: "Deleted things stay here for \(store.archive.settings.trashRetentionDays) days, then go for good.")
@@ -32,7 +32,6 @@ struct TrashView: View {
                 }
             }
         }
-        .archiveBackground()
         .navigationTitle("Trash")
         .toolbar {
             Button("Empty Trash", role: .destructive) { confirming = true }.disabled(t.isEmpty)
@@ -49,7 +48,7 @@ struct TrashView: View {
                 Text("Deleted \(Format.day(deleted))").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Restore") { store.change { $0.restore(id) } }.buttonStyle(.bordered)
+            Button("Restore") { store.change { $0.restore(id) } }.buttonStyle(.secondaryPill)
         }
     }
 }
@@ -60,7 +59,7 @@ struct DuplicatesView: View {
 
     var body: some View {
         let groups = store.archive.duplicates()
-        List {
+        GlassList {
             if groups.isEmpty {
                 EmptyState(title: "No duplicates", symbol: "square.on.square", message: "Nothing is stored twice.")
             } else {
@@ -84,13 +83,12 @@ struct DuplicatesView: View {
                                     }
                                 }
                             }
-                            if i > 0 { Button("Trash") { store.change { $0.trash(media: [m.id]) } }.buttonStyle(.bordered) }
+                            if i > 0 { Button("Trash") { store.change { $0.trash(media: [m.id]) } }.buttonStyle(.secondaryPill) }
                         }
                     }
                 }
             }
         }
-        .archiveBackground()
         .navigationTitle("Duplicates")
     }
 }

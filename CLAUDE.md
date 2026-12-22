@@ -107,6 +107,9 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
 - 0.8: `Inspections.swift` in the kit (`Checklist`, `Inspection`, starting, finishing, findings, the report's text,
   `CSV.inspections`), `InspectionsView` (`InspectionsSection` on an asset, `InspectionView`, `ChecklistsView`),
   `DossierPDF.inspection`. A finished inspection never changes; everything goes through `Archive.update`/`finishInspection`.
+- 0.9, the look: it follows the Engineering Archive's web design, from `Theme.swift`. Use `GlassList`/`GlassForm` for
+  screens (never a bare `List`/`Form`), `.primaryPill`/`.secondaryPill` for buttons, `FilterBar` with `FilterPill`/
+  `FilterMenu` for filters, `MediaCard` for photos, `TypePill` for asset types, `.glassCard()` for panels.
 - `Widgets` is paused in the iOS app until its App ID and App Group are registered: `scripts/widgets.sh on|off|status`
   (docs/xcode-cloud.md, step 7).
 - `Widgets`: the iOS widget extension (`AsBuiltWidgets`, its own App ID `com.bradmairs.asbuilt.widgets`), sharing

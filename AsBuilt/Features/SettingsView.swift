@@ -22,7 +22,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        Form {
+        GlassForm {
             Section {
                 Picker("Appearance", selection: $appearance) {
                     ForEach(Appearance.allCases) { Label($0.label, systemImage: $0.symbol).tag($0) }
@@ -133,7 +133,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .archiveBackground()
         .navigationTitle("Settings")
         .sheet(isPresented: $showingTour) { TourSheet() }
         .sheet(isPresented: $showingPaywall) { PaywallView() }

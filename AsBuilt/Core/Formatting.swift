@@ -1,3 +1,4 @@
+import AsBuiltCore
 import Foundation
 
 enum Format {
@@ -34,6 +35,12 @@ enum Format {
         if h.count == 3 { h = h.map { "\($0)\($0)" }.joined() }
         guard h.count == 6, let v = Int(h, radix: 16) else { return nil }
         return (Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)
+    }
+
+    /// Whether text on this colour should be dark (white is hard to read on yellow).
+    static func needsDarkText(hex: String?) -> Bool {
+        guard let c = rgb(hex: hex) else { return false }
+        return Contrast.needsDarkText(r: c.r, g: c.g, b: c.b)
     }
 
     static func hex(r: Double, g: Double, b: Double) -> String {

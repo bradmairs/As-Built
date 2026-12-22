@@ -62,9 +62,18 @@ struct FilesView: View {
             (category == nil || f.category == category) && (!reviewOnly || f.needsReview)
                 && (words.isEmpty || Search.matches(words, in: [f.fileName, f.category, f.notes, f.text, store.archive.asset(f.assetID)?.name]))
         }
-        List {
+        GlassList {
             if store.archive.liveFiles.isEmpty {
                 EmptyState(title: "No files yet", symbol: "folder", message: "Add reports, spreadsheets and documents from Add. Text inside them is searchable.")
+            }
+            if !store.archive.liveFiles.isEmpty {
+                FilterBar {
+                    FilterPill(text: "To review", symbol: "checkmark.circle", on: reviewOnly) { reviewOnly.toggle() }
+                    FilterMenu(all: "Any category", selection: $category,
+                               options: FileCategory.all.map { FilterMenu.Option(id: $0, label: $0) })
+                }
+                .filterRow()
+                if files.isEmpty { Text(reviewOnly ? "Nothing to review." : "No files match.").foregroundStyle(.secondary) }
             }
             ForEach(files) { f in
                 NavigationLink(value: FileLink(id: f.id)) { FileRow(file: f) }
@@ -78,16 +87,8 @@ struct FilesView: View {
             }
         }
         .searchable(text: $query, prompt: "Name or text inside")
-        .archiveBackground()
         .navigationTitle("Files")
         .toolbar {
-            Menu {
-                Picker("Category", selection: $category) {
-                    Text("All").tag(String?.none)
-                    ForEach(FileCategory.all, id: \.self) { Text($0).tag(String?.some($0)) }
-                }
-                Toggle("To review", isOn: $reviewOnly)
-            } label: { Label("Filter", systemImage: "line.3.horizontal.decrease.circle") }
             // 0.6: the web app's File Review, in bulk: what's shown, reviewed at once.
             if reviewOnly && !files.isEmpty {
                 Menu {
@@ -122,7 +123,7 @@ struct FileDetailView: View {
 
     private func content(_ f: FileDocument) -> some View {
         let revisions = store.archive.fileRevisions(of: id)
-        return Form {
+        return GlassForm {
             Section {
                 ViewablePreview(id: id, symbol: "doc").frame(maxWidth: .infinity, minHeight: 200, maxHeight: 380)
                     .listRowInsets(EdgeInsets())
@@ -177,7 +178,6 @@ struct FileDetailView: View {
             }
         }
         .formStyle(.grouped)
-        .archiveBackground()
         .navigationTitle(f.fileName)
         .recordWindowButton(RecordLink(.file, id))
         .inlineTitle()

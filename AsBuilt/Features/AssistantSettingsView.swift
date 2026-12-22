@@ -12,7 +12,7 @@ struct AssistantSettingsView: View {
     var body: some View {
         @Bindable var assistant = assistant
         let provider = assistant.settings.provider
-        Form {
+        GlassForm {
             Section {
                 Picker("Provider", selection: $assistant.settings.provider) {
                     ForEach(AssistantProvider.allCases) { Text($0.label).tag($0) }
@@ -56,7 +56,7 @@ struct AssistantSettingsView: View {
                     Button("Withdraw", role: .destructive) { assistant.settings.withdraw(provider) }
                 } else {
                     Button("I agree: send this to \(provider.label) when I ask") { assistant.agree() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.primaryPill)
                 }
             } header: {
                 Text("What's sent, only when you ask")
@@ -80,7 +80,6 @@ struct AssistantSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .archiveBackground()
         .navigationTitle("AI assistant")
         .inlineTitle()
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

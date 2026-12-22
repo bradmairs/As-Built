@@ -26,7 +26,7 @@ struct MediaDetailView: View {
     }
 
     private func content(_ m: MediaItem) -> some View {
-        Form {
+        GlassForm {
             Section {
                 Group {
                     if m.kind == .video, let videoURL {
@@ -135,7 +135,6 @@ struct MediaDetailView: View {
             }
         }
         .formStyle(.grouped)
-        .archiveBackground()
         .navigationTitle(m.fileName)
         .recordWindowButton(RecordLink(.media, id))
         .inlineTitle()

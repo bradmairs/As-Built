@@ -88,7 +88,7 @@ struct InspectionView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GlassForm {
                 if let i = store.archive.inspections[id], i.isFinished {
                     finished(i)
                 } else if draft != nil {
@@ -324,7 +324,7 @@ struct ChecklistsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            GlassList {
                 Section {
                     ForEach(store.archive.sortedChecklists) { c in
                         Button { editing = c } label: {
@@ -365,7 +365,7 @@ private struct ChecklistEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GlassForm {
                 Section {
                     TextField("Name", text: $checklist.name)
                     Picker("For", selection: $checklist.typeID) {

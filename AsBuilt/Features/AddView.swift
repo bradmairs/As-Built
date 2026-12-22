@@ -26,7 +26,7 @@ struct AddView: View {
     @State private var log: [String] = []
 
     var body: some View {
-        Form {
+        GlassForm {
             Section {
                 Button { pickingAsset = true } label: {
                     LabeledContent("File on", value: store.archive.asset(assetID)?.name ?? "Match automatically")
@@ -74,7 +74,6 @@ struct AddView: View {
             }
         }
         .formStyle(.grouped)
-        .archiveBackground()
         .navigationTitle("Add")
         .disabled(working)
         // Drag photos, videos and files in from Finder, Files or another app (iPad and Mac).

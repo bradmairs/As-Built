@@ -16,7 +16,7 @@ struct ReportDraftView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GlassForm {
                 Section {
                     DatePicker("From", selection: $from, displayedComponents: .date)
                     DatePicker("To", selection: $to, in: from..., displayedComponents: .date)

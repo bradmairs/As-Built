@@ -13,35 +13,39 @@ struct AssetsView: View {
 
     var body: some View {
         let words = Search.words(query)
-        List {
+        let counts = store.archive.assetCounts()
+        let types = store.archive.sortedTypes
+        GlassList {
+            if !store.archive.liveAssets.isEmpty && !types.isEmpty {
+                FilterBar {
+                    FilterPill(text: "All", on: typeFilter == nil) { typeFilter = nil }
+                    ForEach(types) { t in
+                        FilterPill(text: t.label, symbol: t.symbol, on: typeFilter == t.id) { typeFilter = typeFilter == t.id ? nil : t.id }
+                    }
+                }
+                .filterRow()
+            }
             if store.archive.liveAssets.isEmpty {
                 EmptyState(title: "No assets yet", symbol: "building.2", message: "Add the sites and structures you look after; photos taken near them file themselves.")
             }
             if words.isEmpty && typeFilter == nil {
                 ForEach(store.archive.liveAssets.filter { $0.parentID == nil || store.archive.asset($0.parentID) == nil }) { a in
-                    AssetTreeRow(asset: a)
+                    AssetTreeRow(asset: a, counts: counts)
                 }
             } else {
                 ForEach(store.archive.liveAssets.filter { a in
                     (typeFilter == nil || a.typeID == typeFilter)
                         && (words.isEmpty || Search.matches(words, in: [a.name, a.address, a.notes, store.archive.type(of: a)?.label]))
                 }) { a in
-                    NavigationLink(value: AssetLink(id: a.id)) { AssetRow(asset: a) }
+                    NavigationLink(value: AssetLink(id: a.id)) { AssetRow(asset: a, counts: counts[a.id]) }
                 }
             }
         }
         .searchable(text: $query)
-        .archiveBackground()
         .navigationTitle("Assets")
         .toolbar {
             ToolbarItem {
-                Menu {
-                    Picker("Type", selection: $typeFilter) {
-                        Text("All types").tag(ID?.none)
-                        ForEach(store.archive.sortedTypes) { Text($0.label).tag(ID?.some($0.id)) }
-                    }
-                    Button("Edit types…") { showingTypes = true }
-                } label: { Label("Types", systemImage: "line.3.horizontal.decrease.circle") }
+                Button { showingTypes = true } label: { Label("Edit types", systemImage: "tag") }
             }
             ToolbarItem { Button { editing = Asset(name: "") } label: { Label("New asset", systemImage: "plus") } }
         }
@@ -53,17 +57,18 @@ struct AssetsView: View {
 struct AssetTreeRow: View {
     @Environment(Store.self) private var store
     let asset: Asset
+    let counts: [ID: AssetCounts]
     @State private var expanded = false
 
     var body: some View {
         let children = store.archive.children(of: asset.id)
         if children.isEmpty {
-            NavigationLink(value: AssetLink(id: asset.id)) { AssetRow(asset: asset) }
+            NavigationLink(value: AssetLink(id: asset.id)) { AssetRow(asset: asset, counts: counts[asset.id]) }
         } else {
             DisclosureGroup(isExpanded: $expanded) {
-                ForEach(children) { AssetTreeRow(asset: $0) }
+                ForEach(children) { AssetTreeRow(asset: $0, counts: counts) }
             } label: {
-                NavigationLink(value: AssetLink(id: asset.id)) { AssetRow(asset: asset) }
+                NavigationLink(value: AssetLink(id: asset.id)) { AssetRow(asset: asset, counts: counts[asset.id]) }
             }
         }
     }
@@ -95,7 +100,7 @@ struct AssetDetailView: View {
         let files = store.archive.files(on: id)
         let drawings = store.archive.drawings(for: id)
         let due = store.archive.inspectionsDue().first { $0.id == id }
-        return List {
+        return GlassList {
             Section {
                 AssetHero(asset: a, photos: media.count, drawings: drawings.count, files: files.count)
                     .listRowInsets(EdgeInsets())
@@ -149,9 +154,9 @@ struct AssetDetailView: View {
                 if media.isEmpty {
                     Text("No photos yet").foregroundStyle(.secondary)
                 } else {
-                    LazyVGrid(columns: ScaledGrid.columns(80, scale: gridScale), spacing: 4) {
+                    LazyVGrid(columns: ScaledGrid.columns(130, scale: gridScale, spacing: 10), spacing: 10) {
                         ForEach(media.prefix(60)) { m in
-                            NavigationLink(value: MediaLink(id: m.id)) { MediaThumb(item: m).aspectRatio(1, contentMode: .fit) }
+                            NavigationLink(value: MediaLink(id: m.id)) { MediaCard(item: m) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -220,7 +225,6 @@ struct AssetDetailView: View {
                 Text("Its photos and files stay in the archive, unfiled; its parts move up a level.")
             }
         }
-        .archiveBackground()
         .navigationTitle(a.name)
         .toolbar { Button("Edit") { editing = a } }
         .recordWindowButton(RecordLink(.asset, id))
@@ -280,7 +284,7 @@ struct AssetEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GlassForm {
                 Section {
                     TextField("Name", text: $asset.name)
                     Picker("Type", selection: $asset.typeID) {
@@ -385,7 +389,7 @@ struct AssetTypesView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            GlassList {
                 ForEach(store.archive.sortedTypes) { t in
                     HStack {
                         Menu {
