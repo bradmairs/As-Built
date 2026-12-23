@@ -125,7 +125,9 @@ struct SettingsView: View {
             }
 
             Section("About") {
-                LabeledContent("Version", value: version)
+                LabeledContent { Text(version) } label: {
+                    HStack(spacing: 10) { LogoMark(size: 32); Text("Version") }
+                }
                 NavigationLink("What's new") { WhatsNewLog() }
                 Button("Take the tour") { showingTour = true }
                 LabeledContent("Privacy", value: "Data Not Collected")

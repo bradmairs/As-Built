@@ -97,7 +97,15 @@ struct RootView: View {
                 }
             }
             .navigationTitle("As-Built")
-            .toolbar { ToolbarItem { AppearanceMenu() } }
+            .toolbar {
+                #if os(iOS)
+                ToolbarItem(placement: .topBarLeading) { LogoMark(size: 30) }
+                #endif
+                ToolbarItem { AppearanceMenu() }
+            }
+            #if os(macOS)
+            .safeAreaInset(edge: .top, alignment: .leading) { LogoMark(size: 40).padding(.horizontal, 16).padding(.bottom, 4) }
+            #endif
             #if os(macOS)
             .navigationSplitViewColumnWidth(min: 180, ideal: 210)
             #endif

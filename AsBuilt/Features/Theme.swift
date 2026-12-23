@@ -173,6 +173,18 @@ extension Color {
     static let teal = Color(light: (0.051, 0.580, 0.596), dark: (0.180, 0.749, 0.761))
 }
 
+/// As-Built's logo, the same mark as the app icon (docs/brand/render_app_icon.py draws both).
+struct LogoMark: View {
+    var size: CGFloat = 28
+
+    var body: some View {
+        Image("Logo").resizable().interpolation(.high)
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
 extension Image {
     /// A symbol by name: one of As-Built's own ("asset.dam", see `TypeSymbol`) or an SF Symbol.
     init(glyph: String) {
