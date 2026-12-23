@@ -88,7 +88,7 @@ def glyphs():
     g["watertower"] = join(poly((50, 5), (84, 25), (16, 25)), rect(18, 29, 82, 50, 2), poly((20, 50), (80, 50), (66, 61), (34, 61)), legs)
     g["dam"] = join(poly((49, 12), (64, 12), (67, 34), (93, 90), (49, 90)), wave(7, 40, 32, 3.5, 1), wave(7, 40, 52, 3.5, 1), wave(7, 40, 72, 3.5, 1))
     g["weir"] = join(poly((6, 28), (30, 28), (50, 58), (70, 28), (94, 28), (94, 68), (6, 68)), wave(10, 90, 84, 3.5, 3), line((38, 27), (62, 27), w=7))
-    g["pipeline"] = join(rect(4, 36, 24, 64, 1), rect(27, 26, 38, 74), rect(41, 36, 59, 64, 1), rect(62, 26, 73, 74), rect(76, 36, 96, 64, 1))
+    g["pipeline"] = join(rect(4, 30, 39, 70, 1), rect(33, 16, 47, 84), rect(53, 16, 67, 84), rect(61, 30, 96, 70, 1))
     g["valve"] = join(bowtie(50, 66, 42, 22), line((50, 64), (50, 25)), line((28, 21), (72, 21), w=10))
     g["valvechamber"] = join(line((10, 26), (10, 90), (90, 90), (90, 26)), rect(4, 10, 40, 20), rect(60, 10, 96, 20),
                              bowtie(50, 64, 27, 14), line((50, 62), (50, 38), w=7), line((38, 36), (62, 36), w=7))
@@ -189,7 +189,7 @@ def main():
     OUT.mkdir(parents=True)
     info = {"author": "xcode", "version": 1}
     (OUT / "Contents.json").write_text(json.dumps({"info": info}, indent=2) + "\n")
-    k, x, mid = 0.88, 1400, (1126 + 1055.54) / 2
+    k, x, mid = 1.14, 1400, (1126 + 1055.54) / 2
     for n, s in shapes.items():
         folder = OUT / f"asset.{n}.symbolset"
         folder.mkdir()
