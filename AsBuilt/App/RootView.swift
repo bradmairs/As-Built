@@ -99,7 +99,12 @@ struct RootView: View {
             .navigationTitle("As-Built")
             .toolbar {
                 #if os(iOS)
-                ToolbarItem(placement: .topBarLeading) { LogoMark(size: 30) }
+                // Not a button, so without the glass one gets.
+                if #available(iOS 26, *) {
+                    ToolbarItem(placement: .topBarLeading) { LogoMark(size: 38) }.sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .topBarLeading) { LogoMark(size: 32) }
+                }
                 #endif
                 ToolbarItem { AppearanceMenu() }
             }

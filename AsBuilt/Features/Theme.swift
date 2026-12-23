@@ -178,7 +178,7 @@ struct LogoMark: View {
     var size: CGFloat = 28
 
     var body: some View {
-        Image("Logo").resizable().interpolation(.high)
+        Image(decorative: "Logo").resizable().interpolation(.high)
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
             .accessibilityHidden(true)
