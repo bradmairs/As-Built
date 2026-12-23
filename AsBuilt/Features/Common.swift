@@ -158,7 +158,7 @@ struct TypeBadge: View {
     let type: AssetType?
     var body: some View {
         if let type {
-            Label(type.label, systemImage: type.symbol ?? "circle.fill")
+            Label(type.label, glyph: type.glyph)
                 .font(.caption)
                 .foregroundStyle(Color(hex: type.color))
         }
@@ -174,7 +174,7 @@ struct AssetRow: View {
         let type = store.archive.type(of: asset)
         let due = store.archive.inspectionsDue().first { $0.id == asset.id }
         HStack(spacing: 12) {
-            IconTile(symbol: type?.symbol ?? "building.2", color: type?.color.map { Color(hex: $0) } ?? .slate, size: 34)
+            IconTile(symbol: type?.glyph ?? TypeSymbol.fallback, color: type?.color.map { Color(hex: $0) } ?? .slate, size: 34)
             VStack(alignment: .leading, spacing: 2) {
                 Text(asset.name).fontWeight(.medium)
                 HStack(spacing: 7) {
@@ -210,7 +210,7 @@ struct AssetHero: View {
         let due = store.archive.inspectionsDue().first { $0.id == asset.id }
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 14) {
-                IconTile(symbol: type?.symbol ?? "building.2", color: tint, size: 58)
+                IconTile(symbol: type?.glyph ?? TypeSymbol.fallback, color: tint, size: 58)
                     .shadow(color: tint.opacity(0.35), radius: 10, y: 4)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(type?.label.uppercased() ?? "ASSET").font(.caption.weight(.semibold)).foregroundStyle(tint).tracking(0.6)

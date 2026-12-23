@@ -158,7 +158,7 @@ struct DrawingDetailView: View {
                 Section("Applies to") {
                     ForEach(d.assetIDs.compactMap { store.archive.asset($0) }) { a in NavigationLink(value: AssetLink(id: a.id)) { AssetRow(asset: a) } }
                     ForEach(d.assetTypeIDs.compactMap { store.archive.assetTypes[$0] }) { t in
-                        Label("Every \(t.label)", systemImage: t.symbol ?? "circle.fill").foregroundStyle(Color(hex: t.color))
+                        Label("Every \(t.label)", glyph: t.glyph).foregroundStyle(Color(hex: t.color))
                     }
                 }
             }

@@ -20,7 +20,7 @@ struct AssetsView: View {
                 FilterBar {
                     FilterPill(text: "All", on: typeFilter == nil) { typeFilter = nil }
                     ForEach(types) { t in
-                        FilterPill(text: t.label, symbol: t.symbol, on: typeFilter == t.id) { typeFilter = typeFilter == t.id ? nil : t.id }
+                        FilterPill(text: t.label, symbol: t.glyph, on: typeFilter == t.id) { typeFilter = typeFilter == t.id ? nil : t.id }
                     }
                 }
                 .filterRow()
@@ -385,7 +385,6 @@ struct AssetTypesView: View {
     @State private var newLabel = ""
 
     private static let palette = ["#1d4ed8", "#0891b2", "#059669", "#ca8a04", "#ea580c", "#dc2626", "#9333ea", "#475569"]
-    private static let symbols = ["building.2", "drop", "bolt", "gauge.with.dots.needle.33percent", "road.lanes", "leaf", "wrench.and.screwdriver", "antenna.radiowaves.left.and.right"]
 
     var body: some View {
         NavigationStack {
@@ -393,11 +392,15 @@ struct AssetTypesView: View {
                 ForEach(store.archive.sortedTypes) { t in
                     HStack {
                         Menu {
-                            ForEach(Self.symbols, id: \.self) { s in
-                                Button { store.change { $0.assetTypes[t.id]?.symbol = s } } label: { Label(s, systemImage: s) }
+                            Button { store.change { $0.assetTypes[t.id]?.symbol = nil } } label: {
+                                Label("From its name", glyph: TypeSymbol.suggested(for: t.label))
+                            }
+                            Divider()
+                            ForEach(TypeSymbol.choices) { c in
+                                Button { store.change { $0.assetTypes[t.id]?.symbol = c.symbol } } label: { Label(c.label, glyph: c.symbol) }
                             }
                         } label: {
-                            Image(systemName: t.symbol ?? "circle.fill").foregroundStyle(Color(hex: t.color)).frame(width: 28)
+                            Image(glyph: t.glyph).foregroundStyle(Color(hex: t.color)).frame(width: 28)
                         }
                         .menuStyle(.borderlessButton).fixedSize()
                         TextField("Label", text: Binding(get: { t.label }, set: { v in store.change { $0.assetTypes[t.id]?.label = v } }))
@@ -432,7 +435,7 @@ struct AssetTypesView: View {
     private func add() {
         let label = newLabel.trimmingCharacters(in: .whitespaces)
         guard !label.isEmpty else { return }
-        let t = AssetType(label: label, color: Self.palette[store.archive.assetTypes.count % Self.palette.count], symbol: "building.2")
+        let t = AssetType(label: label, color: Self.palette[store.archive.assetTypes.count % Self.palette.count])
         store.change { $0.assetTypes[t.id] = t }
         newLabel = ""
     }

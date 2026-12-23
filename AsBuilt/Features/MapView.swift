@@ -26,8 +26,9 @@ struct ArchiveMapView: View {
                 }
             }
             ForEach(assets) { a in
-                Marker(a.name, systemImage: store.archive.type(of: a)?.symbol ?? "building.2",
-                       coordinate: .init(latitude: a.latitude!, longitude: a.longitude!))
+                Marker(coordinate: .init(latitude: a.latitude!, longitude: a.longitude!)) {
+                    Label(a.name, glyph: store.archive.type(of: a)?.glyph ?? TypeSymbol.fallback)
+                }
                     .tint(Color(hex: store.archive.type(of: a)?.color))
                     .tag("a:" + a.id)
             }

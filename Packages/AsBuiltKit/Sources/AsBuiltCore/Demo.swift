@@ -33,15 +33,15 @@ public enum Demo {
             // Never later than now: "today" items early in the morning are from just before.
             min(Calendar.current.startOfDay(for: now).addingTimeInterval(-days * day + hour * 3600), now.addingTimeInterval(-900))
         }
-        func t(_ id: String, _ label: String, _ color: String, _ symbol: String) -> AssetType {
-            AssetType(id: prefix + id, label: label, color: color, symbol: symbol, createdAt: ago(420))
+        func t(_ id: String, _ label: String, _ color: String) -> AssetType {
+            AssetType(id: prefix + id, label: label, color: color, createdAt: ago(420))
         }
-        [t("type-reservoir", "Reservoir", "#1d4ed8", "drop"),
-         t("type-pump", "Pump station", "#0891b2", "gearshape.2"),
-         t("type-pipeline", "Pipeline", "#16a34a", "point.topleft.down.to.point.bottomright.curvepath"),
-         t("type-treatment", "Treatment plant", "#9333ea", "building.columns"),
-         t("type-valve", "Valve", "#d97706", "gauge.with.dots.needle.33percent"),
-         t("type-electrical", "Electrical", "#dc2626", "bolt"),
+        [t("type-reservoir", "Reservoir", "#1d4ed8"),
+         t("type-pump", "Pump station", "#0891b2"),
+         t("type-pipeline", "Pipeline", "#16a34a"),
+         t("type-treatment", "Treatment plant", "#9333ea"),
+         t("type-valve", "Valve", "#d97706"),
+         t("type-electrical", "Electrical", "#dc2626"),
         ].forEach { a.assetTypes[$0.id] = $0 }
 
         func asset(_ id: String, _ name: String, _ type: String, _ lat: Double, _ lon: Double, parent: String? = nil,

@@ -173,6 +173,19 @@ extension Color {
     static let teal = Color(light: (0.051, 0.580, 0.596), dark: (0.180, 0.749, 0.761))
 }
 
+extension Image {
+    /// A symbol by name: one of As-Built's own ("asset.dam", see `TypeSymbol`) or an SF Symbol.
+    init(glyph: String) {
+        if TypeSymbol.isOwn(glyph) { self.init(glyph) } else { self.init(systemName: glyph) }
+    }
+}
+
+extension Label where Title == Text, Icon == Image {
+    init(_ title: String, glyph: String) {
+        self.init { Text(title) } icon: { Image(glyph: glyph) }
+    }
+}
+
 /// A symbol on a rounded square of colour (as in Settings), with a faint top light so it reads as glass.
 struct IconTile: View {
     let symbol: String
@@ -187,7 +200,7 @@ struct IconTile: View {
                     .fill(LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center))
             }
             .overlay {
-                Image(systemName: symbol)
+                Image(glyph: symbol)
                     .font(.system(size: size * 0.5, weight: .semibold))
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.15), radius: 1, y: 1)
@@ -362,7 +375,7 @@ struct FilterPillLabel: View {
     let on: Bool
     var body: some View {
         HStack(spacing: 5) {
-            if let symbol { Image(systemName: symbol).font(.caption) }
+            if let symbol { Image(glyph: symbol).font(.caption) }
             Text(text).lineLimit(1)
         }
         .font(.subheadline.weight(.medium))
