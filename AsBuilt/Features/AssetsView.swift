@@ -403,6 +403,7 @@ struct AssetTypesView: View {
                             Image(glyph: t.glyph).foregroundStyle(Color(hex: t.color)).frame(width: 28)
                         }
                         .menuStyle(.borderlessButton).fixedSize()
+                        .accessibilityLabel("Icon for \(t.label)")
                         TextField("Label", text: Binding(get: { t.label }, set: { v in store.change { $0.assetTypes[t.id]?.label = v } }))
                         Menu {
                             ForEach(Self.palette, id: \.self) { c in
