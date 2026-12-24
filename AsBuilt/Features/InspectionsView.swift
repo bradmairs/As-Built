@@ -13,6 +13,8 @@ struct InspectionsSection: View {
     @State private var opened: OpenInspection?
     @State private var editingLists = false
     @State private var showingAll = false
+    @State private var recording = false
+    @State private var comparing = false
 
     struct OpenInspection: Identifiable { let id: ID }
 
@@ -34,33 +36,42 @@ struct InspectionsSection: View {
                 Button { opened = OpenInspection(id: i.id) } label: { row(i) }.buttonStyle(.plain)
             }
             if all.count > 5 && !showingAll { Button("Show all \(all.count)") { showingAll = true } }
+            // 0.11: recording an inspection is everyone's; a checklist with a report is Pro.
+            Button { recording = true } label: { Label("Record an inspection", systemImage: "square.and.pencil") }
+                .sheet(isPresented: $recording) { RecordInspectionView(assetID: assetID) }
+            if store.archive.datedPhotos(on: assetID).count > 1 {
+                Button { comparing = true } label: { Label("Compare before and after", systemImage: "rectangle.split.2x1") }
+                    .sheet(isPresented: $comparing) { BeforeAfterView(assetID: assetID) }
+            }
             if pro.isPro {
                 Menu {
                     ForEach(lists) { c in Button("\(c.name) (\(c.items.count) checks)") { start(c) } }
                     Divider()
                     Button("Edit checklists…") { editingLists = true }
                 } label: {
-                    Label("Start an inspection", systemImage: Pro.Feature.checklists.symbol)
+                    Label("Start a checklist", systemImage: Pro.Feature.checklists.symbol)
                 }
-                .sheet(item: $opened) { InspectionView(id: $0.id) }
+                .sheet(item: $opened) { InspectionSheet(id: $0.id) }
                 .sheet(isPresented: $editingLists) { ChecklistsView() }
             } else {
                 ProLock(feature: .checklists).listRowInsets(EdgeInsets())
-                    .sheet(item: $opened) { InspectionView(id: $0.id) }
+                    .sheet(item: $opened) { InspectionSheet(id: $0.id) }
             }
         } header: {
-            Text(all.isEmpty ? "Checklists" : "Checklists (\(all.count))")
+            Text(all.isEmpty ? "Inspection history" : "Inspection history (\(all.count))")
         }
     }
 
+    private func needsCare(_ i: Inspection) -> Bool { i.count(.fail) > 0 || (i.condition ?? 0) >= 4 }
+
     private func row(_ i: Inspection) -> some View {
         HStack {
-            Image(systemName: !i.isFinished ? "circle.dotted" : i.count(.fail) > 0 ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                .foregroundStyle(!i.isFinished ? Color.accentColor : i.count(.fail) > 0 ? .orange : .green)
+            Image(systemName: !i.isFinished ? "circle.dotted" : needsCare(i) ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(!i.isFinished ? Color.accentColor : needsCare(i) ? .orange : .green)
             VStack(alignment: .leading) {
                 Text(i.name)
-                Text(i.isFinished ? "\(Format.day(i.finishedAt)) · \(i.summary)" : "Under way since \(Format.dateTime(i.startedAt))")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(i.isFinished ? [Format.day(i.finishedAt), i.conditionLabel, i.isRecord ? i.notes : i.summary].compactMap { $0 }.joined(separator: " · ") : "Under way since \(Format.dateTime(i.startedAt))")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer()
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
@@ -117,7 +128,7 @@ struct InspectionView: View {
             .confirmationDialog("Delete this inspection?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
                     draft = nil
-                    store.change { $0.inspections[id] = nil }
+                    store.change { $0.deleteInspection(id) }
                     dismiss()
                 }
             } message: {

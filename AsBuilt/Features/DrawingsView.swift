@@ -167,6 +167,7 @@ struct DrawingDetailView: View {
                     ForEach(revisions) { r in NavigationLink(value: DrawingLink(id: r.id)) { DrawingRow(drawing: r) } }
                 }
             }
+            if d.fileID != nil || !store.archive.pins(on: id).isEmpty { PinsSection(drawingID: id) }
             Section("Notes") { NotesList(assetID: nil, drawingID: id) }
             Section {
                 Button("Move to Trash", role: .destructive) { store.change { $0.trash(drawing: id) }; dismiss() }

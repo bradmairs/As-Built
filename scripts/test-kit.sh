@@ -13,5 +13,5 @@ fi
 rm -rf /tmp/asbuiltkit-build  # always build fresh: incremental builds here can crash after a struct changes
 mkdir -p /tmp/asbuiltkit-build
 # Not UTC, like Xcode Cloud's Macs, so a date shown in the device's time zone is tested too.
-exec docker run --rm -e TZ=America/Los_Angeles -v "$PWD/Packages/AsBuiltKit:/pkg:ro" -v /tmp/asbuiltkit-build:/build -w /pkg swift:6.0-noble \
+exec docker run --rm -e TZ=America/Los_Angeles -v "$PWD:/repo:ro" -v /tmp/asbuiltkit-build:/build -w /repo/Packages/AsBuiltKit swift:6.0-noble \
   swift test --scratch-path /build "$@"

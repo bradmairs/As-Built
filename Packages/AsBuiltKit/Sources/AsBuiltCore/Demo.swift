@@ -296,6 +296,15 @@ public enum Demo {
         visit.items[4].note = "Small weep at the delivery flange. Tighten and check again next visit."
         visit.items[7].result = .notApplicable
         a.inspections[visit.id] = visit
+        // The visits before, so PS4 has a history.
+        for (n, (days, condition, notes)) in [(103.0, 2, "Running well. Wet well cleaned."), (194, 3, "Pump 2 louder than last time. Bearings to be checked.")].enumerated() {
+            var i = Inspection()
+            i.id = prefix + "inspection-ps4-\(n)"
+            i.assetID = prefix + "ps4"; i.name = "Inspection"
+            i.startedAt = ago(days, hour: 11); i.finishedAt = i.startedAt
+            i.condition = condition; i.notes = notes
+            a.inspections[i.id] = i
+        }
         return a
     }
 
@@ -311,6 +320,7 @@ public enum Demo {
         a.savedSearches = a.savedSearches.filter { !isDemo($0.key) }
         a.checklists = a.checklists.filter { !isDemo($0.key) }
         a.inspections = a.inspections.filter { !isDemo($0.key) && !isDemo($0.value.assetID) }
+        a.pins = a.pins.filter { !isDemo($0.key) && !isDemo($0.value.drawingID) }
         for (id, c) in a.checklists where c.typeID.map(isDemo) ?? false { a.checklists[id]?.typeID = nil }
         // A record of the person's own that pointed at a demo asset or type points nowhere now.
         for (id, m) in a.media where m.assetID.map(isDemo) ?? false { a.media[id]?.assetID = nil }
@@ -333,5 +343,6 @@ public enum Demo {
         a.savedSearches.merge(d.savedSearches) { $1 }
         a.checklists.merge(d.checklists) { $1 }
         a.inspections.merge(d.inspections) { $1 }
+        a.pins.merge(d.pins) { $1 }
     }
 }

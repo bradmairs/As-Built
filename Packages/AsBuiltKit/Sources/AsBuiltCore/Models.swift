@@ -68,6 +68,19 @@ public struct Asset: Record, Hashable, Identifiable {
     public var updatedAt: Date = Date()
     public var deletedAt: Date?
 
+    /// While it's in the Trash: what was on it, so restoring it puts everything back (0.11).
+    public var unlinked: Unlinked?
+
+    public struct Unlinked: Codable, Hashable, Sendable {
+        public init() {}
+        public var parts: [ID] = []
+        public var media: [ID] = []
+        /// Those of the photos that had been reviewed.
+        public var reviewed: [ID] = []
+        public var files: [ID] = []
+        public var drawings: [ID] = []
+    }
+
     public init(id: ID = newID(), name: String, typeID: ID? = nil, parentID: ID? = nil, notes: String? = nil,
                 address: String? = nil, latitude: Double? = nil, longitude: Double? = nil,
                 inspectionIntervalDays: Int? = nil, lastInspectedAt: Date? = nil, createdAt: Date = Date()) {

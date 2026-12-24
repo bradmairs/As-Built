@@ -13,11 +13,12 @@ public struct Archive: Codable, Hashable, Sendable {
     public var savedSearches: [ID: SavedSearch] = [:]
     public var checklists: [ID: Checklist] = [:]
     public var inspections: [ID: Inspection] = [:]
+    public var pins: [ID: DrawingPin] = [:]
     public var settings = ArchiveSettings()
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case assetTypes, assets, media, files, drawings, drawingSets, notes, savedSearches, checklists, inspections, settings }
+    enum CodingKeys: String, CodingKey { case assetTypes, assets, media, files, drawings, drawingSets, notes, savedSearches, checklists, inspections, pins, settings }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -31,6 +32,7 @@ public struct Archive: Codable, Hashable, Sendable {
         savedSearches = try c.decodeIfPresent([ID: SavedSearch].self, forKey: .savedSearches) ?? [:]
         checklists = try c.decodeIfPresent([ID: Checklist].self, forKey: .checklists) ?? [:]
         inspections = try c.decodeIfPresent([ID: Inspection].self, forKey: .inspections) ?? [:]
+        pins = try c.decodeIfPresent([ID: DrawingPin].self, forKey: .pins) ?? [:]
         settings = try c.decodeIfPresent(ArchiveSettings.self, forKey: .settings) ?? ArchiveSettings()
     }
 
@@ -162,8 +164,8 @@ public struct Archive: Codable, Hashable, Sendable {
     }
 
     public mutating func markInspected(_ id: ID, at date: Date = Date()) {
-        assets[id]?.lastInspectedAt = date
-        assets[id]?.updatedAt = date
+        // An entry in its history, as the Engineering Archive does.
+        _ = try? recordInspection(on: id, at: date, now: max(date, Date()))
     }
 
     // MARK: Search (the Engineering Archive's runSearch)
@@ -181,6 +183,7 @@ public struct Archive: Codable, Hashable, Sendable {
     public func search(_ query: String, limit: Int = 50) -> SearchResults {
         let words = Search.words(query)
         guard !words.isEmpty else { return SearchResults() }
+        let pinText = Dictionary(grouping: pins.values, by: \.drawingID).mapValues { $0.compactMap(\.text) }
         func hit(_ fields: [String?]) -> Bool { Search.matches(words, in: fields) }
         let assetName = { (id: ID?) in self.asset(id)?.name }
         var r = SearchResults()
@@ -191,7 +194,7 @@ public struct Archive: Codable, Hashable, Sendable {
         r.files = Array(liveFiles.filter { f in hit([f.fileName, f.category, f.notes, f.revisionLabel, f.text, assetName(f.assetID)]) }.prefix(limit))
         r.drawings = Array(liveDrawings.filter { d in
             hit([d.number, d.title, d.revision, d.discipline, d.status, d.notes, d.address, d.fileID.flatMap { files[$0]?.text }]
-                + d.assetIDs.map { assetName($0) } + d.assetTypeIDs.map { assetTypes[$0]?.label })
+                + d.assetIDs.map { assetName($0) } + d.assetTypeIDs.map { assetTypes[$0]?.label } + (pinText[d.id] ?? []))
         }.prefix(limit))
         return r
     }
@@ -226,9 +229,16 @@ public struct Archive: Codable, Hashable, Sendable {
     public mutating func trash(drawing id: ID, at date: Date = Date()) { drawings[id]?.deletedAt = date }
 
     /// Deleting an asset: it goes to the Trash; what's on it stays in the archive, unassigned; its sub-assets move up
-    /// to its parent.
+    /// to its parent. Restoring it puts them back.
     public mutating func trash(asset id: ID, at date: Date = Date()) {
-        guard let a = assets[id] else { return }
+        guard let a = assets[id], a.deletedAt == nil else { return }
+        var was = Asset.Unlinked()
+        was.parts = assets.values.filter { $0.parentID == id }.map(\.id).sorted()
+        was.media = media.values.filter { $0.assetID == id }.map(\.id).sorted()
+        was.reviewed = was.media.filter { media[$0]?.needsReview == false }
+        was.files = files.values.filter { $0.assetID == id }.map(\.id).sorted()
+        was.drawings = drawings.values.filter { $0.assetIDs.contains(id) }.map(\.id).sorted()
+        assets[id]?.unlinked = was
         assets[id]?.deletedAt = date
         for child in assets.values where child.parentID == id { assets[child.id]?.parentID = a.parentID }
         for m in media.values where m.assetID == id { media[m.id]?.assetID = nil; media[m.id]?.needsReview = true }
@@ -252,10 +262,25 @@ public struct Archive: Codable, Hashable, Sendable {
     }
 
     public mutating func restore(_ id: ID) {
+        if let a = assets[id], a.deletedAt != nil { relink(a) }
         assets[id]?.deletedAt = nil
         media[id]?.deletedAt = nil
         files[id]?.deletedAt = nil
         drawings[id]?.deletedAt = nil
+    }
+
+    /// Puts back what was on a deleted asset, leaving alone anything filed somewhere else since.
+    private mutating func relink(_ a: Asset) {
+        guard let was = a.unlinked else { return }
+        let reviewed = Set(was.reviewed)
+        for p in was.parts where assets[p]?.parentID == a.parentID && assets[p] != nil { assets[p]?.parentID = a.id }
+        for m in was.media where media[m] != nil && media[m]?.assetID == nil {
+            media[m]?.assetID = a.id
+            if reviewed.contains(m) { media[m]?.needsReview = false }
+        }
+        for f in was.files where files[f] != nil && files[f]?.assetID == nil { files[f]?.assetID = a.id }
+        for d in was.drawings where drawings[d]?.assetIDs.contains(a.id) == false { drawings[d]?.assetIDs.append(a.id) }
+        assets[a.id]?.unlinked = nil
     }
 
     /// Removes for good everything in the Trash longer than the retention period (all of it with `everything`), and
@@ -278,6 +303,7 @@ public struct Archive: Codable, Hashable, Sendable {
         for (id, d) in drawings where old(d.deletedAt) {
             drawings[id] = nil; gone.insert(id)
             for n in notes.values where n.drawingID == id { notes[n.id] = nil }
+            for p in pins.values where p.drawingID == id { pins[p.id] = nil }
         }
         return gone
     }

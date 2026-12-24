@@ -87,6 +87,8 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   `Navigator` (RootView.swift) holds the section and the opened record, for links, Spotlight and the Mac's Go menu.
   `AppCommands` (AsBuiltApp.swift) is the Mac's menus. What's New reads `Resources/WhatsNew.json`, which
   `scripts/build-whats-new.py` makes from docs/releases (check.sh fails if it's out of date).
+  Give what people can see a picture: end its bullet with `<!-- art: name -->`, and draw it in `WhatsNewArt.swift` or add
+  a screenshot of sample data (never a person's own archive) to the asset catalog as `whatsnew-name`.
 - 0.4: `RecordWindow` (a record's own window, by `RecordLink`; `OpenInWindowButton`, `recordWindowButton`,
   `recordContextMenu`), `TourView` (first run, and Settings → About), `ScaledSquare`/`ScaledGrid` in Common (sizes
   that grow with Dynamic Type: use them, not fixed frames, for thumbnails and grids). Text goes in

@@ -6,6 +6,8 @@ and "Fixed" sections. Other sections (the "## Engineering Archive" one) stay out
 Xcode Cloud: What's New is for the people using As-Built.
 
 The Markdown is the source; never edit the JSON by hand. `--check` fails when it's out of date (scripts/check.sh runs it).
+A bullet ending in `<!-- art: name -->` has that picture above it (WhatsNewArt.swift).
+
 Standard library only.
 """
 from __future__ import annotations
@@ -78,9 +80,20 @@ def parse(path: pathlib.Path) -> dict | None:
     return {"version": version, "summary": summary, "items": items}
 
 
+def check_art(notes: list[dict]) -> None:
+    """Every picture named in a note is drawn in WhatsNewArt.swift, or is a screenshot in the asset catalog."""
+    drawn = set(re.findall(r'case "([\w-]+)":', (ROOT / "AsBuilt" / "Features" / "WhatsNewArt.swift").read_text()))
+    shots = {p.name[len("whatsnew-"):-len(".imageset")] for p in (ROOT / "AsBuilt" / "Resources").rglob("whatsnew-*.imageset")}
+    for n in notes:
+        for i in n["items"]:
+            if (art := i.get("art")) and art not in drawn | shots:
+                sys.exit(f"docs/releases/{n['version']}.md: no picture called {art} (WhatsNewArt.swift, or a whatsnew-{art} image)")
+
+
 def build() -> str:
     notes = [n for p in (ROOT / "docs" / "releases").glob("*.md") if (n := parse(p))]
     notes.sort(key=lambda n: key(n["version"]), reverse=True)
+    check_art(notes)
     return json.dumps({"versions": notes}, indent=1, ensure_ascii=False) + "\n"
 
 
