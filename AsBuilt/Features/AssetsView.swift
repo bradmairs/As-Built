@@ -146,6 +146,7 @@ struct AssetDetailView: View {
                 }
             }
 
+            VisitsSection(assetID: id)
             InspectionsSection(assetID: id)
 
             let children = store.archive.children(of: id)

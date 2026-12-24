@@ -277,7 +277,7 @@ private struct InspectionItemSection: View {
     }
 }
 
-private struct PhotoStrip: View {
+struct PhotoStrip: View {
     let photos: [MediaItem]
     var body: some View {
         if !photos.isEmpty {

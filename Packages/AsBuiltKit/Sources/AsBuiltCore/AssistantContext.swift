@@ -173,17 +173,19 @@ public enum AssistantContext {
     """
 
     /// The facts for a site visit report on an asset (and its parts), from what was captured between two days.
-    public static func report(assetID: ID, archive: Archive, from start: Date, to end: Date, now: Date = Date()) -> (system: String, user: String)? {
+    public static func report(assetID: ID, archive: Archive, from start: Date, to end: Date, visit: Visit? = nil, now: Date = Date()) -> (system: String, user: String)? {
         guard let a = archive.asset(assetID) else { return nil }
-        let media = archive.media(on: assetID, includingChildren: true).filter { $0.date >= start && $0.date <= end }
+        let media = visit.map { archive.media(of: $0.id) } ?? archive.media(on: assetID, includingChildren: true).filter { $0.date >= start && $0.date <= end }
             .sorted { $0.date < $1.date }
-        let files = archive.files(on: assetID).filter { $0.importedAt >= start && $0.importedAt <= end }
+        let files = visit.map { archive.files(of: $0.id) } ?? archive.files(on: assetID).filter { $0.importedAt >= start && $0.importedAt <= end }
         var out = ["Asset: " + line(archive, asset: a, now: now)]
         let parts = archive.children(of: assetID)
         if !parts.isEmpty { out.append("Parts: " + parts.map { "[asset:\($0.id)] \($0.name)" }.joined(separator: ", ")) }
         out.append("Visit period: \(day(start)) to \(day(end)).")
         out.append(media.isEmpty ? "No photos or videos from this period." : "Photos and videos from this period:\n" + media.prefix(80).map { line(archive, media: $0) }.joined(separator: "\n"))
         if !files.isEmpty { out.append("Files added in this period:\n" + files.map { line(archive, file: $0) }.joined(separator: "\n")) }
+        // 0.15: what was written down and checked on the visit, as the draft made on the device has it.
+        if let visit { out.append("Recorded on the visit:\n" + archive.visitDraft(visit)) }
         let notes = archive.notes(assetID: assetID)
         if !notes.isEmpty { out.append("Linked notes: " + notes.map { $0.label.isEmpty ? $0.url : $0.label }.joined(separator: ", ")) }
         return (reportSystem, out.joined(separator: "\n\n") + "\n\nDraft the site visit report.")

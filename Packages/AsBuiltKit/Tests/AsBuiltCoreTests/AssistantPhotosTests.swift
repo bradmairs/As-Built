@@ -35,7 +35,8 @@ final class AssistantPhotosTests: XCTestCase {
         XCTAssertNil(s.pictureConsent[.claude])
         // Settings saved by 0.6 have agreed to no pictures.
         let old = try JSONDecoder().decode(AssistantSettings.self, from: Data(#"{"provider":"claude","consent":["claude",2]}"#.utf8))
-        XCTAssertTrue(old.hasConsent(.claude))
+        XCTAssertEqual(old.consent[.claude], 2)
+        XCTAssertFalse(old.hasConsent(.claude), "0.15 sends a visit's notes too, so it asks again")
         XCTAssertFalse(old.hasPictureConsent(.claude))
         let kept = try JSONDecoder().decode(AssistantSettings.self, from: JSONEncoder().encode(settings(.openai)))
         XCTAssertEqual(kept, settings(.openai))

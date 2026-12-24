@@ -127,6 +127,8 @@ public struct MediaItem: Record, Hashable, Identifiable {
     public var deletedAt: Date?
     /// 0.14: the photo this is a marked-up copy of.
     public var markupOf: ID?
+    /// 0.15: the visit it was added on.
+    public var visitID: ID?
 
     public init(id: ID = newID(), fileName: String, kind: MediaKind, fileSize: Int = 0, checksum: String = "",
                 capturedAt: Date? = nil, importedAt: Date = Date()) {
@@ -159,6 +161,8 @@ public struct FileDocument: Record, Hashable, Identifiable {
     public var deletedAt: Date?
     /// 0.14: the file this is a marked-up copy of.
     public var markupOf: ID?
+    /// 0.15: the visit it was added on.
+    public var visitID: ID?
 
     public init(id: ID = newID(), fileName: String, fileSize: Int = 0, checksum: String = "", importedAt: Date = Date()) {
         self.id = id; self.fileName = fileName; self.fileSize = fileSize; self.checksum = checksum

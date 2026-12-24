@@ -65,8 +65,8 @@ final class AssistantModel {
     }
 
     /// A draft site visit report for an asset, from what was captured between two days.
-    func draftReport(assetID: ID, archive: Archive, from: Date, to: Date) async throws -> String {
-        guard let prompt = AssistantContext.report(assetID: assetID, archive: archive, from: from, to: to) else { throw AssistantError.empty }
+    func draftReport(assetID: ID, archive: Archive, from: Date, to: Date, visit: Visit? = nil) async throws -> String {
+        guard let prompt = AssistantContext.report(assetID: assetID, archive: archive, from: from, to: to, visit: visit) else { throw AssistantError.empty }
         working = true
         defer { working = false }
         return try await send(system: prompt.system, messages: [AssistantMessage(role: .user, text: prompt.user)])

@@ -14,11 +14,12 @@ public struct Archive: Codable, Hashable, Sendable {
     public var checklists: [ID: Checklist] = [:]
     public var inspections: [ID: Inspection] = [:]
     public var pins: [ID: DrawingPin] = [:]
+    public var visits: [ID: Visit] = [:]
     public var settings = ArchiveSettings()
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case assetTypes, assets, media, files, drawings, drawingSets, notes, savedSearches, checklists, inspections, pins, settings }
+    enum CodingKeys: String, CodingKey { case assetTypes, assets, media, files, drawings, drawingSets, notes, savedSearches, checklists, inspections, pins, visits, settings }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -33,6 +34,7 @@ public struct Archive: Codable, Hashable, Sendable {
         checklists = try c.decodeIfPresent([ID: Checklist].self, forKey: .checklists) ?? [:]
         inspections = try c.decodeIfPresent([ID: Inspection].self, forKey: .inspections) ?? [:]
         pins = try c.decodeIfPresent([ID: DrawingPin].self, forKey: .pins) ?? [:]
+        visits = try c.decodeIfPresent([ID: Visit].self, forKey: .visits) ?? [:]
         settings = try c.decodeIfPresent(ArchiveSettings.self, forKey: .settings) ?? ArchiveSettings()
     }
 
@@ -312,6 +314,7 @@ public struct Archive: Codable, Hashable, Sendable {
             assets[id] = nil; gone.insert(id)
             for n in notes.values where n.assetID == id { notes[n.id] = nil }
             for i in inspections.values where i.assetID == id { inspections[i.id] = nil }
+            for v in visits.values where v.assetID == id { deleteVisit(v.id) }
         }
         for (id, m) in media where old(m.deletedAt) { media[id] = nil; gone.insert(id) }
         for (id, f) in files where old(f.deletedAt) {

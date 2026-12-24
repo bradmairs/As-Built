@@ -30,6 +30,8 @@ struct WhatsNewArt: View {
         case "history": HistoryArt()
         case "before-after": BeforeAfterArt()
         case "pins": PinsArt()
+        case "visit": VisitArt()
+        case "visit-report": VisitReportArt()
         case "markup": MarkupArt()
         case "signature": SignatureArt()
         case "compare": CompareArt()
@@ -81,6 +83,48 @@ private struct ArtCard<Content: View>: View {
             .padding(12)
             .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+    }
+}
+
+private struct VisitArt: View {
+    var body: some View {
+        ArtCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 11) {
+                    IconTile(symbol: Pro.Feature.visits.symbol, color: .green, size: 34)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Pump Station 4").font(.subheadline.weight(.semibold))
+                        Text("On site for 25 min").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "camera.fill").foregroundStyle(Color.brand)
+                }
+                HStack(spacing: 8) {
+                    ForEach([\SamplePictures.Made.photo, \.other], id: \.self) { p in
+                        SamplePicture(which: p).frame(height: 74).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: 330).padding(.horizontal, 20)
+    }
+}
+
+private struct VisitReportArt: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("SITE VISIT REPORT").font(.system(size: 8, weight: .bold)).foregroundStyle(Color(red: 0.039, green: 0.518, blue: 0.776))
+            Text("Pump Station 4").font(.headline)
+            Text("Observations").font(.caption.bold()).padding(.top, 4)
+            Text("• 09:05 Gate stiff to open\n• 09:12 Weep at the flange (photo 2)").font(.caption)
+            Text("Follow-up actions").font(.caption.bold()).padding(.top, 4)
+            Text("• Repack the gland on pump 2").font(.caption)
+        }
+        .foregroundStyle(.black)
+        .frame(width: 230, alignment: .leading)
+        .padding(14)
+        .background(.white, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 7, y: 3)
     }
 }
 
