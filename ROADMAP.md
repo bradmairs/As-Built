@@ -86,14 +86,20 @@ Records in their own windows (Mac and iPad), the first-run tour, Dynamic Type fo
 the string catalogue ready to translate, and the icon split into Icon Composer layers for the final Liquid Glass icon
 (Brad picks the concept and saves it in Icon Composer on the Mac). 0.4.1: the Surveyed A icon.
 
-### 0.5: the dashboard's widgets, a real viewer, dossiers (this release)
+### 0.5: the dashboard's widgets, a real viewer, dossiers
 The Engineering Archive's widget dashboard; every photo, video, drawing and file opens full screen (zoom, paging) and
 downloads; dark mode and a livelier, more colourful UI; the Gallery's date range and saved searches; a much bigger demo
 archive with drawn photos, sheets and documents; asset dossiers (Pro). Built on a Mac session as "0.3.0" (PR #7) while
 main shipped 0.3 and 0.4, then merged onto them. Fixes from the first TestFlight builds on real devices follow as 0.5.x,
 with a VoiceOver and Dynamic Type check on a device.
 
-### 0.6: team sharing (Pro)
+### 0.6: parity (this release)
+More of the Engineering Archive on the device: asset service areas on the Map, places picked on a map (assets and
+photos), bulk file review, drawings made from files typed Drawing, empty drawing fields filled from the title block,
+asset CSV import, zip exports (an asset, everything), the files register, and the assistant's document tools (Pro).
+0.6.x: fixes from devices.
+
+### 0.6.5: team sharing (Pro)
 Share an asset, a site or the whole archive with colleagues through iCloud (CKShare), read-only or with edits. SwiftData
 doesn't sync shared databases, so this needs the records on Core Data with NSPersistentCloudKitContainer, or CloudKit
 directly: a design choice to make first.
@@ -106,7 +112,7 @@ Q&A; Apple's on-device model for small jobs, free and offline.
 Site visit mode with the Live Activity; inspection checklists and PDF reports; Pencil markup saved as revisions.
 
 ### 0.9 and later (Pro)
-LiDAR measure, revision compare, CSV/zip import, an Apple Watch companion (inspections due, voice
+LiDAR measure, revision compare, zip import, an Apple Watch companion (inspections due, voice
 notes, site visit controls).
 
 ### 1.0: the App Store

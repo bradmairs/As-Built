@@ -13,6 +13,7 @@ struct MediaDetailView: View {
     @State private var newTag = ""
     @State private var caption = ""
     @State private var viewing: ViewerRequest?
+    @State private var placing = false
     /// The photos to page through in the viewer (the list this one was opened from, or every photo).
     var siblings: [ID]? = nil
 
@@ -95,6 +96,15 @@ struct MediaDetailView: View {
                     InfoRow("Place", m.placeName)
                     InfoRow("Coordinates", Format.coordinate(lat, lon))
                     InfoRow("Altitude", m.altitude.map { String(format: "%.0f m", $0) })
+                    Button("Move on the map") { placing = true }
+                }
+            } else {
+                Section {
+                    Button { placing = true } label: { Label("Set where it was taken", systemImage: "mappin.and.ellipse") }
+                } header: {
+                    Text("Where")
+                } footer: {
+                    Text("It has no location of its own. Place it on the map and, if it isn't filed yet, it's filed on the nearest asset.")
                 }
             }
 
@@ -131,6 +141,21 @@ struct MediaDetailView: View {
             Button { openViewer(m) } label: { Label("View full screen", systemImage: "arrow.up.left.and.arrow.down.right") }
         }
         .viewer($viewing)
+        .sheet(isPresented: $placing) {
+            LocationPickerSheet(title: "Where it was taken", latitude: m.latitude, longitude: m.longitude,
+                                near: store.archive.asset(m.assetID).flatMap { a in a.latitude.flatMap { la in a.longitude.map { (la, $0) } } }) { lat, lon in
+                store.change { archive in
+                    archive.media[id]?.latitude = lat
+                    archive.media[id]?.longitude = lon
+                    archive.media[id]?.placeName = nil
+                    // Unfiled: file it on the nearest asset, and leave it for review like any automatic match.
+                    if archive.media[id]?.assetID == nil {
+                        let match = archive.matchAsset(latitude: lat, longitude: lon, folder: nil)
+                        archive.media[id]?.assetID = match
+                    }
+                }
+            }
+        }
         .sheet(isPresented: $picking) {
             AssetPickerSheet(current: m.assetID) { asset in
                 store.change { $0.media[id]?.assetID = asset; $0.media[id]?.needsReview = false }

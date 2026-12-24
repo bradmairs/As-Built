@@ -1,6 +1,48 @@
 {
  "versions": [
   {
+   "version": "0.6.0",
+   "summary": "More of the Engineering Archive, on your device: service areas, places on a map, bulk file review, drawings from files, asset import, zip exports, and the assistant's document tools.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Service areas.** Give an asset the area it serves (GeoJSON, from the Engineering Archive or any GIS) and the Map shades it in its type's colour."
+    },
+    {
+     "kind": "new",
+     "text": "**Pick places on a map.** Set where an asset is, or where a photo was taken, by tapping the map or using where you are."
+    },
+    {
+     "kind": "new",
+     "text": "**Review files in bulk.** With \"To review\" on, mark everything shown as reviewed, or file it all on one asset. Swipe right on a file to mark just that one."
+    },
+    {
+     "kind": "new",
+     "text": "**Drawings from files.** Files typed Drawing become drawings in one tap, their number, revision and title read from the title block."
+    },
+    {
+     "kind": "new",
+     "text": "**Fill from the title block.** In a drawing, fill its empty fields from its sheet."
+    },
+    {
+     "kind": "new",
+     "text": "**Import assets from CSV.** In Settings, bring in assets from a spreadsheet or from the Engineering Archive's export. Assets with the same name are updated."
+    },
+    {
+     "kind": "new",
+     "text": "**Download an asset as a zip.** All of an asset's photos, videos and files in one zip, from the asset."
+    },
+    {
+     "kind": "new",
+     "text": "**Export everything.** The whole archive as one zip in Settings: the registers, and every photo, video and file in a folder for its asset. There's a files register (CSV) too."
+    },
+    {
+     "kind": "new",
+     "text": "**The assistant reads your files (Pro).** Suggest a file's name, summarise it into its notes, read a drawing's sheet into its empty fields, and name a drawing set, with your own Claude, ChatGPT or Ollama. Only the text is sent, and you're asked to agree again because of it."
+    }
+   ]
+  },
+  {
    "version": "0.5.1",
    "summary": "TestFlight builds for iPhone and iPad are back.",
    "items": [

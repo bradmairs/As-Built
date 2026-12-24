@@ -43,9 +43,11 @@ struct DrawingsView: View {
     @State private var status: String?
     @State private var bySet = false
     @State private var adding: Drawing?
+    @State private var made: Int?
 
     var body: some View {
         let words = Search.words(query)
+        let waiting = store.archive.drawingFilesWithoutDrawings.count
         let drawings = store.archive.liveDrawings.filter { d in
             (discipline == nil || d.discipline == discipline) && (status == nil || d.status == status)
                 && (words.isEmpty || Search.matches(words, in: [d.number, d.title, d.revision, d.discipline, d.notes, d.fileID.flatMap { store.archive.files[$0]?.text }]))
@@ -95,9 +97,27 @@ struct DrawingsView: View {
                     }
                 } label: { Label("Filter", systemImage: "line.3.horizontal.decrease.circle") }
             }
+            // 0.6: the web app's "Import": files typed Drawing become drawings, read from their title block.
+            if waiting > 0 {
+                ToolbarItem {
+                    Button {
+                        var ids: [ID] = []
+                        store.change { ids = $0.makeDrawingsFromFiles() }
+                        made = ids.count
+                    } label: {
+                        Label("Make drawings from \(waiting) files", systemImage: "doc.badge.plus")
+                    }
+                    .help("Files typed Drawing that aren't drawings yet: each becomes a drawing, its number, revision and title read from its title block.")
+                }
+            }
             ToolbarItem { Button { adding = Drawing(title: "") } label: { Label("New drawing", systemImage: "plus") } }
         }
         .sheet(item: $adding) { DrawingEditor(drawing: $0) }
+        .alert("Drawings made", isPresented: Binding(get: { made != nil }, set: { if !$0 { made = nil } }), presenting: made) { _ in
+            Button("OK") {}
+        } message: { n in
+            Text("\(n) files typed Drawing are drawings now. Check their numbers and titles: they're read from each sheet.")
+        }
     }
 }
 
@@ -171,6 +191,7 @@ struct DrawingEditor: View {
     @State var drawing: Drawing
     @State private var pickingAsset = false
     @State private var hasDate = false
+    @State private var filled: [String]?
 
     var body: some View {
         NavigationStack {
@@ -187,6 +208,19 @@ struct DrawingEditor: View {
                                    displayedComponents: .date)
                     }
                     TextField("Address", text: Binding(optional: $drawing.address))
+                    if let text = drawing.fileID.flatMap({ store.archive.files[$0]?.text }), !text.isEmpty {
+                        Button {
+                            filled = drawing.fillEmpty(from: TitleBlock.read(text))
+                        } label: {
+                            Label("Fill empty fields from the title block", systemImage: "text.viewfinder")
+                        }
+                        DrawingAssistantRow(drawing: $drawing, filled: $filled)
+                        if let filled {
+                            Text(filled.isEmpty ? "Nothing new: the empty fields aren't on the title block, or none are empty."
+                                                : "Filled \(ListFormatter.localizedString(byJoining: filled)). Check them.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                 }
                 Section("Applies to assets") {
                     ForEach(drawing.assetIDs, id: \.self) { a in Text(store.archive.asset(a)?.name ?? "Deleted asset") }
@@ -221,6 +255,7 @@ struct DrawingEditor: View {
                 }
             }
             .onAppear { hasDate = drawing.drawingDate != nil }
+            .onChange(of: filled) { if filled?.contains("date") == true { hasDate = true } }
             .sheet(isPresented: $pickingAsset) {
                 AssetPickerSheet(current: nil, allowNone: false) { a in
                     if let a, !drawing.assetIDs.contains(a) { drawing.assetIDs.append(a) }
@@ -247,6 +282,7 @@ struct DrawingSetView: View {
             Section("Sheets (\(sheets.count))") {
                 ForEach(sheets) { d in NavigationLink(value: DrawingLink(id: d.id)) { DrawingRow(drawing: d) } }
             }
+            SetAssistantSection(id: id)
             Section {
                 Button("Delete set and its sheets", role: .destructive) {
                     store.change { a in

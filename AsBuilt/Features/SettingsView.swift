@@ -91,10 +91,24 @@ struct SettingsView: View {
                         in: 1...365)
             }
 
-            Section("Export") {
+            Section {
+                ImportAssetsButton()
+            } header: {
+                Text("Import")
+            } footer: {
+                Text("A CSV with a name column, and any of type, parent, address, lat and lon (or latitude and longitude), description or notes, and inspection_interval_days. An asset with the same name is updated; types are matched by name. The Engineering Archive's asset export and As-Built's own both work.")
+            }
+
+            Section {
                 csvLink("Assets (CSV)", "Assets.csv", CSV.assets(store.archive))
                 csvLink("Photos and videos (CSV)", "Photos.csv", CSV.media(store.archive))
                 csvLink("Drawings (CSV)", "Drawings.csv", CSV.drawings(store.archive))
+                csvLink("Files (CSV)", "Files.csv", CSV.files(store.archive))
+                ExportArchiveButton()
+            } header: {
+                Text("Export")
+            } footer: {
+                Text("The whole archive as one zip: the four registers, and every photo, video and file in a folder for its asset. A copy for safe keeping or to take elsewhere; it doesn't change anything here.")
             }
 
             Section {
@@ -152,4 +166,121 @@ struct CSVFile: Transferable {
             return SentTransferredFile(url)
         }
     }
+}
+
+/// Imports assets from a CSV file (0.6, the web app's "Import CSV"), then says what it did. Its own view, so its file
+/// importer doesn't clash with Settings' other one.
+struct ImportAssetsButton: View {
+    @Environment(Store.self) private var store
+    @State private var choosing = false
+    @State private var result: AssetImport?
+    @State private var failed = false
+
+    var body: some View {
+        Button { choosing = true } label: { Label("Import assets from CSV…", systemImage: "square.and.arrow.down") }
+            .fileImporter(isPresented: $choosing, allowedContentTypes: [.commaSeparatedText, .plainText]) { picked in
+                guard case .success(let url) = picked else { return }
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? Data(contentsOf: url),
+                      let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) else {
+                    failed = true
+                    return
+                }
+                var outcome = AssetImport()
+                store.change { outcome = $0.importAssets(csv: text) }
+                result = outcome
+            }
+            .alert("Assets imported", isPresented: Binding(get: { result != nil }, set: { if !$0 { result = nil } }), presenting: result) { _ in
+                Button("OK") {}
+            } message: { r in
+                Text(summary(r))
+            }
+            .alert("Couldn't read that file", isPresented: $failed) { Button("OK") {} } message: {
+                Text("Choose a CSV file saved as text (UTF-8).")
+            }
+    }
+
+    private func summary(_ r: AssetImport) -> String {
+        var lines = [String(localized: "\(r.created) added, \(r.updated) updated.")]
+        if !r.warnings.isEmpty {
+            lines.append("")
+            lines.append(contentsOf: r.warnings.prefix(8))
+            if r.warnings.count > 8 { lines.append(String(localized: "…and \(r.warnings.count - 8) more.")) }
+        }
+        return lines.joined(separator: "\n")
+    }
+}
+
+/// The whole archive as one zip (0.7), written a file at a time to a temporary file so it needn't fit in memory, then
+/// saved where the person chooses.
+struct ExportArchiveButton: View {
+    @Environment(Store.self) private var store
+    @State private var making = false
+    @State private var made: URLDocument?
+    @State private var problem: String?
+
+    var body: some View {
+        Button(action: make) {
+            HStack {
+                Label(making ? "Making the zip…" : "Everything (zip)", systemImage: "doc.zipper")
+                if making { Spacer(); ProgressView() }
+            }
+        }
+        .disabled(making)
+        .fileExporter(isPresented: Binding(get: { made != nil }, set: { if !$0 { made = nil } }), document: made,
+                      contentType: .zip, defaultFilename: made?.url.lastPathComponent ?? "As-Built.zip") { _ in
+            if let url = made?.url { try? FileManager.default.removeItem(at: url) }
+            made = nil
+        }
+        if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
+    }
+
+    private func make() {
+        making = true
+        problem = nil
+        Task { @MainActor in
+            defer { making = false }
+            await Task.yield()  // let the button show it's working first
+            let day = Date().formatted(.iso8601.year().month().day())
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("As-Built \(day).zip")
+            do {
+                let missing = try write(to: url)
+                if missing > 0 {
+                    problem = String(localized: "\(missing) photos or files aren't on this device yet, so they're not in this zip. Wait for iCloud to finish, then export again.")
+                }
+                made = URLDocument(url: url)
+            } catch {
+                try? FileManager.default.removeItem(at: url)
+                problem = String(localized: "Couldn't make the zip: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Writes the zip, and says how many photos and files it had to leave out because their bytes aren't here.
+    private func write(to url: URL) throws -> Int {
+        let plan = store.archive.exportPlanAll()
+        try Data().write(to: url)
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+        var zip = Zip.Writer { try handle.write(contentsOf: $0) }
+        var missing = 0
+        for c in plan.csv { try zip.add(c.name, Data(c.text.utf8)) }
+        for e in plan.entries {
+            try autoreleasepool {
+                if let data = store.data(for: e.id) { try zip.add(e.name, data, modified: e.modified) } else { missing += 1 }
+            }
+        }
+        try zip.finish()
+        return missing
+    }
+}
+
+/// A file already on disk, handed to the Save dialog without reading it into memory.
+struct URLDocument: SwiftUI.FileDocument {
+    static var readableContentTypes: [UTType] { [.zip] }
+    var url: URL
+    init(url: URL) { self.url = url }
+    init(configuration: ReadConfiguration) throws { throw CocoaError(.featureUnsupported) }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { try FileWrapper(url: url) }
 }

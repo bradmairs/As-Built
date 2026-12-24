@@ -80,6 +80,8 @@ struct AssetDetailView: View {
     @State private var includeChildren = true
     @State private var drafting = false
     @State private var makingDossier = false
+    @State private var zip: BytesDocument?
+    @State private var zipMissing = 0
     @Environment(ProStore.self) private var pro
 
     var body: some View {
@@ -175,6 +177,28 @@ struct AssetDetailView: View {
                 NotesList(assetID: id, drawingID: nil)
             }
 
+            // 0.7: the web app's asset export, every photo, video and file in one zip.
+            let plan = store.archive.exportPlan(for: id)
+            if !plan.entries.isEmpty {
+                Section {
+                    Button {
+                        let entries = plan.entries.compactMap { e in
+                            store.data(for: e.id).map { Zip.Entry(name: e.name, data: $0, modified: e.modified) }
+                        }
+                        zipMissing = plan.entries.count - entries.count
+                        zip = BytesDocument(data: Zip.archive(entries), name: plan.fileName, type: .zip)
+                    } label: {
+                        Label("Download photos and files (\(plan.entries.count))", systemImage: "doc.zipper")
+                    }
+                    if zipMissing > 0 {
+                        Text("\(zipMissing) of them aren't on this device yet, so they're not in that zip. Wait for iCloud to finish, then download again.")
+                            .font(.caption).foregroundStyle(.red)
+                    }
+                } footer: {
+                    Text("One zip with this asset's photos and videos (media) and its files (files), as they were imported.")
+                }
+            }
+
             Section {
                 if pro.isPro {
                     Button { drafting = true } label: { Label("Draft a site visit report", systemImage: Pro.Feature.report.symbol) }
@@ -202,6 +226,8 @@ struct AssetDetailView: View {
         .sheet(item: $addingChild) { AssetEditor(asset: $0) }
         .sheet(isPresented: $drafting) { ReportDraftView(assetID: id) }
         .sheet(isPresented: $makingDossier) { DossierView(assetID: id) }
+        .fileExporter(isPresented: Binding(get: { zip != nil }, set: { if !$0 { zip = nil } }), document: zip,
+                      contentType: .zip, defaultFilename: zip?.name ?? "Asset.zip") { _ in zip = nil }
     }
 }
 
@@ -248,6 +274,7 @@ struct AssetEditor: View {
     @State private var hasSchedule = false
     @State private var locating = false
     @State private var showingParent = false
+    @State private var pickingPlace = false
 
     var body: some View {
         NavigationStack {
@@ -280,6 +307,21 @@ struct AssetEditor: View {
                         }
                     }
                     .disabled(locating)
+                    Button("Pick on the map") { pickingPlace = true }
+                }
+                Section {
+                    TextField("GeoJSON", text: Binding($asset.serviceAreaGeoJSON, default: ""), axis: .vertical)
+                        .font(.caption.monospaced())
+                        .lineLimit(2...8)
+                        .autocorrectionDisabled()
+                } header: {
+                    Text("Service area")
+                } footer: {
+                    if let problem = ServiceArea.problem(asset.serviceAreaGeoJSON) {
+                        Text(problem).foregroundStyle(.red)
+                    } else {
+                        Text("Optional: the area it serves, as a GeoJSON Polygon or MultiPolygon (or a Feature holding one), drawn on the Map in its type's colour.")
+                    }
                 }
                 Section("Inspection") {
                     Toggle("Inspect regularly", isOn: $hasSchedule)
@@ -296,6 +338,11 @@ struct AssetEditor: View {
             .formStyle(.grouped)
             .navigationTitle(store.archive.assets[asset.id] == nil ? "New asset" : "Edit asset")
             .inlineTitle()
+            .sheet(isPresented: $pickingPlace) {
+                LocationPickerSheet(title: "Where it is", latitude: asset.latitude, longitude: asset.longitude) { lat, lon in
+                    asset.latitude = lat; asset.longitude = lon
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
