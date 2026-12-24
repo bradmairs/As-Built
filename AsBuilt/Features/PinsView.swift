@@ -165,10 +165,10 @@ struct PinsView: View {
             guard let doc = PDFDocument(data: data) else { return (PlatformImage(data: data), 1) }
             guard let p = doc.page(at: wanted - 1) else { return (nil, doc.pageCount) }
             // As it's seen, turned if the page is, so a pin is in the same place in the Engineering Archive.
-            var size = p.bounds(for: .mediaBox).size
+            var size = p.bounds(for: .cropBox).size
             if p.rotation % 180 != 0 { size = CGSize(width: size.height, height: size.width) }
             let scale = 3000 / max(size.width, size.height, 1)
-            return (p.thumbnail(of: CGSize(width: size.width * scale, height: size.height * scale), for: .mediaBox), doc.pageCount)
+            return (p.thumbnail(of: CGSize(width: size.width * scale, height: size.height * scale), for: .cropBox), doc.pageCount)
         }.value
         guard !Task.isCancelled else { return }
         (picture, pages) = made

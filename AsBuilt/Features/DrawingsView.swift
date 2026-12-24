@@ -123,6 +123,8 @@ struct DrawingDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let id: ID
     @State private var editing: Drawing?
+    @State private var comparing = false
+    @Environment(ProStore.self) private var pro
 
     var body: some View {
         if let d = store.archive.drawings[id], d.deletedAt == nil { content(d) } else {
@@ -165,6 +167,9 @@ struct DrawingDetailView: View {
             if !revisions.isEmpty {
                 Section("Other revisions") {
                     ForEach(revisions) { r in NavigationLink(value: DrawingLink(id: r.id)) { DrawingRow(drawing: r) } }
+                    if d.fileID != nil && revisions.contains(where: { $0.fileID != nil }) {
+                        Button { comparing = true } label: { Label("Compare revisions", systemImage: Pro.Feature.compare.symbol) }
+                    }
                 }
             }
             if d.fileID != nil || !store.archive.pins(on: id).isEmpty { PinsSection(drawingID: id) }
@@ -179,6 +184,9 @@ struct DrawingDetailView: View {
         .toolbar { Button("Edit") { editing = d } }
         .recordWindowButton(RecordLink(.drawing, id))
         .sheet(item: $editing) { DrawingEditor(drawing: $0) }
+        .sheet(isPresented: $comparing) {
+            if pro.isPro { CompareRevisionsView(drawingID: id) } else { PaywallView(reason: .compare) }
+        }
     }
 }
 

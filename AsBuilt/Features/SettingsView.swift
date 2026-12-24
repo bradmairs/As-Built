@@ -108,10 +108,11 @@ struct SettingsView: View {
                 csvLink("Files (CSV)", "Files.csv", CSV.files(store.archive))
                 csvLink("Inspections (CSV)", "Inspections.csv", CSV.inspections(store.archive))
                 ExportArchiveButton()
+                RestoreArchiveButton()
             } header: {
                 Text("Export")
             } footer: {
-                Text("The whole archive as one zip: the registers, and every photo, video and file in a folder for its asset. A copy for safe keeping or to take elsewhere; it doesn't change anything here.")
+                Text("The whole archive as one zip: the registers, and every photo, video and file in a folder for its asset. Keep it as a backup: Restore puts back anything in it that's missing here, and never changes what is here.")
             }
 
             Section {
@@ -269,14 +270,46 @@ struct ExportArchiveButton: View {
         defer { try? handle.close() }
         var zip = Zip.Writer { try handle.write(contentsOf: $0) }
         var missing = 0
+        var names: [ID: String] = [:]
         for c in plan.csv { try zip.add(c.name, Data(c.text.utf8)) }
         for e in plan.entries {
             try autoreleasepool {
-                if let data = store.data(for: e.id) { try zip.add(e.name, data, modified: e.modified) } else { missing += 1 }
+                if let data = store.data(for: e.id) { try zip.add(e.name, data, modified: e.modified); names[e.id] = e.name } else { missing += 1 }
             }
         }
+        try zip.add(Backup.fileName, try Backup(of: store.archive, names: names).data())
         try zip.finish()
         return missing
+    }
+}
+
+/// Puts back what's in an "Everything" zip and missing here (0.13).
+struct RestoreArchiveButton: View {
+    @Environment(Store.self) private var store
+    @State private var choosing = false
+    @State private var working = false
+    @State private var progress = 0.0
+    @State private var outcome: String?
+
+    var body: some View {
+        Button { choosing = true } label: {
+            HStack {
+                Label(working ? "Restoring…" : "Restore from a zip", systemImage: "arrow.counterclockwise")
+                if working { Spacer(); ProgressView(value: progress).frame(maxWidth: 120) }
+            }
+        }
+        .disabled(working)
+        .fileImporter(isPresented: $choosing, allowedContentTypes: [.zip]) { result in
+            guard case .success(let url) = result else { return }
+            working = true
+            outcome = nil
+            progress = 0
+            Task {
+                outcome = await Importer(store: store).restore(from: url) { progress = $0 }
+                working = false
+            }
+        }
+        if let outcome { Text(outcome).font(.caption).foregroundStyle(.secondary) }
     }
 }
 

@@ -42,14 +42,14 @@ extension Archive {
     /// What a scanned label is for: one of As-Built's own links, or the web app's `<address>/assets/<id>`, if it's here.
     public func scanned(_ text: String) -> RecordLink? {
         guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)), let scheme = url.scheme?.lowercased() else { return nil }
-        var link: RecordLink?
+        var found: RecordLink?
         if ["asbuilt", "asbuiltsiris"].contains(scheme), let kind = url.host.flatMap({ RecordLink.Kind(rawValue: $0.lowercased()) }) {
-            link = RecordLink(kind, url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+            found = RecordLink(kind, url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
         } else if ["http", "https"].contains(scheme) {
             let parts = url.path.split(separator: "/").map(String.init)
-            if parts.count >= 2, parts[parts.count - 2] == "assets" { link = RecordLink(.asset, parts[parts.count - 1]) }
+            if parts.count >= 2, parts[parts.count - 2] == "assets" { found = RecordLink(.asset, parts[parts.count - 1]) }
         }
-        guard let link else { return nil }
+        guard let link = found else { return nil }
         let here: Bool
         switch link.kind {
         case .asset: here = asset(link.id) != nil

@@ -1,6 +1,6 @@
 # Parity with the Engineering Archive web app
 
-As-Built **0.12.0** covers Engineering Archive **2.9.0**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
+As-Built **0.13.0** covers Engineering Archive **2.9.0**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
 equivalent without a server (why). Update this table in every port (docs/porting.md).
 
 | Web app | As-Built | Notes |
@@ -29,6 +29,6 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Site visit reports | ✅ Pro | Drafted by the assistant from a visit's photos and notes, saved to the asset. |
 | Upload from phone | ✅ | Camera, Photos, Files/Finder. |
 | Sign in, two-factor, users and roles, sessions, audit log | 🚫 | No account: the archive is the person's own, protected by their device and Apple ID. Sharing with a team is Pro (iCloud sharing). |
-| Integrations (API keys), backup, server settings | 🚫 | No server. iCloud keeps the copy; Settings → Export → Everything (zip) is a copy to keep. |
+| Integrations (API keys), backup, server settings | 🚫 | No server. iCloud keeps the copy; Settings → Export → Everything (zip) is a backup, and Restore puts back what's missing from one. |
 | Public share page | 🟡 Pro | An asset dossier (one PDF: details, inspection, parts, drawing and file registers, photos, current drawings), made on the device and sent with the share sheet. ⏳ iCloud sharing. |
 | Demo data | ✅ | A water utility's archive (17 assets, 45 photos, 15 drawings and a set, revisions, saved search) with drawn photos, sheets and documents, removable in one tap. |

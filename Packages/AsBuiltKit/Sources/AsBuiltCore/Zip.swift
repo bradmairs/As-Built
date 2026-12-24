@@ -140,6 +140,68 @@ public enum Zip {
     }
 }
 
+/// Reads files out of a zip by name, its own exports and other people's. Anything damaged or encrypted reads as nothing.
+public struct ZipReader: Sendable {
+    private struct Entry: Sendable { let method: Int, packed: Int, size: Int, header: Int }
+    private let bytes: Data
+    private var entries: [String: Entry] = [:]
+    public var names: [String] { Array(entries.keys) }
+
+    private func number(_ at: Int, _ count: Int) -> Int? {
+        guard at >= 0, at <= bytes.count - count else { return nil }
+        var n: UInt64 = 0
+        for i in 0..<count { n |= UInt64(bytes[at + i]) << UInt64(8 * i) }
+        return Int(exactly: n)
+    }
+
+    public init(_ data: Data) {
+        bytes = data.startIndex == 0 ? data : Data(data)
+        // The directory is at the end, found from a record that may have a comment after it.
+        var end = bytes.count - 22
+        let stop = max(0, end - 65_535)
+        while end >= stop, number(end, 4) != 0x0605_4b50 { end -= 1 }
+        guard end >= stop, var count = number(end + 10, 2), var at = number(end + 16, 4) else { return }
+        // ZIP64: the real numbers are in a record of their own, which another points to.
+        if number(end - 20, 4) == 0x0706_4b50, let big = number(end - 12, 8), number(big, 4) == 0x0606_4b50,
+           let n = number(big + 32, 8), let from = number(big + 48, 8) { count = n; at = from }
+        for _ in 0..<min(count, bytes.count / 46) {
+            guard number(at, 4) == 0x0201_4b50, let flags = number(at + 8, 2), let method = number(at + 10, 2), var packed = number(at + 20, 4),
+                  var size = number(at + 24, 4), let n = number(at + 28, 2), let extra = number(at + 30, 2), let comment = number(at + 32, 2),
+                  var header = number(at + 42, 4), at + 46 + n + extra <= bytes.count else { return }
+            // ZIP64: whichever of these didn't fit, in this order.
+            var e = at + 46 + n
+            while e + 4 <= at + 46 + n + extra, let id = number(e, 2), let length = number(e + 2, 2) {
+                if id == 1 {
+                    var v = e + 4
+                    if size == 0xFFFF_FFFF { size = number(v, 8) ?? -1; v += 8 }
+                    if packed == 0xFFFF_FFFF { packed = number(v, 8) ?? -1; v += 8 }
+                    if header == 0xFFFF_FFFF { header = number(v, 8) ?? -1 }
+                }
+                e += 4 + length
+            }
+            if flags & 1 == 0, size >= 0, packed >= 0 {
+                entries[String(decoding: bytes[(at + 46)..<(at + 46 + n)], as: UTF8.self)] = Entry(method: method, packed: packed, size: size, header: header)
+            }
+            at += 46 + n + extra + comment
+        }
+    }
+
+    /// One file. `inflate` undoes its compression (raw deflate), given the size it should come to. One that says it's
+    /// bigger than `largest` is refused: a small zip can claim anything.
+    public func data(_ name: String, largest: Int = .max, inflate: (Data, Int) -> Data?) -> Data? {
+        guard let e = entries[name], e.size <= largest, number(e.header, 4) == 0x0403_4b50,
+              let n = number(e.header + 26, 2), let extra = number(e.header + 28, 2) else { return nil }
+        let from = e.header + 30 + n + extra
+        guard e.packed <= bytes.count - from else { return nil }
+        let packed = bytes.subdata(in: from..<(from + e.packed))
+        switch e.method {
+        case 0: return packed.count == e.size ? packed : nil
+        case 8: return inflate(packed, e.size).flatMap { $0.count == e.size ? $0 : nil }
+        default: return nil
+        }
+    }
+}
+
 extension Data {
     // Little-endian writers for the ZIP records.
     fileprivate mutating func le16(_ v: UInt16) { Swift.withUnsafeBytes(of: v.littleEndian) { append(contentsOf: $0) } }
