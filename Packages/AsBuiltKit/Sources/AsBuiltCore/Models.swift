@@ -125,6 +125,8 @@ public struct MediaItem: Record, Hashable, Identifiable {
     public var tags: [String] = []
     public var caption: String?
     public var deletedAt: Date?
+    /// 0.14: the photo this is a marked-up copy of.
+    public var markupOf: ID?
 
     public init(id: ID = newID(), fileName: String, kind: MediaKind, fileSize: Int = 0, checksum: String = "",
                 capturedAt: Date? = nil, importedAt: Date = Date()) {
@@ -155,6 +157,8 @@ public struct FileDocument: Record, Hashable, Identifiable {
     /// Text read from the file on the device (a PDF's text, or OCR of a scan or picture).
     public var text: String?
     public var deletedAt: Date?
+    /// 0.14: the file this is a marked-up copy of.
+    public var markupOf: ID?
 
     public init(id: ID = newID(), fileName: String, fileSize: Int = 0, checksum: String = "", importedAt: Date = Date()) {
         self.id = id; self.fileName = fileName; self.fileSize = fileSize; self.checksum = checksum

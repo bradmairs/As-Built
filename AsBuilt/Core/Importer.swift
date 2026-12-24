@@ -43,8 +43,7 @@ enum Thumbnails {
         return jpeg(frame.image)
     }
 
-    /// A page of a PDF drawn as a picture (for a thumbnail, or for OCR when the page has no text).
-    /// A page as it's seen: turned the way it says (many CAD sheets are stored on their side), and cropped.
+    /// A page of a PDF drawn as a picture (for a thumbnail, or for OCR when the page has no text), as it's seen: turned the way it says (many CAD sheets are stored on their side), and cropped.
     static func render(_ page: PDFPage, maxPixels: CGFloat) -> CGImage? {
         guard let size = pageSize(page) else { return nil }
         let scale = maxPixels / max(size.width, size.height)
@@ -61,17 +60,21 @@ enum Thumbnails {
 
     /// The page filling a picture of this size.
     static func render(_ page: PDFPage, width w: Int, height h: Int) -> CGImage? {
-        guard let ref = page.pageRef, let size = pageSize(page) else { return nil }
-        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+        guard let size = pageSize(page), let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
         ctx.scaleBy(x: CGFloat(w) / size.width, y: CGFloat(h) / size.height)
-        // Turns and crops it. It never makes a page bigger, so the scale above does that.
+        draw(page, in: ctx, size: size)
+        return ctx.makeImage()
+    }
+
+    /// The page at its own size (`pageSize`), turned and cropped. This never makes a page bigger: scale the context for that.
+    static func draw(_ page: PDFPage, in ctx: CGContext, size: CGSize) {
+        guard let ref = page.pageRef else { return }
         ctx.concatenate(ref.getDrawingTransform(.cropBox, rect: CGRect(origin: .zero, size: size), rotate: 0, preserveAspectRatio: true))
         ctx.clip(to: ref.getBoxRect(.cropBox))
         ctx.drawPDFPage(ref)
-        return ctx.makeImage()
     }
 }
 

@@ -173,6 +173,7 @@ struct DrawingDetailView: View {
                 }
             }
             if d.fileID != nil || !store.archive.pins(on: id).isEmpty { PinsSection(drawingID: id) }
+            if let f = d.fileID, store.archive.files[f] != nil { MarkupSection(target: MarkupTarget(kind: .file, id: f)) }
             Section("Notes") { NotesList(assetID: nil, drawingID: id) }
             Section {
                 Button("Move to Trash", role: .destructive) { store.change { $0.trash(drawing: id) }; dismiss() }

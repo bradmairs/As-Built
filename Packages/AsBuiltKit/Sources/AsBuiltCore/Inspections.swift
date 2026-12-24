@@ -105,6 +105,8 @@ public struct Inspection: Record, Hashable, Identifiable {
     public var condition: Int?
     /// 0.11: photos of the asset that go with the whole inspection (a check has its own).
     public var photoIDs: [ID] = []
+    /// 0.14: signed by whoever did it, on screen. It goes on the report.
+    public var signature: Markup?
 
     public var isFinished: Bool { finishedAt != nil }
     public var date: Date { finishedAt ?? startedAt }
@@ -274,6 +276,7 @@ extension Archive {
         let day = String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
         var lines = ["\(i.name) inspection of \(name), \(day)", i.summary]
         if let who = i.inspector { lines.append("Inspected by \(who)") }
+        if i.signature?.isEmpty == false { lines.append("Signed") }
         lines += i.items.map { item in
             "\(item.resultLabel): \(item.text)" + (item.note.map { ". \($0)" } ?? "")
         }

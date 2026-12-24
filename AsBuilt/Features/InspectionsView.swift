@@ -155,6 +155,7 @@ struct InspectionView: View {
             InspectionItemSection(item: item, assetID: i.wrappedValue.assetID)
         }
         Section("Notes") { TextField("Anything else", text: Binding(optional: i.notes), axis: .vertical) }
+        Section("Signature") { SignaturePad(signature: i.signature) }
         Section { Button("Delete this inspection", role: .destructive) { confirmingDelete = true } }
     }
 
@@ -165,6 +166,12 @@ struct InspectionView: View {
             InfoRow("Inspected by", i.inspector)
             LabeledContent("Result", value: i.summary)
             if let n = i.notes { Text(n) }
+            if let s = i.signature, !s.isEmpty {
+                Canvas { c, size in c.withCGContext { MarkupDrawing.draw(s, in: $0, size: size) } }
+                    .aspectRatio(SignaturePad.aspect, contentMode: .fit).frame(maxWidth: 240)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityLabel("Signed")
+            }
         }
         Section("Report") {
             if let f = i.reportFileID, let file = store.archive.files[f], file.deletedAt == nil {

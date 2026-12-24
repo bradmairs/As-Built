@@ -47,6 +47,8 @@ struct MediaDetailView: View {
                 .listRowInsets(EdgeInsets())
             }
 
+            if m.kind == .photo { MarkupSection(target: MarkupTarget(kind: .photo, id: id)) }
+
             Section("Filed on") {
                 Button {
                     picking = true

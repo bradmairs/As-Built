@@ -145,6 +145,7 @@ struct FileDetailView: View {
                 }))
                 if f.needsReview { Button("Mark reviewed") { store.change { $0.files[id]?.needsReview = false } } }
             }
+            if f.fileExtension == "pdf" || FileCategory.isPicture(f.fileName) { MarkupSection(target: MarkupTarget(kind: .file, id: id)) }
             FileAssistantSection(id: id)
             Section("Notes") {
                 TextField("Notes", text: Binding(get: { f.notes ?? "" }, set: { v in
