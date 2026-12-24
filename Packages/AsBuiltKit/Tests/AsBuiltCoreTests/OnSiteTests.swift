@@ -104,6 +104,51 @@ final class OnSiteTests: XCTestCase {
         XCTAssertNil(r.snippets["e"], "its title says why")
     }
 
+    // MARK: Big archives
+
+    func testNamesStayInOrderHoweverTheyChange() {
+        var a = Archive(), rng = SystemRandomNumberGenerator()
+        func check(_ at: Int) {
+            let expected = a.assets.values.filter { $0.deletedAt == nil }.sorted { NameOrder.before(($0.name, $0.id), ($1.name, $1.id)) }
+            XCTAssertEqual(a.liveAssets, expected, "\(at)")
+        }
+        for i in 0..<400 {
+            let id = "n\(Int.random(in: 0..<60, using: &rng))", name = "Pump \(Int.random(in: 0..<30, using: &rng))"
+            switch i % 4 {
+            case 0, 1: a.assets[id] = Asset(id: id, name: name)
+            case 2:
+                let live = a.assets[id]?.deletedAt == nil
+                a.assets[id]?.deletedAt = live ? Date() : nil
+            default: a.assets[id] = nil
+            }
+            check(i)
+            if i % 50 == 0 { var other = Archive(); other.assets["n1"] = Asset(id: "n1", name: "Another archive"); XCTAssertEqual(other.liveAssets.count, 1) }
+        }
+        var b = Archive()
+        for n in ["Pump 10", "Pump 2", "pump 1"] { b.assets[n] = Asset(id: n, name: n); b.assets[n]!.parentID = "top" }
+        b.assets["top"] = Asset(id: "top", name: "Top")
+        XCTAssertEqual(b.liveAssets.map(\.name), ["pump 1", "Pump 2", "Pump 10", "Top"])
+        XCTAssertEqual(b.children(of: "top").map(\.name), ["pump 1", "Pump 2", "Pump 10"])
+    }
+
+    func testLoops() {
+        var a = Archive()
+        for (id, parent) in [("a", nil), ("b", "a"), ("c", "b"), ("x", "y"), ("y", "x")] as [(String, String?)] { a.assets[id] = Asset(id: id, name: id, parentID: parent) }
+        XCTAssertTrue(a.wouldLoop(asset: "a", parent: "c")); XCTAssertTrue(a.wouldLoop(asset: "a", parent: "a"))
+        XCTAssertFalse(a.wouldLoop(asset: "c", parent: "a")); XCTAssertFalse(a.wouldLoop(asset: "a", parent: nil))
+        XCTAssertFalse(a.wouldLoop(asset: "a", parent: "x"), "one already going round is no reason to hang")
+    }
+
+    func testALongRegisterImportsQuickly() {
+        var a = Archive()
+        let csv = "name,parent\n" + (0..<3_000).map { "Asset \($0),\($0 > 9 ? "Asset \($0 / 10)" : "")" }.joined(separator: "\n")
+        let start = Date()
+        XCTAssertEqual(a.importAssets(csv: csv).created, 3_000)
+        XCTAssertEqual(a.importAssets(csv: csv).updated, 3_000)
+        XCTAssertEqual(a.path(of: a.liveAssets.first { $0.name == "Asset 2999" }!.id), "Asset 2 › Asset 29 › Asset 299 › Asset 2999")
+        XCTAssertLessThan(Date().timeIntervalSince(start), 20, "it took minutes")
+    }
+
     func testLongDocumentsAreSearchedLikeShortOnes() {
         let long = String(repeating: "Filler text ", count: 1_000) + "Résumé\nof DEFECTS"
         for _ in 0..<2 { // the second time from what's kept

@@ -39,12 +39,12 @@ public struct Archive: Codable, Hashable, Sendable {
     // MARK: Live records (not in the Trash)
 
     public var liveAssets: [Asset] {
-        assets.values.filter { $0.deletedAt == nil }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        NameOrder.assets.sorted(assets.values.filter { $0.deletedAt == nil }) { $0.name }
     }
     public var liveMedia: [MediaItem] { media.values.filter { $0.deletedAt == nil }.sorted { $0.date > $1.date } }
     public var liveFiles: [FileDocument] { files.values.filter { $0.deletedAt == nil }.sorted { $0.modifiedAt > $1.modifiedAt } }
     public var liveDrawings: [Drawing] {
-        drawings.values.filter { $0.deletedAt == nil }.sorted { ($0.number ?? $0.title).localizedStandardCompare($1.number ?? $1.title) == .orderedAscending }
+        NameOrder.drawings.sorted(drawings.values.filter { $0.deletedAt == nil }) { $0.number ?? $0.title }
     }
     public var sortedTypes: [AssetType] { assetTypes.values.sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending } }
 
@@ -53,7 +53,9 @@ public struct Archive: Codable, Hashable, Sendable {
 
     // MARK: Asset tree
 
-    public func children(of id: ID) -> [Asset] { liveAssets.filter { $0.parentID == id } }
+    public func children(of id: ID) -> [Asset] {
+        assets.values.filter { $0.parentID == id && $0.deletedAt == nil }.sorted { NameOrder.before(($0.name, $0.id), ($1.name, $1.id)) }
+    }
 
     /// The asset and every asset under it.
     public func subtree(of id: ID) -> Set<ID> {
@@ -69,8 +71,12 @@ public struct Archive: Codable, Hashable, Sendable {
 
     /// Whether making `parent` the parent of `asset` would put it inside itself.
     public func wouldLoop(asset: ID, parent: ID?) -> Bool {
-        guard let parent else { return false }
-        return subtree(of: asset).contains(parent)
+        var cursor = parent, seen: Set<ID> = []
+        while let id = cursor, seen.insert(id).inserted {
+            if id == asset { return true }
+            cursor = self.asset(id)?.parentID
+        }
+        return false
     }
 
     /// "Reservoir 2 › Inlet valve chamber"
@@ -93,7 +99,8 @@ public struct Archive: Codable, Hashable, Sendable {
     /// Drawings linked to the asset, or to its type.
     public func drawings(for assetID: ID) -> [Drawing] {
         let typeID = assets[assetID]?.typeID
-        return liveDrawings.filter { $0.assetIDs.contains(assetID) || (typeID.map($0.assetTypeIDs.contains) ?? false) }
+        return drawings.values.filter { $0.deletedAt == nil && ($0.assetIDs.contains(assetID) || (typeID.map($0.assetTypeIDs.contains) ?? false)) }
+            .sorted { NameOrder.before(($0.number ?? $0.title, $0.id), ($1.number ?? $1.title, $1.id)) }
     }
     public func notes(assetID: ID? = nil, drawingID: ID? = nil) -> [NoteLink] {
         notes.values.filter { ($0.assetID != nil && $0.assetID == assetID) || ($0.drawingID != nil && $0.drawingID == drawingID) }
@@ -155,12 +162,14 @@ public struct Archive: Codable, Hashable, Sendable {
     /// Assets with an inspection interval, soonest due first. Due = the last inspection (or when the asset was added)
     /// plus the interval.
     public func inspectionsDue(now: Date = Date()) -> [InspectionDue] {
-        liveAssets.compactMap { a -> InspectionDue? in
-            guard let days = a.inspectionIntervalDays, days > 0 else { return nil }
-            let due = (a.lastInspectedAt ?? a.createdAt).addingTimeInterval(Double(days) * 86_400)
-            return InspectionDue(id: a.id, name: a.name, intervalDays: days, lastInspectedAt: a.lastInspectedAt, dueAt: due, overdue: due < now)
-        }
-        .sorted { $0.dueAt < $1.dueAt }
+        liveAssets.compactMap { inspectionDue(for: $0, now: now) }.sorted { $0.dueAt < $1.dueAt }
+    }
+
+    /// One asset's, or nil when it has no interval.
+    public func inspectionDue(for a: Asset, now: Date = Date()) -> InspectionDue? {
+        guard a.deletedAt == nil, let days = a.inspectionIntervalDays, days > 0 else { return nil }
+        let due = (a.lastInspectedAt ?? a.createdAt).addingTimeInterval(Double(days) * 86_400)
+        return InspectionDue(id: a.id, name: a.name, intervalDays: days, lastInspectedAt: a.lastInspectedAt, dueAt: due, overdue: due < now)
     }
 
     public mutating func markInspected(_ id: ID, at date: Date = Date()) {
@@ -379,6 +388,43 @@ public enum Search {
     }
 
     static func fold(_ s: String) -> String { s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX")) }
+}
+
+/// Sorts by name the way people expect ("Pump 2" before "Pump 10"), which is slow, so the order is remembered: a list
+/// whose names haven't changed since is put back in it without comparing them again.
+final class NameOrder: @unchecked Sendable {
+    static let assets = NameOrder(), drawings = NameOrder()
+    private let lock = NSLock()
+    private var known: [ID: (name: String, place: Int)] = [:]
+
+    /// By name, and by ID when the names are the same, so the order never changes by itself.
+    static func before(_ a: (name: String, id: ID), _ b: (name: String, id: ID)) -> Bool {
+        switch a.name.localizedStandardCompare(b.name) {
+        case .orderedAscending: return true
+        case .orderedDescending: return false
+        case .orderedSame: return a.id < b.id
+        }
+    }
+
+    func sorted<T: Identifiable>(_ items: [T], name: (T) -> String) -> [T] where T.ID == ID {
+        lock.lock()
+        let known = self.known
+        lock.unlock()
+        var places: [(place: Int, item: T)] = []
+        places.reserveCapacity(items.count)
+        for item in items {
+            guard let k = known[item.id], k.name == name(item) else { places = []; break }
+            places.append((k.place, item))
+        }
+        if places.count == items.count { return places.sorted { $0.place < $1.place }.map(\.item) }
+        let named = items.map { (key: (name: name($0), id: $0.id), item: $0) }.sorted { Self.before($0.key, $1.key) }
+        var next: [ID: (name: String, place: Int)] = [:]
+        for (i, n) in named.enumerated() { next[n.key.id] = (n.key.name, i) }
+        lock.lock()
+        self.known = next
+        lock.unlock()
+        return named.map(\.item)
+    }
 }
 
 /// Documents' text made ready to search and kept, so typing a search doesn't fold every long document again at each letter.

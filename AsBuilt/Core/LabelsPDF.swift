@@ -39,10 +39,10 @@ enum LabelsPDF {
 
     private static func draw(_ label: Label, in r: CGRect, ctx: CGContext, images: CIContext) {
         let side = min(r.height, r.width * 0.45)
-        if let code = code(label.link.absoluteString, images: images) {
+        if let qr = code(label.link.absoluteString, images: images) {
             ctx.saveGState()
             ctx.interpolationQuality = .none
-            ctx.draw(code, in: CGRect(x: r.minX, y: r.midY - side / 2, width: side, height: side))
+            ctx.draw(qr, in: CGRect(x: r.minX, y: r.midY - side / 2, width: side, height: side))
             ctx.restoreGState()
         }
         let words = CGRect(x: r.minX + side + 8, y: r.minY, width: r.width - side - 8, height: r.height)

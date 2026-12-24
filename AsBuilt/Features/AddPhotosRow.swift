@@ -17,6 +17,8 @@ struct AddPhotosRow: View {
     @State private var note: String?
     @State private var showingCamera = false
 
+    private var kinds: PHPickerFilter { videos ? .any(of: [.images, .videos]) : .images }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -29,7 +31,7 @@ struct AddPhotosRow: View {
                     Spacer()
                 }
                 #endif
-                PhotosPicker(selection: $picked, matching: videos ? .any(of: [.images, .videos]) : .images) { Label("Add photos", systemImage: "photo.badge.plus") }
+                PhotosPicker(selection: $picked, matching: kinds) { Label("Add photos", systemImage: "photo.badge.plus") }
                 if working { ProgressView().controlSize(.small) }
             }
             .buttonStyle(.borderless)

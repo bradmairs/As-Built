@@ -50,7 +50,7 @@ extension Archive {
         if let lat = a.latitude, let lon = a.longitude { add("Location", String(format: "%.5f, %.5f", lat, lon)) }
         if let days = a.inspectionIntervalDays, days > 0 { add("Inspection interval", "Every \(days) days") }
         d.notes = a.notes?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
-        d.inspection = inspectionsDue(now: now).first { $0.id == assetID }
+        d.inspection = assets[assetID].flatMap { inspectionDue(for: $0, now: now) }
 
         d.parts = liveAssets.filter { tree.contains($0.id) && $0.id != assetID }
             .sorted { path(of: $0.id).localizedStandardCompare(path(of: $1.id)) == .orderedAscending }

@@ -103,7 +103,7 @@ struct AssetDetailView: View {
         let media = store.archive.media(on: id, includingChildren: includeChildren)
         let files = store.archive.files(on: id)
         let drawings = store.archive.drawings(for: id)
-        let due = store.archive.inspectionsDue().first { $0.id == id }
+        let due = store.archive.asset(id).flatMap { store.archive.inspectionDue(for: $0) }
         return GlassList {
             Section {
                 AssetHero(asset: a, photos: media.count, drawings: drawings.count, files: files.count)

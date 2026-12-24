@@ -57,7 +57,7 @@ public enum AssistantContext {
         if let addr = a.address { parts.append("at \(addr)") }
         if let i = a.inspectionIntervalDays {
             parts.append("inspected every \(i) days, last \(day(a.lastInspectedAt))")
-            if let due = archive.inspectionsDue(now: now).first(where: { $0.id == a.id }) {
+            if let due = archive.inspectionDue(for: a, now: now) {
                 parts.append(due.overdue ? "OVERDUE since \(day(due.dueAt))" : "next due \(day(due.dueAt))")
             }
         }

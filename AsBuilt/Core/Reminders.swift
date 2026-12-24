@@ -11,7 +11,7 @@ final class Reminders: NSObject {
     private static let toldKey = "reminders.told"
 
     /// Opens what a tapped notification is about. One tapped before the window was ready waits here.
-    var open: ((RecordLink) -> Void)? { didSet { if let waiting, let open { self.waiting = nil; open(waiting) } } }
+    var open: (@MainActor (RecordLink) -> Void)? { didSet { if let waiting, let open { self.waiting = nil; open(waiting) } } }
     private var waiting: RecordLink?
     private var working: Task<Void, Never>?
 
@@ -61,14 +61,17 @@ final class Reminders: NSObject {
     }
 }
 
+// With completion handlers, not async: the async ones can finish off the main thread, which the system doesn't allow.
 extension Reminders: UNUserNotificationCenterDelegate {
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list]
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        done([.banner, .list])
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler done: @escaping () -> Void) {
         let text = response.notification.request.content.userInfo["link"] as? String
-        guard let link = text.flatMap({ RecordLink(identifier: $0) }) else { return }
-        await tapped(link)
+        if let link = text.flatMap({ RecordLink(identifier: $0) }) { Task { @MainActor in Reminders.shared.tapped(link) } }
+        done()
     }
 }
