@@ -1,6 +1,44 @@
 {
  "versions": [
   {
+   "version": "0.12.0",
+   "summary": "Labels to scan on site, reminders, and search that reads whole documents.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**QR labels (Pro).** Print a label for each asset on a sheet of sticky labels, starting partway through a used sheet if you like. Scan one with the camera, or with Scan a label in Assets and Search, to open that asset. Scanning is free, and labels printed from the Engineering Archive work too.",
+     "art": "labels"
+    },
+    {
+     "kind": "new",
+     "text": "**Inspection reminders.** A notification at 9 in the morning of the day an inspection falls due, once for each. Turn it on in Settings. It's made on your device; nothing is sent anywhere.",
+     "art": "reminders"
+    },
+    {
+     "kind": "new",
+     "text": "**Search reads whole documents.** Every page of a long manual, and Word, Excel and PowerPoint files, with the words around each match. Files you already have are read again by themselves.",
+     "art": "search-inside"
+    },
+    {
+     "kind": "new",
+     "text": "**Add photos from an asset's page.** Take or choose photos and videos right there, and while recording an inspection.",
+     "art": "add-photos"
+    },
+    {
+     "kind": "changed",
+     "text": "Quicker with a big archive: long lists of assets scroll without sorting everything again for each row, a long asset register imports in seconds, and search doesn't hold up typing."
+    },
+    {
+     "kind": "changed",
+     "text": "Photos taken in the app are named after their asset and when they were taken."
+    },
+    {
+     "kind": "fixed",
+     "text": "A photo with no date inside uses its file's date, not the day it was added."
+    }
+   ]
+  },
+  {
    "version": "0.11.0",
    "summary": "A history of every inspection, and notes pinned to drawings.",
    "items": [

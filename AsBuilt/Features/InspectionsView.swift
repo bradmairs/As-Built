@@ -1,6 +1,5 @@
 import AsBuiltCore
 import PDFKit
-import PhotosUI
 import SwiftUI
 
 /// On an asset (0.8, Pro): start a checklist, carry on with one, and look back at finished ones. What's been recorded
@@ -255,9 +254,6 @@ private struct InspectionItemSection: View {
     @Environment(Store.self) private var store
     @Binding var item: Inspection.Item
     let assetID: ID
-    @State private var picked: [PhotosPickerItem] = []
-    @State private var adding = false
-    @State private var showingCamera = false
 
     var body: some View {
         Section {
@@ -269,49 +265,7 @@ private struct InspectionItemSection: View {
             .labelsHidden()
             TextField("Note", text: Binding(optional: $item.note), axis: .vertical)
             PhotoStrip(photos: store.archive.photos(of: item))
-            HStack {
-                #if os(iOS)
-                if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                    Button { showingCamera = true } label: { Label("Take a photo", systemImage: "camera") }
-                        .fullScreenCover(isPresented: $showingCamera) {
-                            CameraView { data in
-                                add([(data, FileNames.capture(asset: store.archive.asset(assetID)?.name, date: Date()) + ".jpg")])
-                            }.ignoresSafeArea()
-                        }
-                    Spacer()
-                }
-                #endif
-                PhotosPicker(selection: $picked, matching: .images) { Label("Add photos", systemImage: "photo.badge.plus") }
-                if adding { ProgressView() }
-            }
-            .buttonStyle(.borderless)
-        }
-        .onChange(of: picked) { _, items in
-            guard !items.isEmpty else { return }
-            picked = []
-            adding = true
-            Task {
-                var loaded: [(Data, String)] = []
-                for p in items {
-                    guard let data = try? await p.loadTransferable(type: Data.self) else { continue }
-                    loaded.append((data, "Photo." + (p.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg")))
-                }
-                add(loaded)
-            }
-        }
-    }
-
-    private func add(_ photos: [(Data, String)]) {
-        adding = true
-        Task {
-            for (data, name) in photos {
-                switch await Importer(store: store).addMedia(data, fileName: name, assetID: assetID) {
-                case .added(let id), .duplicate(existing: let id):
-                    if !item.photoIDs.contains(id) { item.photoIDs.append(id) }
-                case .unsupported: break
-                }
-            }
-            adding = false
+            AddPhotosRow(assetID: assetID) { id in if !item.photoIDs.contains(id) { item.photoIDs.append(id) } }
         }
     }
 }

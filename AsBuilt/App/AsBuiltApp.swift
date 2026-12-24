@@ -1,8 +1,11 @@
 import AsBuiltCore
 import SwiftUI
+import UserNotifications
 
 @main
 struct AsBuiltApp: App {
+    init() { UNUserNotificationCenter.current().delegate = Reminders.shared }
+
     @State private var store = Store()
     @State private var pro = ProStore()
     @State private var assistant = AssistantModel()

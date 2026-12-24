@@ -1,6 +1,6 @@
 # Parity with the Engineering Archive web app
 
-As-Built **0.11.0** covers Engineering Archive **2.4.2**, and the inspection history and pins of 2.7 and 2.8, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
+As-Built **0.12.0** covers Engineering Archive **2.9.0**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
 equivalent without a server (why). Update this table in every port (docs/porting.md).
 
 | Web app | As-Built | Notes |
@@ -18,8 +18,9 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Files | ✅ | Import, text inside (PDF text, OCR), category, asset, revision label, revision chains, notes, review (one at a time or in bulk: mark reviewed, file on an asset), rename, view full screen, download, share/open, trash. Pro: suggested names and summaries from the assistant (text only). |
 | Drawings and drawing sets | ✅ | Register, discipline/status filters, group by set, detail, revisions, applies-to assets and types, new/edit, PDF set split with title-block reading, sheets viewed full screen (vector, zoomable) and downloaded, drawings made from files typed Drawing, empty fields filled from the title block. Pro: the assistant reads a sheet into its empty fields and names a set (text only). |
 | Pins on drawings (2.8) | ✅ | A note or photo on a spot of a sheet, numbered, resolved, found by search. |
-| QR labels (2.7), overdue notifications (2.5) | ⏳ | Next. |
-| Search | ✅ | Every word across assets, photos, files (incl. text inside) and drawings. |
+| QR labels (2.7) | ✅ | Pro: a PDF for common label sheets. Scanning is free, in the app or with the camera, and the web app's labels work too. |
+| Overdue notifications (2.5) | ✅ | Local notifications, once per due date, off until turned on in Settings. |
+| Search | ✅ | Every word across assets, photos, files (incl. the text inside PDFs, Word, Excel and PowerPoint, up to 200,000 characters) and drawings, with the words around each match. |
 | Obsidian note links | ✅ | Add, open and remove, on assets and drawings. |
 | Duplicates | ✅ | Groups by checksum, keep oldest, trash extras. |
 | Trash | ✅ | Restore, empty, kept for a set number of days. |

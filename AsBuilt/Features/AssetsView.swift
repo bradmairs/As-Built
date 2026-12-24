@@ -44,6 +44,10 @@ struct AssetsView: View {
         .searchable(text: $query)
         .navigationTitle("Assets")
         .toolbar {
+            #if os(iOS)
+            ToolbarItem { ScanLabelButton() }
+            #endif
+            ToolbarItem { LabelsButton(title: "Print QR labels") }
             ToolbarItem {
                 Button { showingTypes = true } label: { Label("Edit types", systemImage: "tag") }
             }
@@ -99,7 +103,7 @@ struct AssetDetailView: View {
         let media = store.archive.media(on: id, includingChildren: includeChildren)
         let files = store.archive.files(on: id)
         let drawings = store.archive.drawings(for: id)
-        let due = store.archive.inspectionsDue().first { $0.id == id }
+        let due = store.archive.asset(id).flatMap { store.archive.inspectionDue(for: $0) }
         return GlassList {
             Section {
                 AssetHero(asset: a, photos: media.count, drawings: drawings.count, files: files.count)
@@ -153,7 +157,9 @@ struct AssetDetailView: View {
             Section {
                 if media.isEmpty {
                     Text("No photos yet").foregroundStyle(.secondary)
-                } else {
+                }
+                AddPhotosRow(assetID: id, videos: true)
+                if !media.isEmpty {
                     LazyVGrid(columns: ScaledGrid.columns(130, scale: gridScale, spacing: 10), spacing: 10) {
                         ForEach(media.prefix(60)) { m in
                             NavigationLink(value: MediaLink(id: m.id)) { MediaCard(item: m) }
@@ -209,6 +215,7 @@ struct AssetDetailView: View {
             Section {
                 if pro.isPro {
                     Button { drafting = true } label: { Label("Draft a site visit report", systemImage: Pro.Feature.report.symbol) }
+                    LabelsButton(assets: [id], title: "Print a QR label")
                     Button { makingDossier = true } label: { Label("Make an asset dossier (PDF)", systemImage: Pro.Feature.dossier.symbol) }
                 } else {
                     ProLock(feature: .report).listRowInsets(EdgeInsets())

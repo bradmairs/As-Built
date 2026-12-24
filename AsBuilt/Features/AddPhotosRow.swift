@@ -1,0 +1,83 @@
+import AsBuiltCore
+import PhotosUI
+import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+
+/// "Take a photo" and "Add photos", filed straight onto an asset (0.12): on its page, and while inspecting it.
+struct AddPhotosRow: View {
+    @Environment(Store.self) private var store
+    let assetID: ID
+    var videos = false
+    /// Each photo now on the asset, new or already in the archive.
+    var added: (ID) -> Void = { _ in }
+    @State private var picked: [PhotosPickerItem] = []
+    @State private var working = false
+    @State private var note: String?
+    @State private var showingCamera = false
+
+    private var kinds: PHPickerFilter { videos ? .any(of: [.images, .videos]) : .images }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                #if os(iOS)
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button { showingCamera = true } label: { Label("Take a photo", systemImage: "camera") }
+                        .fullScreenCover(isPresented: $showingCamera) {
+                            CameraView { data in Task { await add([(data, "jpg", Date())]) } }.ignoresSafeArea()
+                        }
+                    Spacer()
+                }
+                #endif
+                PhotosPicker(selection: $picked, matching: kinds) { Label("Add photos", systemImage: "photo.badge.plus") }
+                if working { ProgressView().controlSize(.small) }
+            }
+            .buttonStyle(.borderless)
+            .disabled(working)
+            if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
+        }
+        .onChange(of: picked) { _, items in
+            guard !items.isEmpty else { return }
+            picked = []
+            Task { await add(items) }
+        }
+    }
+
+    /// One at a time, so a lot of videos aren't all in memory at once.
+    private func add(_ items: [PhotosPickerItem]) async {
+        working = true
+        note = nil
+        var unread = 0
+        for p in items {
+            if let data = try? await p.loadTransferable(type: Data.self) {
+                await file(data, p.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg", nil)
+            } else { unread += 1 }
+        }
+        if unread > 0 { note = String(localized: "\(unread) couldn't be read. If they're in iCloud, open them in Photos first.") }
+        working = false
+    }
+
+    private func add(_ taken: [(Data, String, Date?)]) async {
+        working = true
+        note = nil
+        for (data, ext, at) in taken { await file(data, ext, at) }
+        working = false
+    }
+
+    private func file(_ data: Data, _ ext: String, _ at: Date?) async {
+        let name = FileNames.capture(asset: store.archive.asset(assetID)?.name, date: at ?? Date()) + "." + ext
+        switch await Importer(store: store).addMedia(data, fileName: name, assetID: assetID, fileDate: at) {
+        case .added(let id): added(id)
+        case .duplicate(existing: let id):
+            guard let m = store.archive.media[id] else { return }
+            // Already in the archive but on nothing: it's this asset's now. On another asset, it stays there.
+            if m.assetID == nil { store.change { $0.media[id]?.assetID = assetID; $0.media[id]?.needsReview = false } }
+            if m.assetID == nil || m.assetID == assetID { added(id) } else {
+                note = String(localized: "\(m.fileName) is already in the archive, on \(store.archive.asset(m.assetID)?.name ?? "another asset").")
+            }
+        case .unsupported: note = String(localized: "One of those isn't a photo or video As-Built can read.")
+        }
+    }
+}

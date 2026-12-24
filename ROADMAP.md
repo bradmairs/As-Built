@@ -30,7 +30,7 @@ file in the archive afterwards, free to open, download and export like any other
 | Import from camera, Photos, Files and folders | **Markup**: Apple Pencil or finger redlines on photos and drawings, saved as a new revision beside the original |
 | The dashboard's widgets, saved searches | **Site visit mode**: start a visit at an asset (or let geofencing offer it), every capture files itself there, a Live Activity shows it, finishing drafts the report |
 | View any photo, video, drawing or file full screen; download, share | **Inspection checklists** per asset type, with photos per item, a signature and a PDF report |
-| Drawing sets split and read on the device | **Asset labels**: print a sheet of QR labels; scanning one on site opens the asset and offers a visit |
+| Drawing sets split and read on the device | **Asset labels** (0.12): print a sheet of QR labels; scanning one on site opens the asset |
 | Search inside PDFs and scans (OCR) | **Branded documents**: your logo and title block on dossiers, reports and checklists |
 | CSV export, demo archive | **Rules**: auto-file and auto-tag by folder, place or camera, beyond the free GPS and folder matching |
 | Home Screen widget: inspections due | **Weekly digest**: a local notification summarising new defects, overdue inspections and items to review |
@@ -112,6 +112,10 @@ offline.
 ### 0.8: field (Pro)
 Inspection checklists for each type of asset, with notes and photos per check and a PDF report. Still to come in 0.8.x:
 a signature on the report; site visit mode with the Live Activity; Pencil markup saved as revisions.
+
+### 0.12: on site
+QR labels (Pro) and scanning them (free), reminders when inspections fall due, photos added from an asset's page, and search
+through whole documents, Word, Excel and PowerPoint included.
 
 ### 0.9 and later (Pro)
 LiDAR measure, revision compare, zip import, an Apple Watch companion (inspections due, voice

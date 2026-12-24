@@ -172,7 +172,7 @@ struct AssetRow: View {
     var counts: AssetCounts?
     var body: some View {
         let type = store.archive.type(of: asset)
-        let due = store.archive.inspectionsDue().first { $0.id == asset.id }
+        let due = store.archive.inspectionDue(for: asset)
         HStack(spacing: 12) {
             IconTile(symbol: type?.glyph ?? TypeSymbol.fallback, color: type?.color.map { Color(hex: $0) } ?? .slate, size: 34)
             VStack(alignment: .leading, spacing: 2) {
@@ -207,7 +207,7 @@ struct AssetHero: View {
     var body: some View {
         let type = store.archive.type(of: asset)
         let tint = type?.color.map { Color(hex: $0) } ?? Color.brand
-        let due = store.archive.inspectionsDue().first { $0.id == asset.id }
+        let due = store.archive.inspectionDue(for: asset)
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 14) {
                 IconTile(symbol: type?.glyph ?? TypeSymbol.fallback, color: tint, size: 58)

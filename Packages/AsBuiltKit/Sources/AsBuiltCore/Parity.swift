@@ -157,7 +157,8 @@ extension Archive {
             return nil
         }
         let typeByLabel = Dictionary(assetTypes.values.map { ($0.label.lowercased(), $0.id) }, uniquingKeysWith: { a, _ in a })
-        func live(named name: String) -> ID? { liveAssets.first { $0.name == name }?.id }
+        var byName = Dictionary(liveAssets.map { ($0.name, $0.id) }, uniquingKeysWith: { a, _ in a })
+        func live(named name: String) -> ID? { byName[name] }
 
         // Pass 1: every named asset, created or updated.
         for (i, row) in rows.enumerated() {
@@ -192,6 +193,7 @@ extension Archive {
             asset.updatedAt = now
             if isNew { asset.createdAt = now; result.created += 1 } else { result.updated += 1 }
             assets[asset.id] = asset
+            if byName[asset.name] == nil { byName[asset.name] = asset.id }
             adoptLastInspection(of: asset.id)
         }
 

@@ -144,6 +144,8 @@ struct RootView: View {
                 nav.open(link)
             }
         }
+        .task { Reminders.shared.open = { nav.open($0) } }
+        .task { await Importer(store: store).readLongDocuments() }
         .onChange(of: store.revision, initial: true) { _, _ in SystemIntegration.shared.archiveChanged(store.archive) }
         .task {
             // A new archive gets the tour; an update gets What's New. Never both at once.

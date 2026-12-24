@@ -83,7 +83,7 @@ final class FolderWatcher {
             guard let url = urls[e.path], let data = try? Data(contentsOf: url) else { continue }
             let folderPath = [root.lastPathComponent, e.folder].compactMap { $0 }.joined(separator: "/")
             if FileNames.mediaKind(e.fileName) != nil {
-                await importer.addMedia(data, fileName: e.fileName, folder: folderPath)
+                await importer.addMedia(data, fileName: e.fileName, folder: folderPath, fileDate: Importer.fileDate(url))
             } else {
                 await importer.addFile(data, fileName: e.fileName)
             }

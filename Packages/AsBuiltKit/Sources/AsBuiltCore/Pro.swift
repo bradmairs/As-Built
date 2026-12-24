@@ -14,7 +14,7 @@ public enum Pro {
 
     /// What Pro adds, in the order the paywall shows them.
     public enum Feature: String, CaseIterable, Sendable {
-        case ask, photos, checklists, report, dossier, folderWatch
+        case ask, photos, checklists, report, dossier, labels, folderWatch
 
         public var title: String {
             switch self {
@@ -23,6 +23,7 @@ public enum Pro {
             case .checklists: return "Inspection checklists"
             case .report: return "Site visit reports, drafted"
             case .dossier: return "Asset dossiers"
+            case .labels: return "QR labels for your assets"
             case .folderWatch: return "Watch a folder on your Mac"
             }
         }
@@ -34,6 +35,7 @@ public enum Pro {
             case .checklists: return "Write a checklist for each type of asset, then carry it out on site: pass, fail or not applicable, with notes and photos for each check, and a PDF report kept with the asset. Finished inspections and their reports stay yours, Pro or not."
             case .report: return "A first draft of a site visit report from an asset's photos, captions, tags, inspections and notes, for you to edit and keep with the asset."
             case .dossier: return "Hand over an asset as one PDF: its details and inspections, its parts, a register of drawings and files, its photos with captions, and the current drawings themselves. Every file stays free to open, download and export one by one."
+            case .labels: return "Print a sheet of labels, one for each asset. Scan one on site with the camera to open that asset. Scanning is free, so labels you've printed always work."
             case .folderWatch: return "Point As-Built at a folder (a NAS share, Dropbox or a camera's import folder) and new photos and files are added as they land, filed on their assets."
             }
         }
@@ -45,6 +47,7 @@ public enum Pro {
             case .checklists: return "checklist"
             case .report: return "doc.text.magnifyingglass"
             case .dossier: return "books.vertical"
+            case .labels: return "qrcode"
             case .folderWatch: return "folder.badge.gearshape"
             }
         }

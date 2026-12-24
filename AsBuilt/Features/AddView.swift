@@ -101,7 +101,7 @@ struct AddView: View {
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $showingCamera) {
-            CameraView { data in run { await add(data, name: "Photo.jpg", folder: nil) } }.ignoresSafeArea()
+            CameraView { data in run { await add(data, name: FileNames.capture(asset: store.archive.asset(assetID)?.name, date: Date()) + ".jpg", folder: nil, date: Date()) } }.ignoresSafeArea()
         }
         #endif
     }
@@ -122,10 +122,10 @@ struct AddView: View {
         return try? await Locator().current()?.coordinate
     }
 
-    private func add(_ data: Data, name: String, folder: String?) async {
+    private func add(_ data: Data, name: String, folder: String?, date: Date? = nil) async {
         let outcome: Importer.Outcome
         if FileNames.mediaKind(name) != nil {
-            outcome = await importer.addMedia(data, fileName: name, folder: folder, assetID: assetID, location: await here())
+            outcome = await importer.addMedia(data, fileName: name, folder: folder, assetID: assetID, location: await here(), fileDate: date)
         } else {
             outcome = .added(await importer.addFile(data, fileName: name, assetID: assetID))
         }
@@ -151,7 +151,7 @@ struct AddView: View {
     private func importURLs(_ urls: [URL], folder: String?) async {
         for (i, url) in urls.enumerated() {
             let access = url.startAccessingSecurityScopedResource()
-            if let data = try? Data(contentsOf: url) { await add(data, name: url.lastPathComponent, folder: folder) }
+            if let data = try? Data(contentsOf: url) { await add(data, name: url.lastPathComponent, folder: folder, date: Importer.fileDate(url)) }
             if access { url.stopAccessingSecurityScopedResource() }
             progress = Double(i + 1) / Double(urls.count)
         }
@@ -166,7 +166,7 @@ struct AddView: View {
         log.append("\(files.count) photos and videos in \(root.lastPathComponent)")
         for (i, url) in files.enumerated() {
             let relative = url.deletingLastPathComponent().path.replacingOccurrences(of: root.deletingLastPathComponent().path + "/", with: "")
-            if let data = try? Data(contentsOf: url) { await add(data, name: url.lastPathComponent, folder: relative) }
+            if let data = try? Data(contentsOf: url) { await add(data, name: url.lastPathComponent, folder: relative, date: Importer.fileDate(url)) }
             progress = Double(i + 1) / Double(max(files.count, 1))
         }
     }

@@ -22,6 +22,7 @@ final class SystemIntegration {
             guard !Task.isCancelled else { return }
             updateGlance(archive)
             updateSpotlight(archive)
+            Reminders.shared.refresh(archive)
         }
     }
 

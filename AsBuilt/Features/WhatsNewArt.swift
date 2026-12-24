@@ -30,6 +30,10 @@ struct WhatsNewArt: View {
         case "history": HistoryArt()
         case "before-after": BeforeAfterArt()
         case "pins": PinsArt()
+        case "labels": LabelsArt()
+        case "reminders": RemindersArt()
+        case "search-inside": SearchInsideArt()
+        case "add-photos": AddPhotosArt()
         case "logo": LogoMark(size: 104).shadow(color: .black.opacity(0.2), radius: 10, y: 5)
         case "type-icons": TypeIconsArt()
         case "photo-cards": PhotoCardsArt()
@@ -73,6 +77,87 @@ private struct ArtCard<Content: View>: View {
             .padding(12)
             .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+    }
+}
+
+private struct LabelsArt: View {
+    @State private var code: CGImage?
+    var body: some View {
+        HStack(spacing: 14) {
+            label("Pump Station 4", "Pump station").rotationEffect(.degrees(-3))
+            label("Reservoir 2", "Reservoir").rotationEffect(.degrees(2))
+        }
+        .padding(.horizontal, 16)
+        .task { code = LabelsPDF.code("asbuilt://asset/demo-ps4") }
+    }
+
+    private func label(_ name: String, _ type: String) -> some View {
+        HStack(spacing: 8) {
+            Group { if let code { Image(decorative: code, scale: 1).interpolation(.none).resizable() } else { Color.white } }
+                .frame(width: 62, height: 62)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.caption.bold())
+                Text(type).font(.caption2)
+            }
+            .foregroundStyle(.black)
+        }
+        .padding(9)
+        .background(.white, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+    }
+}
+
+private struct RemindersArt: View {
+    var body: some View {
+        ArtCard {
+            HStack(spacing: 11) {
+                LogoMark(size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack { Text("Pump Station 4").font(.subheadline.weight(.semibold)); Spacer(); Text("9:00 am").font(.caption2).foregroundStyle(.secondary) }
+                    Text("Its inspection is due today.").font(.caption)
+                }
+            }
+        }
+        .frame(maxWidth: 330).padding(.horizontal, 20)
+    }
+}
+
+private struct SearchInsideArt: View {
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack { Image(systemName: "magnifyingglass").foregroundStyle(.secondary); Text("gland packing"); Spacer() }
+                .font(.subheadline).padding(.horizontal, 13).padding(.vertical, 8).background(.background, in: Capsule())
+            ArtCard {
+                VStack(alignment: .leading, spacing: 5) {
+                    Label("PS4 operation manual.pdf", systemImage: "doc.richtext").font(.caption.weight(.semibold))
+                    (Text("…check the ") + Text("gland packing").bold().foregroundStyle(Color.brand) + Text(" every month and tighten it evenly…"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .frame(maxWidth: 330).padding(.horizontal, 20)
+    }
+}
+
+private struct AddPhotosArt: View {
+    var body: some View {
+        ArtCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Label("Take a photo", systemImage: "camera")
+                    Spacer()
+                    Label("Add photos", systemImage: "photo.badge.plus")
+                }
+                .font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                HStack(spacing: 8) {
+                    ForEach([\SamplePictures.Made.photo, \.other], id: \.self) { p in
+                        SamplePicture(which: p).frame(height: 74).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: 330).padding(.horizontal, 20)
     }
 }
 
