@@ -101,9 +101,17 @@ public struct Inspection: Record, Hashable, Identifiable {
     public var finishedAt: Date?
     /// The PDF report made from it, a file on the asset.
     public var reportFileID: ID?
+    /// 0.11: how the asset was found, 1 (very good) to 5 (very poor).
+    public var condition: Int?
+    /// 0.11: photos of the asset that go with the whole inspection (a check has its own).
+    public var photoIDs: [ID] = []
 
     public var isFinished: Bool { finishedAt != nil }
     public var date: Date { finishedAt ?? startedAt }
+    /// Written down after the fact, with no checklist: it can still be corrected.
+    public var isRecord: Bool { items.isEmpty && isFinished }
+    public static let conditions = ["Very good", "Good", "Fair", "Poor", "Very poor"]
+    public var conditionLabel: String? { condition.flatMap { (1...5).contains($0) ? Self.conditions[$0 - 1] : nil } }
     public func count(_ result: CheckResult) -> Int { items.filter { $0.result == result }.count }
     public var unchecked: Int { items.filter { $0.result == nil }.count }
 
@@ -154,8 +162,9 @@ extension Archive {
     @discardableResult
     public mutating func finishInspection(_ id: ID, now: Date = Date()) -> Bool {
         guard let i = inspections[id], !i.isFinished, i.unchecked < i.items.count else { return false }
+        adoptLastInspection(of: i.assetID)
         inspections[id]?.finishedAt = now
-        if let a = assets[i.assetID], (a.lastInspectedAt ?? .distantPast) < now { markInspected(i.assetID, at: now) }
+        syncLastInspected(i.assetID)
         return true
     }
 
@@ -173,9 +182,89 @@ extension Archive {
             .flatMap { i in i.items.filter { $0.result == .fail }.map { (i.id, $0) } }
     }
 
+    // MARK: History (0.11, the Engineering Archive's 2.7)
+
+    /// What can't be recorded, and why.
+    public enum InspectionProblem: Error, Equatable { case noAsset, condition, future, photo, locked }
+
+    /// Records an inspection that's been done: when, the condition found, notes and photos of that asset. With `id`,
+    /// corrects one recorded before. The asset's last inspection is always its newest one.
+    @discardableResult
+    public mutating func recordInspection(_ id: ID? = nil, on assetID: ID, at date: Date, condition: Int? = nil, notes: String? = nil,
+                                          photoIDs: [ID] = [], by inspector: String? = nil, now: Date = Date()) throws -> ID {
+        guard asset(assetID) != nil else { throw InspectionProblem.noAsset }
+        if let condition, !(1...5).contains(condition) { throw InspectionProblem.condition }
+        guard date <= now.addingTimeInterval(60) else { throw InspectionProblem.future }
+        guard photoIDs.allSatisfy({ media[$0]?.assetID == assetID && media[$0]?.deletedAt == nil }) else { throw InspectionProblem.photo }
+        var i = Inspection()
+        if let id, let old = inspections[id] {
+            guard old.isRecord, old.assetID == assetID else { throw InspectionProblem.locked }
+            i = old
+        } else {
+            i.name = "Inspection"
+            i.assetID = assetID
+        }
+        func clean(_ s: String?) -> String? { s.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 } }
+        adoptLastInspection(of: assetID)
+        i.startedAt = date; i.finishedAt = date
+        i.condition = condition; i.notes = clean(notes); i.photoIDs = photoIDs; i.inspector = clean(inspector)
+        inspections[i.id] = i
+        syncLastInspected(assetID)
+        return i.id
+    }
+
+    public mutating func deleteInspection(_ id: ID) {
+        guard let i = inspections[id] else { return }
+        if i.isFinished { adoptLastInspection(of: i.assetID) }
+        inspections[id] = nil
+        if i.isFinished { syncLastInspected(i.assetID) }
+    }
+
+    private func newestInspection(of assetID: ID) -> Date? {
+        inspections.values.lazy.filter { $0.assetID == assetID }.compactMap(\.finishedAt).max()
+    }
+
+    /// Adding a missed one, or deleting a mistake, moves the due date too.
+    mutating func syncLastInspected(_ assetID: ID) {
+        let newest = newestInspection(of: assetID)
+        if assets[assetID] != nil, assets[assetID]?.lastInspectedAt != newest {
+            assets[assetID]?.lastInspectedAt = newest
+            assets[assetID]?.updatedAt = Date()
+        }
+    }
+
+    private static let adopted = "last-"
+
+    /// Before 0.11 "Inspected today" and a CSV only set a date. It becomes the first entry in the history, so nothing is
+    /// lost when the date starts following the history.
+    mutating func adoptLastInspection(of assetID: ID) {
+        guard let last = assets[assetID]?.lastInspectedAt, last.timeIntervalSince(newestInspection(of: assetID) ?? .distantPast) > 1 else { return }
+        var i = Inspection()
+        // The same id on every device, so two of them don't each add one.
+        i.id = "\(Self.adopted)\(Int(last.timeIntervalSince1970 / 86_400))-\(assetID)"
+        i.assetID = assetID; i.name = "Inspection"; i.startedAt = last; i.finishedAt = last
+        inspections[i.id] = i
+    }
+
+    /// Every asset at once, when the app opens. If the inspection a date came from arrives later (iCloud was still
+    /// bringing it in), the entry made for the date goes again.
+    public mutating func adoptLastInspections() {
+        for a in assets.values where a.lastInspectedAt != nil && a.deletedAt == nil { adoptLastInspection(of: a.id) }
+        let byAsset = Dictionary(grouping: inspections.values.filter(\.isFinished), by: \.assetID)
+        for i in inspections.values where i.id.hasPrefix(Self.adopted) && i.condition == nil && i.notes == nil && i.photoIDs.isEmpty {
+            if byAsset[i.assetID]?.contains(where: { $0.id != i.id && abs($0.date.timeIntervalSince(i.date)) <= 1 }) == true { inspections[i.id] = nil }
+        }
+    }
+
     /// The photos of a check that are still in the archive.
-    public func photos(of item: Inspection.Item) -> [MediaItem] {
-        item.photoIDs.compactMap { media[$0] }.filter { $0.deletedAt == nil }
+    public func photos(of item: Inspection.Item) -> [MediaItem] { livePhotos(item.photoIDs) }
+    public func photos(of i: Inspection) -> [MediaItem] { livePhotos(i.photoIDs) }
+    private func livePhotos(_ ids: [ID]) -> [MediaItem] { ids.compactMap { media[$0] }.filter { $0.deletedAt == nil } }
+
+    /// Photos to compare before and after: an asset's dated photos, oldest first.
+    public func datedPhotos(on assetID: ID) -> [MediaItem] {
+        media.values.filter { $0.assetID == assetID && $0.deletedAt == nil && $0.kind == .photo && $0.capturedAt != nil }
+            .sorted { ($0.capturedAt!, $0.id) < ($1.capturedAt!, $1.id) }
     }
 
     /// The report's file name and its text, which makes it searchable like any other file.
@@ -205,11 +294,16 @@ extension CSV {
     /// Every check of every inspection, one to a row.
     public static func inspections(_ archive: Archive) -> String {
         let all = archive.inspections.values.sorted { ($0.date, $0.id) > ($1.date, $1.id) }
-        return table(["asset", "checklist", "started", "finished", "inspector", "check", "result", "note", "photos", "inspection_notes"],
-                     all.flatMap { i in
-                         i.items.map { item -> [String?] in
+        return table(["asset", "checklist", "started", "finished", "inspector", "check", "result", "note", "photos", "inspection_notes", "condition"],
+                     all.flatMap { i -> [[String?]] in
+                         // One with no checklist is a row of its own.
+                         if i.items.isEmpty {
+                             return [[archive.assets[i.assetID]?.name, i.name, day(i.startedAt), day(i.finishedAt), i.inspector, nil, nil, nil,
+                                      archive.photos(of: i).map(\.fileName).joined(separator: "; "), i.notes, i.condition.map(String.init)]]
+                         }
+                         return i.items.map { item -> [String?] in
                              [archive.assets[i.assetID]?.name, i.name, day(i.startedAt), day(i.finishedAt), i.inspector, item.text,
-                              item.resultLabel, item.note, archive.photos(of: item).map(\.fileName).joined(separator: "; "), i.notes]
+                              item.resultLabel, item.note, archive.photos(of: item).map(\.fileName).joined(separator: "; "), i.notes, i.condition.map(String.init)]
                          }
                      })
     }

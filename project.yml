@@ -10,8 +10,8 @@ options:
   developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "0.10.0"
-    CURRENT_PROJECT_VERSION: "12"
+    MARKETING_VERSION: "0.11.0"
+    CURRENT_PROJECT_VERSION: "13"
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     # The Apple Developer Team ID (developer.apple.com → Membership): the same team as SETSTRA and SirisOS. Not a secret.

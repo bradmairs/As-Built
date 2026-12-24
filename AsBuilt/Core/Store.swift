@@ -40,7 +40,7 @@ import SwiftData
 }
 
 enum Kind: String, CaseIterable {
-    case assetType, asset, media, file, drawing, drawingSet, note, savedSearch, checklist, inspection, settings
+    case assetType, asset, media, file, drawing, drawingSet, note, savedSearch, checklist, inspection, pin, settings
 }
 
 /// The app's copy of the archive, saved to SwiftData whenever it changes, and reloaded when iCloud brings changes in.
@@ -89,6 +89,7 @@ final class Store {
         thumbnailCache.countLimit = 800
         load()
         purgeTrash()
+        change { $0.adoptLastInspections() }
         remoteObserver = NotificationCenter.default.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.scheduleReload() }
         }
@@ -113,6 +114,7 @@ final class Store {
             case .savedSearch: if let v = try? Records.decode(SavedSearch.self, from: r.payload) { a.savedSearches[v.id] = v }
             case .checklist: if let v = try? Records.decode(Checklist.self, from: r.payload) { a.checklists[v.id] = v }
             case .inspection: if let v = try? Records.decode(Inspection.self, from: r.payload) { a.inspections[v.id] = v }
+            case .pin: if let v = try? Records.decode(DrawingPin.self, from: r.payload) { a.pins[v.id] = v }
             case .settings: if let v = try? Records.decode(ArchiveSettings.self, from: r.payload) { a.settings = v }
             case nil: continue  // a kind from a newer version
             }
@@ -160,6 +162,7 @@ final class Store {
         sync(.savedSearch, before.savedSearches, after.savedSearches)
         sync(.checklist, before.checklists, after.checklists)
         sync(.inspection, before.inspections, after.inspections)
+        sync(.pin, before.pins, after.pins)
         if before.settings != after.settings { upsert(.settings, id: "settings", value: after.settings, in: context) }
         try? context.save()
     }
@@ -208,6 +211,15 @@ final class Store {
     }
 
     func data(for id: ID) -> Data? { blobRecord(id)?.data }
+
+    /// Told when someone opened something whose original isn't on this device.
+    @ObservationIgnored var whenMissing: ((ID) -> Void)?
+    /// The original, for a screen about to show it. If it isn't here yet, `blobRevision` changes when it arrives.
+    func original(for id: ID) -> Data? {
+        if let data = data(for: id) { return data }
+        whenMissing?(id)
+        return nil
+    }
 
     func thumbnail(for id: ID) -> Data? {
         if let hit = thumbnailCache.object(forKey: id as NSString) { return hit as Data }

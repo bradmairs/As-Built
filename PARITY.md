@@ -1,6 +1,6 @@
 # Parity with the Engineering Archive web app
 
-As-Built **0.10.0** covers Engineering Archive **2.4.2**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
+As-Built **0.11.0** covers Engineering Archive **2.4.2**, and the inspection history and pins of 2.7 and 2.8, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
 equivalent without a server (why). Update this table in every port (docs/porting.md).
 
 | Web app | As-Built | Notes |
@@ -14,9 +14,11 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Review queue | ✅ | With bulk file and mark reviewed. |
 | Map | ✅ | Assets in type colour and symbol, photos as thumbnails, service areas shaded in type colour, places picked on the map (assets and photos). |
 | Assets and types | ✅ | Tree, search, type filter, detail (parts, photos incl. parts, drawings, files, notes, map, inspection), new/edit/delete, types with colour and symbol. |
-| Inspections | ✅ | Interval, last inspected, due/overdue, mark inspected. Beyond the web app, Pro: checklists carried out on site, with a PDF report. |
+| Inspections | ✅ | Interval, last inspected, due/overdue, mark inspected, and a history of each one's date, condition, notes and photos; before-and-after photos (2.7). Beyond the web app, Pro: checklists carried out on site, with a PDF report. |
 | Files | ✅ | Import, text inside (PDF text, OCR), category, asset, revision label, revision chains, notes, review (one at a time or in bulk: mark reviewed, file on an asset), rename, view full screen, download, share/open, trash. Pro: suggested names and summaries from the assistant (text only). |
 | Drawings and drawing sets | ✅ | Register, discipline/status filters, group by set, detail, revisions, applies-to assets and types, new/edit, PDF set split with title-block reading, sheets viewed full screen (vector, zoomable) and downloaded, drawings made from files typed Drawing, empty fields filled from the title block. Pro: the assistant reads a sheet into its empty fields and names a set (text only). |
+| Pins on drawings (2.8) | ✅ | A note or photo on a spot of a sheet, numbered, resolved, found by search. |
+| QR labels (2.7), overdue notifications (2.5) | ⏳ | Next. |
 | Search | ✅ | Every word across assets, photos, files (incl. text inside) and drawings. |
 | Obsidian note links | ✅ | Add, open and remove, on assets and drawings. |
 | Duplicates | ✅ | Groups by checksum, keep oldest, trash extras. |

@@ -1,6 +1,28 @@
 {
  "versions": [
   {
+   "version": "0.11.0",
+   "summary": "A history of every inspection, and notes pinned to drawings.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Inspection history.** Record an inspection with its date, the condition you found (very good to very poor), notes and photos. Every asset keeps its history, and its last inspection always follows the newest one, even when you add a missed one or delete a mistake. Dates from before are kept as the first entry."
+    },
+    {
+     "kind": "new",
+     "text": "**Before and after.** Compare two photos of an asset with a slider or side by side, starting with the oldest and newest."
+    },
+    {
+     "kind": "new",
+     "text": "**Pins on drawings.** Pin a note or a photo to a spot on a sheet, mark it resolved, and find it in search. The drawing itself isn't changed."
+    },
+    {
+     "kind": "changed",
+     "text": "\"Inspected today\" adds to the history. Inspections.csv has a condition column and a row for each one without a checklist."
+    }
+   ]
+  },
+  {
    "version": "0.10.0",
    "summary": "Every kind of asset has its own picture.",
    "items": [

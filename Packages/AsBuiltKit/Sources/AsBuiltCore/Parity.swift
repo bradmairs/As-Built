@@ -192,6 +192,7 @@ extension Archive {
             asset.updatedAt = now
             if isNew { asset.createdAt = now; result.created += 1 } else { result.updated += 1 }
             assets[asset.id] = asset
+            adoptLastInspection(of: asset.id)
         }
 
         // Pass 2: parents, by name, now that every row's asset exists.
