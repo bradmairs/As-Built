@@ -625,7 +625,10 @@ struct WelcomeCard: View {
     @Environment(Store.self) private var store
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Welcome to As-Built").font(.title3.bold())
+            HStack(spacing: 12) {
+                LogoMark(size: 44)
+                Text("Welcome to As-Built").font(.title3.bold())
+            }
             Text("Your engineering archive: site photos filed on the assets they show, drawings and their revisions, and the files that go with them. Everything stays on your devices and in your own iCloud — no account, no server.")
                 .foregroundStyle(.secondary)
             Button("Try the demo archive") { store.loadDemo() }

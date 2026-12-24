@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": "0.10.1",
+   "summary": "The As-Built logo, inside the app too.",
+   "items": [
+    {
+     "kind": "changed",
+     "text": "**The logo in the app.** The A from the app's icon now heads the main menu and appears in the tour, on the welcome card and in Settings, About."
+    }
+   ]
+  },
+  {
    "version": "0.10.0",
    "summary": "Every kind of asset has its own picture.",
    "items": [

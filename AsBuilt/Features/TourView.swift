@@ -48,11 +48,15 @@ struct TourSheet: View {
         let last = page == Tour.pages.count - 1
         VStack(spacing: 24) {
             Spacer(minLength: 12)
-            Image(systemName: p.symbol)
-                .font(.system(.largeTitle).weight(.light))
-                .imageScale(.large)
-                .foregroundStyle(Color.accentColor)
-                .accessibilityHidden(true)
+            if page == 0 {
+                LogoMark(size: 96)
+            } else {
+                Image(systemName: p.symbol)
+                    .font(.system(.largeTitle).weight(.light))
+                    .imageScale(.large)
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
+            }
             VStack(spacing: 12) {
                 Text(p.title).font(.title2.bold()).multilineTextAlignment(.center)
                 Text(p.text).font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)

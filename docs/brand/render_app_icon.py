@@ -13,3 +13,22 @@ for pt in (16, 32, 128, 256, 512):
     for scale in (1, 2):
         icon.resize((pt * scale, pt * scale), Image.LANCZOS).save(os.path.join(out, f"mac-{pt}@{scale}x.png"))
 print("Wrote the app icon set from", CHOSEN.__doc__.split(":")[0].strip())
+
+# The logo shown inside the app: the same mark cropped closer, so it reads at small sizes. LogoMark (Theme.swift)
+# rounds its corners.
+margin = icon.width // 10
+logo = icon.crop((margin, margin, icon.width - margin, icon.width - margin))
+logo_set = os.path.join(out, "..", "Logo.imageset")
+os.makedirs(logo_set, exist_ok=True)
+logo.resize((384, 384), Image.LANCZOS).save(os.path.join(logo_set, "logo.png"), optimize=True)
+with open(os.path.join(logo_set, "Contents.json"), "w") as f:
+    f.write('{\n  "images": [{ "filename": "logo.png", "idiom": "universal" }],\n  "info": { "author": "xcode", "version": 1 }\n}\n')
+print("Wrote Logo.imageset")
+
+# The Engineering Archive's web app uses the same logo: render_app_icon.py --web <its frontend/public>
+if "--web" in sys.argv:
+    web = sys.argv[sys.argv.index("--web") + 1]
+    for name, image, px in (("icon-192", icon, 192), ("icon-512", icon, 512), ("apple-touch-icon", icon, 180),
+                            ("favicon", logo, 64), ("logo", logo, 192)):
+        image.convert("RGB").resize((px, px), Image.LANCZOS).save(os.path.join(web, name + ".png"), optimize=True)
+    print("Wrote the web app's icons to", web)
