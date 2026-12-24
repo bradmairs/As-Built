@@ -1,0 +1,194 @@
+import AsBuiltCore
+import SwiftUI
+
+/// The picture under an item in What's New, named in its release note (`<!-- art: pins -->`). A screenshot in the asset
+/// catalog called "whatsnew-<name>" is shown if there is one (sample data only); otherwise it's drawn here from the app's
+/// own parts and the demo's pictures. scripts/build-whats-new.py checks every name has one or the other.
+struct WhatsNewArt: View {
+    let name: String
+
+    var body: some View {
+        Group {
+            if Self.hasScreenshot(name) {
+                Image(decorative: "whatsnew-\(name)").resizable().scaledToFit()
+            } else {
+                drawn
+                    .frame(maxWidth: .infinity).frame(height: 190)
+                    .background(LinearGradient(colors: [Color.brand.opacity(0.28), Color.brand.opacity(0.1)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .dynamicTypeSize(.large) // a picture: the words beside it grow
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private static func hasScreenshot(_ name: String) -> Bool { PlatformImage(named: "whatsnew-\(name)") != nil }
+
+    @ViewBuilder private var drawn: some View {
+        switch name {
+        case "history": HistoryArt()
+        case "before-after": BeforeAfterArt()
+        case "pins": PinsArt()
+        case "logo": LogoMark(size: 104).shadow(color: .black.opacity(0.2), radius: 10, y: 5)
+        case "type-icons": TypeIconsArt()
+        case "photo-cards": PhotoCardsArt()
+        case "checklist": ChecklistArt()
+        default: EmptyView()
+        }
+    }
+}
+
+/// The demo's own photo and drawing, drawn once when first needed.
+private enum SamplePictures {
+    struct Made: Sendable { var photo: Data?; var other: Data?; var sheet: Data? }
+
+    static let made = Task.detached(priority: .userInitiated) { () -> Made in
+        let demo = Demo.archive()
+        let photos = demo.media.values.filter { $0.assetID == "demo-ps4" && $0.kind == .photo }.sorted { $0.id < $1.id }
+        let sheet = demo.drawings.values.filter { $0.discipline == "Mechanical" }.sorted { $0.id < $1.id }
+            .lazy.compactMap { $0.fileID.flatMap { demo.files[$0] } }.first
+        return Made(photo: photos.first.flatMap { DemoArt.photo(for: $0, width: 960, height: 720) },
+                    other: photos.last.flatMap { DemoArt.photo(for: $0, width: 960, height: 720) },
+                    sheet: sheet.flatMap { DemoArt.file($0, in: demo)?.thumbnail })
+    }
+}
+
+private struct SamplePicture: View {
+    let which: KeyPath<SamplePictures.Made, Data?>
+    @State private var data: Data?
+
+    var body: some View {
+        Color.secondary.opacity(0.15)
+            .overlay { if let image = Image(data: data) { image.resizable().scaledToFill() } }
+            .clipped()
+            .task { data = await SamplePictures.made.value[keyPath: which] }
+    }
+}
+
+private struct ArtCard<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        content
+            .padding(12)
+            .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+    }
+}
+
+private struct HistoryArt: View {
+    var body: some View {
+        ArtCard {
+            VStack(alignment: .leading, spacing: 9) {
+                row("12 Mar 2026", 4, "Bearing noise on pump 2", .orange)
+                Divider()
+                row("9 Dec 2025", 3, "Small weep at the flange", .green)
+                Divider()
+                row("8 Sep 2025", 2, "Running well", .green)
+            }
+        }
+        .frame(maxWidth: 320).padding(.horizontal, 20)
+    }
+
+    private func row(_ day: String, _ condition: Int, _ note: String, _ color: Color) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: color == .orange ? "exclamationmark.circle.fill" : "checkmark.circle.fill").foregroundStyle(color)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(day) · \(Inspection.conditions[condition - 1])").font(.caption.weight(.semibold))
+                Text(note).font(.caption2).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+private struct BeforeAfterArt: View {
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                SamplePicture(which: \.photo)
+                SamplePicture(which: \.photo).saturation(0.15).brightness(-0.12)
+                    .mask(alignment: .leading) { Rectangle().frame(width: g.size.width / 2) }
+                Rectangle().fill(.white).frame(width: 3).offset(x: g.size.width / 2 - 1.5)
+                Image(systemName: "arrow.left.and.right").font(.footnote.bold()).foregroundStyle(.black)
+                    .frame(width: 34, height: 34).background(.white, in: Circle()).offset(x: g.size.width / 2 - 17)
+            }
+            .overlay(alignment: .bottom) {
+                HStack { tag("Before"); Spacer(); tag("After") }.padding(10)
+            }
+        }
+    }
+
+    private func tag(_ s: LocalizedStringKey) -> some View {
+        Text(s).font(.caption.weight(.semibold)).padding(.horizontal, 9).padding(.vertical, 4).background(.regularMaterial, in: Capsule())
+    }
+}
+
+private struct PinsArt: View {
+    var body: some View {
+        SamplePicture(which: \.sheet)
+            .overlay {
+                GeometryReader { g in
+                    PinMark(number: 1, resolved: true).position(x: g.size.width * 0.24, y: g.size.height * 0.62)
+                    PinMark(number: 2, resolved: false).position(x: g.size.width * 0.52, y: g.size.height * 0.36)
+                    Text("Flange corroded").font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .position(x: g.size.width * 0.52, y: g.size.height * 0.6)
+                }
+            }
+    }
+}
+
+private struct TypeIconsArt: View {
+    private let icons = ["asset.dam", "asset.reservoir", "asset.watertower", "asset.pump", "asset.treatment",
+                         "asset.bore", "asset.valve", "asset.hydrant", "asset.pipeline", "asset.bridge"]
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(48), spacing: 12), count: 5), spacing: 14) {
+            ForEach(icons, id: \.self) { icon in
+                Image(glyph: icon).font(.title2).foregroundStyle(Color.brand)
+                    .frame(width: 48, height: 48)
+                    .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+        }
+    }
+}
+
+private struct PhotoCardsArt: View {
+    var body: some View {
+        HStack(spacing: 14) { card(\.photo, "Pump 1"); card(\.other, "Pump station 4") }
+    }
+
+    private func card(_ which: KeyPath<SamplePictures.Made, Data?>, _ title: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SamplePicture(which: which).frame(width: 130, height: 104)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.caption.weight(.medium))
+                Text("12 Mar 2026").font(.caption2).foregroundStyle(.secondary)
+            }
+            .padding(8)
+        }
+        .frame(width: 130, alignment: .leading)
+        .background(.background)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+    }
+}
+
+private struct ChecklistArt: View {
+    var body: some View {
+        ArtCard {
+            VStack(alignment: .leading, spacing: 11) {
+                row("Pumps run smoothly", "Pass", .green)
+                row("No leaks at the flanges", "Fail", .orange)
+                row("Alarms tested", "Pass", .green)
+                row("Standby generator", "Not applicable", .secondary)
+            }
+        }
+        .frame(maxWidth: 320).padding(.horizontal, 20)
+    }
+
+    private func row(_ check: LocalizedStringKey, _ result: LocalizedStringKey, _ color: Color) -> some View {
+        HStack { Text(check).font(.caption); Spacer(); Text(result).font(.caption.weight(.semibold)).foregroundStyle(color) }
+    }
+}

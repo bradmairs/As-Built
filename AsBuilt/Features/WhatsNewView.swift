@@ -7,6 +7,8 @@ struct ReleaseNotes: Decodable {
         struct Item: Decodable, Hashable {
             var kind: String
             var text: String
+            /// A picture of it: see WhatsNewArt.
+            var art: String?
         }
         var version: String
         var summary: String
@@ -42,6 +44,13 @@ struct ReleaseNotes: Decodable {
 struct NoteRow: View {
     let item: ReleaseNotes.Version.Item
     var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let art = item.art { WhatsNewArt(name: art) }
+            words
+        }
+    }
+
+    private var words: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: item.kind == "fixed" ? "wrench.adjustable" : item.kind == "changed" ? "arrow.triangle.2.circlepath" : "sparkle")
                 .foregroundStyle(Color.accentColor).frame(width: 22)
@@ -64,7 +73,7 @@ struct WhatsNewSheet: View {
                     }
                     if let notes = ReleaseNotes.all.first(where: { $0.version == ReleaseNotes.current }) ?? ReleaseNotes.all.first {
                         if !notes.summary.isEmpty { Text(.init(notes.summary)).font(.title3.weight(.semibold)) }
-                        VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 20) {
                             ForEach(notes.items, id: \.self) { NoteRow(item: $0) }
                         }
                         .card()
