@@ -60,6 +60,7 @@ public struct Backup: Sendable {
 /// What putting a backup back did.
 public struct RestoreResult: Hashable, Sendable {
     public var assets = 0, photos = 0, files = 0, drawings = 0, other = 0
+    public init() {}
     public var total: Int { assets + photos + files + drawings + other }
 }
 
