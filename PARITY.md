@@ -1,6 +1,6 @@
 # Parity with the Engineering Archive web app
 
-As-Built **0.6.0** covers Engineering Archive **2.4.2**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
+As-Built **0.10.0** covers Engineering Archive **2.4.2**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
 equivalent without a server (why). Update this table in every port (docs/porting.md).
 
 | Web app | As-Built | Notes |
@@ -13,8 +13,8 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Photo/video detail | ✅ | Photo, video playback, details, map, asset, caption, tags, rename to asset and date, review, trash, share. Full screen with pinch and double-tap zoom; download to Files, a folder or Photos. |
 | Review queue | ✅ | With bulk file and mark reviewed. |
 | Map | ✅ | Assets in type colour and symbol, photos as thumbnails, service areas shaded in type colour, places picked on the map (assets and photos). |
-| Assets and types | ✅ | Tree, search, type filter, detail (parts, photos incl. parts, drawings, files, notes, map, inspection), new/edit/delete, types with colour and symbol. ⏳ site visit reports, share links. |
-| Inspections | ✅ | Interval, last inspected, due/overdue, mark inspected. |
+| Assets and types | ✅ | Tree, search, type filter, detail (parts, photos incl. parts, drawings, files, notes, map, inspection), new/edit/delete, types with colour and symbol. |
+| Inspections | ✅ | Interval, last inspected, due/overdue, mark inspected. Beyond the web app, Pro: checklists carried out on site, with a PDF report. |
 | Files | ✅ | Import, text inside (PDF text, OCR), category, asset, revision label, revision chains, notes, review (one at a time or in bulk: mark reviewed, file on an asset), rename, view full screen, download, share/open, trash. Pro: suggested names and summaries from the assistant (text only). |
 | Drawings and drawing sets | ✅ | Register, discipline/status filters, group by set, detail, revisions, applies-to assets and types, new/edit, PDF set split with title-block reading, sheets viewed full screen (vector, zoomable) and downloaded, drawings made from files typed Drawing, empty fields filled from the title block. Pro: the assistant reads a sheet into its empty fields and names a set (text only). |
 | Search | ✅ | Every word across assets, photos, files (incl. text inside) and drawings. |
@@ -22,7 +22,7 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Duplicates | ✅ | Groups by checksum, keep oldest, trash extras. |
 | Trash | ✅ | Restore, empty, kept for a set number of days. |
 | CSV export, zip export | ✅ | Assets, photos, drawings and files, from Settings; asset CSV import (matched by name, updates existing); an asset's photos and files as a zip, and the whole archive as a zip. |
-| Ask, summaries (server's Ollama) | ✅ Pro | Ask your archive and drafted site visit reports, with the person's own Claude, ChatGPT or Ollama. ⏳ describe photos and suggest tags (sending pictures needs its own consent). |
+| Ask, summaries (server's Ollama) | ✅ Pro | Ask your archive and drafted site visit reports, with the person's own Claude, ChatGPT or Ollama. Photos described on request (one or a selection) with a caption, tags, a name and a likely asset; pictures have their own consent. The web app does this for every photo on each scan; here only the ones you pick. |
 | Site visit reports | ✅ Pro | Drafted by the assistant from a visit's photos and notes, saved to the asset. |
 | Upload from phone | ✅ | Camera, Photos, Files/Finder. |
 | Sign in, two-factor, users and roles, sessions, audit log | 🚫 | No account: the archive is the person's own, protected by their device and Apple ID. Sharing with a team is Pro (iCloud sharing). |

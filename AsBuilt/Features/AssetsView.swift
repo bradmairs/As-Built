@@ -13,35 +13,39 @@ struct AssetsView: View {
 
     var body: some View {
         let words = Search.words(query)
-        List {
+        let counts = store.archive.assetCounts()
+        let types = store.archive.sortedTypes
+        GlassList {
+            if !store.archive.liveAssets.isEmpty && !types.isEmpty {
+                FilterBar {
+                    FilterPill(text: "All", on: typeFilter == nil) { typeFilter = nil }
+                    ForEach(types) { t in
+                        FilterPill(text: t.label, symbol: t.glyph, on: typeFilter == t.id) { typeFilter = typeFilter == t.id ? nil : t.id }
+                    }
+                }
+                .filterRow()
+            }
             if store.archive.liveAssets.isEmpty {
                 EmptyState(title: "No assets yet", symbol: "building.2", message: "Add the sites and structures you look after; photos taken near them file themselves.")
             }
             if words.isEmpty && typeFilter == nil {
                 ForEach(store.archive.liveAssets.filter { $0.parentID == nil || store.archive.asset($0.parentID) == nil }) { a in
-                    AssetTreeRow(asset: a)
+                    AssetTreeRow(asset: a, counts: counts)
                 }
             } else {
                 ForEach(store.archive.liveAssets.filter { a in
                     (typeFilter == nil || a.typeID == typeFilter)
                         && (words.isEmpty || Search.matches(words, in: [a.name, a.address, a.notes, store.archive.type(of: a)?.label]))
                 }) { a in
-                    NavigationLink(value: AssetLink(id: a.id)) { AssetRow(asset: a) }
+                    NavigationLink(value: AssetLink(id: a.id)) { AssetRow(asset: a, counts: counts[a.id]) }
                 }
             }
         }
         .searchable(text: $query)
-        .archiveBackground()
         .navigationTitle("Assets")
         .toolbar {
             ToolbarItem {
-                Menu {
-                    Picker("Type", selection: $typeFilter) {
-                        Text("All types").tag(ID?.none)
-                        ForEach(store.archive.sortedTypes) { Text($0.label).tag(ID?.some($0.id)) }
-                    }
-                    Button("Edit types…") { showingTypes = true }
-                } label: { Label("Types", systemImage: "line.3.horizontal.decrease.circle") }
+                Button { showingTypes = true } label: { Label("Edit types", systemImage: "tag") }
             }
             ToolbarItem { Button { editing = Asset(name: "") } label: { Label("New asset", systemImage: "plus") } }
         }
@@ -53,17 +57,18 @@ struct AssetsView: View {
 struct AssetTreeRow: View {
     @Environment(Store.self) private var store
     let asset: Asset
+    let counts: [ID: AssetCounts]
     @State private var expanded = false
 
     var body: some View {
         let children = store.archive.children(of: asset.id)
         if children.isEmpty {
-            NavigationLink(value: AssetLink(id: asset.id)) { AssetRow(asset: asset) }
+            NavigationLink(value: AssetLink(id: asset.id)) { AssetRow(asset: asset, counts: counts[asset.id]) }
         } else {
             DisclosureGroup(isExpanded: $expanded) {
-                ForEach(children) { AssetTreeRow(asset: $0) }
+                ForEach(children) { AssetTreeRow(asset: $0, counts: counts) }
             } label: {
-                NavigationLink(value: AssetLink(id: asset.id)) { AssetRow(asset: asset) }
+                NavigationLink(value: AssetLink(id: asset.id)) { AssetRow(asset: asset, counts: counts[asset.id]) }
             }
         }
     }
@@ -95,7 +100,7 @@ struct AssetDetailView: View {
         let files = store.archive.files(on: id)
         let drawings = store.archive.drawings(for: id)
         let due = store.archive.inspectionsDue().first { $0.id == id }
-        return List {
+        return GlassList {
             Section {
                 AssetHero(asset: a, photos: media.count, drawings: drawings.count, files: files.count)
                     .listRowInsets(EdgeInsets())
@@ -137,6 +142,8 @@ struct AssetDetailView: View {
                 }
             }
 
+            InspectionsSection(assetID: id)
+
             let children = store.archive.children(of: id)
             Section("Inside (\(children.count))") {
                 ForEach(children) { c in NavigationLink(value: AssetLink(id: c.id)) { AssetRow(asset: c) } }
@@ -147,9 +154,9 @@ struct AssetDetailView: View {
                 if media.isEmpty {
                     Text("No photos yet").foregroundStyle(.secondary)
                 } else {
-                    LazyVGrid(columns: ScaledGrid.columns(80, scale: gridScale), spacing: 4) {
+                    LazyVGrid(columns: ScaledGrid.columns(130, scale: gridScale, spacing: 10), spacing: 10) {
                         ForEach(media.prefix(60)) { m in
-                            NavigationLink(value: MediaLink(id: m.id)) { MediaThumb(item: m).aspectRatio(1, contentMode: .fit) }
+                            NavigationLink(value: MediaLink(id: m.id)) { MediaCard(item: m) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -218,7 +225,6 @@ struct AssetDetailView: View {
                 Text("Its photos and files stay in the archive, unfiled; its parts move up a level.")
             }
         }
-        .archiveBackground()
         .navigationTitle(a.name)
         .toolbar { Button("Edit") { editing = a } }
         .recordWindowButton(RecordLink(.asset, id))
@@ -278,7 +284,7 @@ struct AssetEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GlassForm {
                 Section {
                     TextField("Name", text: $asset.name)
                     Picker("Type", selection: $asset.typeID) {
@@ -379,21 +385,25 @@ struct AssetTypesView: View {
     @State private var newLabel = ""
 
     private static let palette = ["#1d4ed8", "#0891b2", "#059669", "#ca8a04", "#ea580c", "#dc2626", "#9333ea", "#475569"]
-    private static let symbols = ["building.2", "drop", "bolt", "gauge.with.dots.needle.33percent", "road.lanes", "leaf", "wrench.and.screwdriver", "antenna.radiowaves.left.and.right"]
 
     var body: some View {
         NavigationStack {
-            List {
+            GlassList {
                 ForEach(store.archive.sortedTypes) { t in
                     HStack {
                         Menu {
-                            ForEach(Self.symbols, id: \.self) { s in
-                                Button { store.change { $0.assetTypes[t.id]?.symbol = s } } label: { Label(s, systemImage: s) }
+                            Button { store.change { $0.assetTypes[t.id]?.symbol = nil } } label: {
+                                Label("From its name", glyph: TypeSymbol.suggested(for: t.label))
+                            }
+                            Divider()
+                            ForEach(TypeSymbol.choices) { c in
+                                Button { store.change { $0.assetTypes[t.id]?.symbol = c.symbol } } label: { Label(c.label, glyph: c.symbol) }
                             }
                         } label: {
-                            Image(systemName: t.symbol ?? "circle.fill").foregroundStyle(Color(hex: t.color)).frame(width: 28)
+                            Image(glyph: t.glyph).foregroundStyle(Color(hex: t.color)).frame(width: 28)
                         }
                         .menuStyle(.borderlessButton).fixedSize()
+                        .accessibilityLabel("Icon for \(t.label)")
                         TextField("Label", text: Binding(get: { t.label }, set: { v in store.change { $0.assetTypes[t.id]?.label = v } }))
                         Menu {
                             ForEach(Self.palette, id: \.self) { c in
@@ -406,11 +416,7 @@ struct AssetTypesView: View {
                 .onDelete { offsets in
                     let ids = offsets.map { store.archive.sortedTypes[$0].id }
                     store.change { a in
-                        for id in ids {
-                            a.assetTypes[id] = nil
-                            for x in a.assets.values where x.typeID == id { a.assets[x.id]?.typeID = nil }
-                            for d in a.drawings.values where d.assetTypeIDs.contains(id) { a.drawings[d.id]?.assetTypeIDs.removeAll { $0 == id } }
-                        }
+                        for id in ids { a.removeType(id) }
                     }
                 }
                 HStack {
@@ -430,7 +436,7 @@ struct AssetTypesView: View {
     private func add() {
         let label = newLabel.trimmingCharacters(in: .whitespaces)
         guard !label.isEmpty else { return }
-        let t = AssetType(label: label, color: Self.palette[store.archive.assetTypes.count % Self.palette.count], symbol: "building.2")
+        let t = AssetType(label: label, color: Self.palette[store.archive.assetTypes.count % Self.palette.count])
         store.change { $0.assetTypes[t.id] = t }
         newLabel = ""
     }

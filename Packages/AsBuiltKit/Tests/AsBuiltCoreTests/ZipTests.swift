@@ -86,7 +86,7 @@ final class ZipTests: XCTestCase {
     func testExportPlanAll() {
         let a = Demo.archive()
         let plan = a.exportPlanAll()
-        XCTAssertEqual(plan.csv.map(\.name), ["Assets.csv", "Photos.csv", "Drawings.csv", "Files.csv"])
+        XCTAssertEqual(plan.csv.map(\.name), ["Assets.csv", "Photos.csv", "Drawings.csv", "Files.csv", "Inspections.csv"])
         XCTAssertEqual(CSV.parse(plan.csv[3].text).count, a.liveFiles.count)
         XCTAssertEqual(plan.entries.count, a.liveMedia.count + a.liveFiles.count)
         XCTAssertEqual(Set(plan.entries.map(\.name)).count, plan.entries.count, "every name in the zip is unique")

@@ -88,11 +88,77 @@ struct MediaThumb: View {
     }
 }
 
+/// A photo or video as the web app's gallery shows it: a card with the picture, badges for what's worth knowing, and its
+/// name, date and asset underneath.
+struct MediaCard: View {
+    @Environment(Store.self) private var store
+    let item: MediaItem
+    /// Off in the review list, where everything is waiting for review.
+    var showsReview = true
+    /// Whether it's ticked while selecting; nil when not selecting.
+    var selected: Bool?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MediaThumb(item: item)
+                .aspectRatio(1, contentMode: .fit)
+                .overlay(alignment: .topLeading) {
+                    if showsReview && item.needsReview { MediaBadge(text: "Review", color: .orange).padding(6) }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if item.hasLocation { MediaBadge(symbol: "location.fill", color: .teal).padding(6) }
+                }
+                .overlay(alignment: .topTrailing) {
+                    if let selected {
+                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                            .font(.title2).foregroundStyle(.white, Color.brandFill).shadow(radius: 2).padding(6)
+                    }
+                }
+            VStack(alignment: .leading, spacing: 1) {
+                Text((item.fileName as NSString).deletingPathExtension).font(.caption.weight(.medium)).lineLimit(1)
+                Text(store.archive.asset(item.assetID)?.name ?? item.placeName ?? "Not on an asset")
+                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                Text(Format.day(item.date)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .padding(.horizontal, 9).padding(.vertical, 7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background { GlassRow() }
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color.brand.opacity(selected == true ? 1 : 0.16), lineWidth: selected == true ? 2.5 : 1)
+        }
+        .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected == true ? .isSelected : [])
+    }
+}
+
+/// A small filled badge on a picture.
+struct MediaBadge: View {
+    var text: String?
+    var symbol: String?
+    let color: Color
+    var body: some View {
+        HStack(spacing: 3) {
+            if let symbol { Image(systemName: symbol) }
+            if let text { Text(text) }
+        }
+        .font(.system(size: 10, weight: .semibold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 6).padding(.vertical, 3)
+        .background(color.opacity(0.92), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}
+
 struct TypeBadge: View {
     let type: AssetType?
     var body: some View {
         if let type {
-            Label(type.label, systemImage: type.symbol ?? "circle.fill")
+            Label(type.label, glyph: type.glyph)
                 .font(.caption)
                 .foregroundStyle(Color(hex: type.color))
         }
@@ -102,15 +168,21 @@ struct TypeBadge: View {
 struct AssetRow: View {
     @Environment(Store.self) private var store
     let asset: Asset
+    /// What's filed on it, where the list worked that out.
+    var counts: AssetCounts?
     var body: some View {
         let type = store.archive.type(of: asset)
         let due = store.archive.inspectionsDue().first { $0.id == asset.id }
         HStack(spacing: 12) {
-            IconTile(symbol: type?.symbol ?? "building.2", color: type?.color.map { Color(hex: $0) } ?? .slate, size: 34)
+            IconTile(symbol: type?.glyph ?? TypeSymbol.fallback, color: type?.color.map { Color(hex: $0) } ?? .slate, size: 34)
             VStack(alignment: .leading, spacing: 2) {
                 Text(asset.name).fontWeight(.medium)
-                Text([type?.label, asset.address].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                HStack(spacing: 7) {
+                    if let type { TypePill(type: type) }
+                    if let detail = counts?.summary ?? asset.address {
+                        Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
             }
             Spacer(minLength: 4)
             if let due, due.overdue {
@@ -138,7 +210,7 @@ struct AssetHero: View {
         let due = store.archive.inspectionsDue().first { $0.id == asset.id }
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 14) {
-                IconTile(symbol: type?.symbol ?? "building.2", color: tint, size: 58)
+                IconTile(symbol: type?.glyph ?? TypeSymbol.fallback, color: tint, size: 58)
                     .shadow(color: tint.opacity(0.35), radius: 10, y: 4)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(type?.label.uppercased() ?? "ASSET").font(.caption.weight(.semibold)).foregroundStyle(tint).tracking(0.6)
@@ -199,7 +271,7 @@ struct AssetPickerSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            GlassList {
                 if allowNone { Button("No asset") { onPick(nil); dismiss() } }
                 ForEach(filtered) { asset in
                     Button {

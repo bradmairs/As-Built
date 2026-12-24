@@ -12,7 +12,7 @@ struct AssistantSettingsView: View {
     var body: some View {
         @Bindable var assistant = assistant
         let provider = assistant.settings.provider
-        Form {
+        GlassForm {
             Section {
                 Picker("Provider", selection: $assistant.settings.provider) {
                     ForEach(AssistantProvider.allCases) { Text($0.label).tag($0) }
@@ -29,6 +29,8 @@ struct AssistantSettingsView: View {
                             ForEach(ollamaModels, id: \.self) { Text($0).tag($0) }
                         }
                     }
+                    TextField("Model for pictures", text: $assistant.settings.ollamaPictureModel,
+                              prompt: Text(AssistantSettings.defaultOllamaPictureModel))
                     Button("Find models") { Task { ollamaModels = await assistant.ollamaModels() } }
                 } else {
                     SecureField("API key", text: $key)
@@ -51,17 +53,33 @@ struct AssistantSettingsView: View {
                 Text(AssistantConsent.whereItGoes(provider)).font(.footnote).foregroundStyle(.secondary)
                 if assistant.settings.hasConsent(provider) {
                     Label("You agreed to this for \(provider.label)", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
-                    Button("Withdraw", role: .destructive) { assistant.settings.consent[provider] = nil }
+                    Button("Withdraw", role: .destructive) { assistant.settings.withdraw(provider) }
                 } else {
                     Button("I agree: send this to \(provider.label) when I ask") { assistant.agree() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.primaryPill)
                 }
             } header: {
                 Text("What's sent, only when you ask")
             }
+
+            if assistant.settings.hasConsent(provider) {
+                Section {
+                    ForEach(AssistantConsent.pictureSends, id: \.self) { Label($0, systemImage: "arrow.up.circle") }
+                    ForEach(AssistantConsent.pictureNever, id: \.self) { Label("Never: \($0)", systemImage: "nosign") }
+                    if assistant.settings.hasPictureConsent(provider) {
+                        Label("Pictures are allowed for \(provider.label)", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                        Button("Stop sending pictures", role: .destructive) { assistant.settings.pictureConsent[provider] = nil }
+                    } else {
+                        Button("Allow pictures for \(provider.label) when I ask") { assistant.agreeToPictures() }
+                    }
+                } header: {
+                    Text("Pictures (optional)")
+                } footer: {
+                    Text("Lets it describe photos and suggest tags. Think about who is in a photo before you send it.")
+                }
+            }
         }
         .formStyle(.grouped)
-        .archiveBackground()
         .navigationTitle("AI assistant")
         .inlineTitle()
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

@@ -33,15 +33,15 @@ public enum Demo {
             // Never later than now: "today" items early in the morning are from just before.
             min(Calendar.current.startOfDay(for: now).addingTimeInterval(-days * day + hour * 3600), now.addingTimeInterval(-900))
         }
-        func t(_ id: String, _ label: String, _ color: String, _ symbol: String) -> AssetType {
-            AssetType(id: prefix + id, label: label, color: color, symbol: symbol, createdAt: ago(420))
+        func t(_ id: String, _ label: String, _ color: String) -> AssetType {
+            AssetType(id: prefix + id, label: label, color: color, createdAt: ago(420))
         }
-        [t("type-reservoir", "Reservoir", "#1d4ed8", "drop"),
-         t("type-pump", "Pump station", "#0891b2", "gearshape.2"),
-         t("type-pipeline", "Pipeline", "#16a34a", "point.topleft.down.to.point.bottomright.curvepath"),
-         t("type-treatment", "Treatment plant", "#9333ea", "building.columns"),
-         t("type-valve", "Valve", "#d97706", "gauge.with.dots.needle.33percent"),
-         t("type-electrical", "Electrical", "#dc2626", "bolt"),
+        [t("type-reservoir", "Reservoir", "#1d4ed8"),
+         t("type-pump", "Pump station", "#0891b2"),
+         t("type-pipeline", "Pipeline", "#16a34a"),
+         t("type-treatment", "Treatment plant", "#9333ea"),
+         t("type-valve", "Valve", "#d97706"),
+         t("type-electrical", "Electrical", "#dc2626"),
         ].forEach { a.assetTypes[$0.id] = $0 }
 
         func asset(_ id: String, _ name: String, _ type: String, _ lat: Double, _ lon: Double, parent: String? = nil,
@@ -278,6 +278,24 @@ public enum Demo {
         let saved = SavedSearch(id: prefix + "search-defects", name: "Defects this quarter",
                                 filter: MediaFilter(query: "", tag: "corrosion", from: ago(90)), createdAt: ago(30))
         a.savedSearches[saved.id] = saved
+
+        // A checklist for pump stations, carried out at the last inspection of PS4, with one thing found.
+        var list = Checklist(id: prefix + "checklist-pump", name: "Pump station", typeID: prefix + "type-pump", items: Checklist.starters[0].items)
+        list.items = list.items.enumerated().map { .init(id: prefix + "check-\($0.offset)", text: $0.element.text) }
+        list.createdAt = ago(60)
+        a.checklists[list.id] = list
+        var visit = Inspection()
+        visit.id = prefix + "inspection-ps4"
+        visit.assetID = prefix + "ps4"
+        visit.checklistID = list.id
+        visit.name = list.name
+        visit.startedAt = ago(12, hour: 10)
+        visit.finishedAt = ago(12, hour: 11)
+        visit.items = list.items.map { .init(id: $0.id, text: $0.text, result: .pass) }
+        visit.items[4].result = .fail
+        visit.items[4].note = "Small weep at the delivery flange. Tighten and check again next visit."
+        visit.items[7].result = .notApplicable
+        a.inspections[visit.id] = visit
         return a
     }
 
@@ -291,6 +309,9 @@ public enum Demo {
         a.drawingSets = a.drawingSets.filter { !isDemo($0.key) }
         a.notes = a.notes.filter { !isDemo($0.key) }
         a.savedSearches = a.savedSearches.filter { !isDemo($0.key) }
+        a.checklists = a.checklists.filter { !isDemo($0.key) }
+        a.inspections = a.inspections.filter { !isDemo($0.key) && !isDemo($0.value.assetID) }
+        for (id, c) in a.checklists where c.typeID.map(isDemo) ?? false { a.checklists[id]?.typeID = nil }
         // A record of the person's own that pointed at a demo asset or type points nowhere now.
         for (id, m) in a.media where m.assetID.map(isDemo) ?? false { a.media[id]?.assetID = nil }
         for (id, f) in a.files where f.assetID.map(isDemo) ?? false { a.files[id]?.assetID = nil }
@@ -310,5 +331,7 @@ public enum Demo {
         a.drawingSets.merge(d.drawingSets) { $1 }
         a.notes.merge(d.notes) { $1 }
         a.savedSearches.merge(d.savedSearches) { $1 }
+        a.checklists.merge(d.checklists) { $1 }
+        a.inspections.merge(d.inspections) { $1 }
     }
 }

@@ -202,7 +202,7 @@ extension Archive {
             entries.append((f.id, place("files", f.assetID, f.fileName), f.modifiedAt))
         }
         let csv = [("Assets.csv", CSV.assets(self)), ("Photos.csv", CSV.media(self)), ("Drawings.csv", CSV.drawings(self)),
-                   ("Files.csv", CSV.files(self))]
+                   ("Files.csv", CSV.files(self)), ("Inspections.csv", CSV.inspections(self))]
         return (csv, entries)
     }
 }

@@ -82,6 +82,7 @@ final class AssistantTests: XCTestCase {
         XCTAssertTrue(user.contains("[asset:demo-"))
         for m in a.media.values { if let la = m.latitude { XCTAssertFalse(user.contains(String(la)), "no coordinates") } }
         XCTAssertEqual(AssistantContext.keywords("Show me the photos of the valves"), ["valves"])
+        XCTAssertEqual(AssistantContext.keywords("Which drawing shows \"WS-101\", the inlet valve?"), ["shows", "ws-101", "inlet", "valve"])
     }
 
     func testReportContext() throws {
@@ -104,7 +105,7 @@ final class AssistantTests: XCTestCase {
 final class ProTests: XCTestCase {
     func testProducts() {
         XCTAssertEqual(Pro.products, ["com.bradmairs.asbuilt.pro.monthly", "com.bradmairs.asbuilt.pro.lifetime"])
-        XCTAssertEqual(Pro.Feature.allCases.count, 4)
+        XCTAssertEqual(Pro.Feature.allCases.count, 6)
         for f in Pro.Feature.allCases { XCTAssertFalse(f.title.isEmpty || f.detail.isEmpty || f.symbol.isEmpty) }
     }
 

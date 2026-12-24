@@ -119,11 +119,11 @@ struct DashboardView: View {
 
     @ViewBuilder private var actions: some View {
         Button { select(.add) } label: { Label("Add", systemImage: "square.and.arrow.down") }
-            .buttonStyle(.borderedProminent).tint(.brandFill)
+            .buttonStyle(.primaryPill)
         Button { select(.drawings) } label: { Label("Drawings", systemImage: "square.stack.3d.up") }
-            .buttonStyle(.bordered)
+            .buttonStyle(.secondaryPill)
         Button { select(.ask) } label: { Label("Ask", systemImage: "sparkles") }
-            .buttonStyle(.bordered)
+            .buttonStyle(.secondaryPill)
     }
 
     private func greeting(_ now: Date) -> String {
@@ -629,7 +629,7 @@ struct WelcomeCard: View {
             Text("Your engineering archive: site photos filed on the assets they show, drawings and their revisions, and the files that go with them. Everything stays on your devices and in your own iCloud — no account, no server.")
                 .foregroundStyle(.secondary)
             Button("Try the demo archive") { store.loadDemo() }
-                .buttonStyle(.borderedProminent).tint(.brandFill)
+                .buttonStyle(.primaryPill)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)

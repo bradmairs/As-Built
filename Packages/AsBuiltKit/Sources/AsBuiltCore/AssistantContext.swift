@@ -17,7 +17,8 @@ public enum AssistantContext {
 
     /// The words of a question worth searching for.
     public static func keywords(_ question: String) -> [String] {
-        Search.words(question).filter { $0.count > 1 && !stopWords.contains($0) }
+        // Without the punctuation around them: "penstock?" is a question about the penstock.
+        Search.words(question).map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter { $0.count > 1 && !stopWords.contains($0) }
     }
 
     /// How well a record's fields match: the number of keywords found in them (prefixes count, so "inspect" finds
@@ -139,6 +140,28 @@ public enum AssistantContext {
     /// The request's system prompt and user message for a question.
     public static func ask(_ question: String, archive: Archive, now: Date = Date()) -> (system: String, user: String) {
         (askSystem, "Archive facts:\n\(archiveFacts(archive, question: question, now: now))\n\nQuestion: \(question)")
+    }
+
+    /// How many of a set's sheets are listed, so a very big set still fits in a request.
+    static let setSheetLimit = 200
+
+    /// A question about one drawing set: every sheet's number and title, and the text of the sheets that match it.
+    public static func askSet(_ question: String, setID: ID, archive: Archive) -> (system: String, user: String)? {
+        guard let set = archive.drawingSets[setID], set.deletedAt == nil else { return nil }
+        let sheets = archive.sheets(of: setID)
+        guard !sheets.isEmpty else { return nil }
+        let matching = top(sheets, keywords(question)) { d in
+            [d.number, d.title, d.discipline, d.notes, d.fileID.flatMap { archive.files[$0]?.text }]
+        }
+        var out = ["Drawing set: \(set.name)"]
+        if let n = set.notes, !n.isEmpty { out.append("About it: \(n)") }
+        out.append("Its \(sheets.count) sheets:\n" + sheets.prefix(setSheetLimit).map { d in
+            "[drawing:\(d.id)] sheet \(d.sheetNumber.map(String.init) ?? "?"): \(d.displayName)"
+        }.joined(separator: "\n"))
+        if sheets.count > setSheetLimit { out.append("(Only the first \(setSheetLimit) are listed.)") }
+        out.append(matching.isEmpty ? "No sheet's text matches the question's words."
+                                    : "The sheets that match the question:\n" + matching.map { line(archive, drawing: $0) }.joined(separator: "\n"))
+        return (askSystem, "Facts about one drawing set:\n" + out.joined(separator: "\n\n") + "\n\nQuestion: \(question)")
     }
 
     public static let reportSystem = """

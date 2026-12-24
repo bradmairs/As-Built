@@ -34,9 +34,13 @@ final class AssistantModel {
 
     func agree() { settings.consent[settings.provider] = AssistantConsent.version }
 
+    var picturesReady: Bool { ready && settings.hasPictureConsent(settings.provider) }
+    func agreeToPictures() { settings.pictureConsent[settings.provider] = AssistantConsent.pictureVersion }
+
     /// One call: the system prompt and the turns, the reply's text back.
-    func send(system: String, messages: [AssistantMessage]) async throws -> String {
-        let request = try AssistantWire.request(settings, key: key(for: settings.provider), system: system, messages: messages)
+    func send(system: String, messages: [AssistantMessage], pictures: [Data] = []) async throws -> String {
+        let request = try AssistantWire.request(settings, key: key(for: settings.provider), system: system, messages: messages,
+                                                pictures: pictures)
         let (data, response) = try await URLSession.shared.data(for: request)
         return try AssistantWire.reply(settings.provider, status: (response as? HTTPURLResponse)?.statusCode ?? 0, data: data)
     }
@@ -73,6 +77,30 @@ final class AssistantModel {
         working = true
         defer { working = false }
         return try await send(system: prompt.system, messages: [AssistantMessage(role: .user, text: prompt.user)])
+    }
+
+    /// What a photo (or a video's still) shows, with tags, a name and maybe its asset. A smaller JPEG is made for it, with
+    /// none of the original's metadata (no location, no camera).
+    func describe(_ item: MediaItem, store: Store) async throws -> AssistantPhotos.Suggestion {
+        // Before anything is prepared: no consent, no picture.
+        guard settings.hasPictureConsent(settings.provider) else { throw AssistantError.noPictureConsent }
+        let original = item.kind == .photo ? store.data(for: item.id) : nil
+        let small = store.thumbnail(for: item.id)
+        let picture = await Task.detached(priority: .userInitiated) { () -> Data? in
+            (original ?? small).flatMap { Thumbnails.jpeg(fromImageData: $0, maxPixels: AssistantPhotos.maxPixels) }
+        }.value
+        guard let picture else { throw PictureError.missing }
+        let prompt = AssistantPhotos.request(archive: store.archive)
+        working = true
+        defer { working = false }
+        let reply = try await send(system: prompt.system, messages: [AssistantMessage(role: .user, text: prompt.user)], pictures: [picture])
+        guard let suggestion = AssistantPhotos.suggestion(reply, for: item, archive: store.archive) else { throw AssistantError.unreadable }
+        return suggestion
+    }
+
+    enum PictureError: LocalizedError {
+        case missing
+        var errorDescription: String? { String(localized: "This picture isn't on this device yet. Try again once iCloud has brought it in.") }
     }
 
     func ollamaModels() async -> [String] {

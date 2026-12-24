@@ -93,23 +93,25 @@ archive with drawn photos, sheets and documents; asset dossiers (Pro). Built on 
 main shipped 0.3 and 0.4, then merged onto them. Fixes from the first TestFlight builds on real devices follow as 0.5.x,
 with a VoiceOver and Dynamic Type check on a device.
 
-### 0.6: parity (this release)
+### 0.6: parity
 More of the Engineering Archive on the device: asset service areas on the Map, places picked on a map (assets and
 photos), bulk file review, drawings made from files typed Drawing, empty drawing fields filled from the title block,
 asset CSV import, zip exports (an asset, everything), the files register, and the assistant's document tools (Pro).
 0.6.x: fixes from devices.
 
-### 0.6.5: team sharing (Pro)
+### On hold (Brad, 2026-12-22): team sharing (Pro)
 Share an asset, a site or the whole archive with colleagues through iCloud (CKShare), read-only or with edits. SwiftData
 doesn't sync shared databases, so this needs the records on Core Data with NSPersistentCloudKitContainer, or CloudKit
 directly: a design choice to make first.
 
-### 0.7: more from the assistant (Pro)
-Describe photos and suggest tags (sending pictures, with their own consent); voice notes to observations; drawing-set
-Q&A; Apple's on-device model for small jobs, free and offline.
+### 0.7: the assistant sees photos (Pro)
+Describe a photo, or a selection, and suggest a caption, tags, a name and its asset. Ask a drawing set. Pictures have their own consent.
+Still to come in 0.7.x: voice notes to observations; Apple's on-device model for small jobs, free and
+offline.
 
 ### 0.8: field (Pro)
-Site visit mode with the Live Activity; inspection checklists and PDF reports; Pencil markup saved as revisions.
+Inspection checklists for each type of asset, with notes and photos per check and a PDF report. Still to come in 0.8.x:
+a signature on the report; site visit mode with the Live Activity; Pencil markup saved as revisions.
 
 ### 0.9 and later (Pro)
 LiDAR measure, revision compare, zip import, an Apple Watch companion (inspections due, voice

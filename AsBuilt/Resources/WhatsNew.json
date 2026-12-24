@@ -1,6 +1,98 @@
 {
  "versions": [
   {
+   "version": "0.10.0",
+   "summary": "Every kind of asset has its own picture.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Asset icons by type.** Dams, reservoirs, water towers, pump stations, treatment plants, bores, valves, hydrants, weirs, bridges and more each have their own icon, in the asset list, on the asset's page, in the filters and on the map."
+    },
+    {
+     "kind": "new",
+     "text": "**Picked from the name.** A type gets the icon its name suggests. To use another, open Assets, Edit types, and tap the icon: there are 34 to choose from."
+    }
+   ]
+  },
+  {
+   "version": "0.9.0",
+   "summary": "A cleaner, more modern look, matched to the Engineering Archive.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Photo cards.** The gallery, asset pages and search show each photo as a card with its name, asset and date, and badges for what needs review and what has a location."
+    },
+    {
+     "kind": "new",
+     "text": "**Filters in view.** Gallery, Assets, Drawings and Files have their main filters as buttons along the top, instead of behind an icon."
+    },
+    {
+     "kind": "new",
+     "text": "**Assets at a glance.** Each asset shows its type as a coloured label, with how many photos and files it has."
+    },
+    {
+     "kind": "new",
+     "text": "**Lighter glass.** Every list, form and panel sits on the same blue-tinted background as the dashboard, in light and dark, with pill-shaped buttons. If you've turned on Reduce Transparency, panels are solid."
+    }
+   ]
+  },
+  {
+   "version": "0.8.0",
+   "summary": "Inspection checklists: check an asset on site, and leave with the report done.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Checklists (Pro).** Write one for each type of asset, one check to a line, or start from the ones for pump stations, tanks and structures. Paste a list from anywhere: bullets and tick boxes are taken off."
+    },
+    {
+     "kind": "new",
+     "text": "**Inspect on site (Pro).** From an asset, start a checklist: pass, fail or not applicable for each check, with a note and photos, which are filed on the asset. It saves as you go, so you can stop and carry on later."
+    },
+    {
+     "kind": "new",
+     "text": "**A PDF report.** Finishing an inspection locks it, marks the asset as inspected, and saves a report to the asset: what needs attention first, every check, and the photos."
+    },
+    {
+     "kind": "new",
+     "text": "**What failed last time** shows on the asset until a later inspection with the same checklist passes it."
+    },
+    {
+     "kind": "new",
+     "text": "**Yours to keep.** Finished inspections, their reports and an inspections register (CSV, also in the full export) stay open with or without Pro."
+    }
+   ]
+  },
+  {
+   "version": "0.7.0",
+   "summary": "The assistant can look at your photos, when you ask it to.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Describe a photo (Pro).** On a photo or video, the assistant says what it shows and suggests a caption, tags, a name and, if it isn't filed, the asset it may be of. Tap the ones you want."
+    },
+    {
+     "kind": "new",
+     "text": "**Describe many at once (Pro).** Select photos in the Gallery or Review and choose Describe. Check the suggestions, untick any that are wrong, and keep the rest. Captions you wrote are never replaced."
+    },
+    {
+     "kind": "new",
+     "text": "**Ask a drawing set (Pro).** Open a set and ask, for example, which sheet shows the inlet valve. The answer links to the sheets."
+    },
+    {
+     "kind": "new",
+     "text": "**Pictures are your choice.** They're off until you allow them, separately, for each provider in Settings. Only a smaller copy goes, without its file name, location or camera details, and only for the photos you pick."
+    },
+    {
+     "kind": "new",
+     "text": "**Fixed:** Ask missed the last word of a question that ended in a question mark, so it could overlook the right records."
+    },
+    {
+     "kind": "new",
+     "text": "**Ollama can use its own model for pictures.** Set it in Settings, AI assistant."
+    }
+   ]
+  },
+  {
    "version": "0.6.0",
    "summary": "More of the Engineering Archive, on your device: service areas, places on a map, bulk file review, drawings from files, asset import, zip exports, and the assistant's document tools.",
    "items": [

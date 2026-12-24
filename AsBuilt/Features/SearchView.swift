@@ -10,7 +10,7 @@ struct SearchView: View {
 
     var body: some View {
         let r = store.archive.search(query)
-        List {
+        GlassList {
             if query.isEmpty {
                 EmptyState(title: "Search the archive", symbol: "magnifyingglass",
                            message: "Every word must match: names, notes, places, tags, cameras, drawing title blocks and the text inside files.")
@@ -28,9 +28,9 @@ struct SearchView: View {
             }
             if !r.media.isEmpty {
                 Section("Photos and videos") {
-                    LazyVGrid(columns: ScaledGrid.columns(80, scale: gridScale), spacing: 4) {
+                    LazyVGrid(columns: ScaledGrid.columns(130, scale: gridScale, spacing: 10), spacing: 10) {
                         ForEach(r.media) { m in
-                            NavigationLink(value: MediaLink(id: m.id)) { MediaThumb(item: m).aspectRatio(1, contentMode: .fit) }
+                            NavigationLink(value: MediaLink(id: m.id)) { MediaCard(item: m) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -38,7 +38,6 @@ struct SearchView: View {
             }
         }
         .searchable(text: $query)
-        .archiveBackground()
         .navigationTitle("Search")
     }
 }

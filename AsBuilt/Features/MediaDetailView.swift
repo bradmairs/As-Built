@@ -26,7 +26,7 @@ struct MediaDetailView: View {
     }
 
     private func content(_ m: MediaItem) -> some View {
-        Form {
+        GlassForm {
             Section {
                 Group {
                     if m.kind == .video, let videoURL {
@@ -71,6 +71,8 @@ struct MediaDetailView: View {
                 TextField("What it shows", text: $caption, axis: .vertical)
                     .onSubmit(saveCaption)
             }
+
+            PhotoAssistantSection(id: id, caption: $caption)
 
             Section("Tags") {
                 if !m.tags.isEmpty {
@@ -133,7 +135,6 @@ struct MediaDetailView: View {
             }
         }
         .formStyle(.grouped)
-        .archiveBackground()
         .navigationTitle(m.fileName)
         .recordWindowButton(RecordLink(.media, id))
         .inlineTitle()

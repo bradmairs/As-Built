@@ -21,7 +21,7 @@ struct AskView: View {
                 } description: {
                     Text("Choose Claude, ChatGPT or your own Ollama, add your key and agree to what's sent.")
                 } actions: {
-                    Button("Set up the assistant") { showingSettings = true }.buttonStyle(.borderedProminent)
+                    Button("Set up the assistant") { showingSettings = true }.buttonStyle(.primaryPill)
                 }
             } else {
                 conversation
@@ -48,7 +48,7 @@ struct AskView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("Ask about your archive").font(.headline)
                                 ForEach(["Which inspections are overdue?", "When was the reservoir last inspected?", "Which drawing shows the inlet valve?"], id: \.self) { s in
-                                    Button(s) { question = s; submit() }.buttonStyle(.bordered)
+                                    Button(s) { question = s; submit() }.buttonStyle(.secondaryPill)
                                 }
                             }
                             .padding(.top, 20)

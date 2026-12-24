@@ -83,31 +83,11 @@ enum DossierPDF {
         }
 
         // Photos, six to a page, newest first, with what was written about them.
-        let photos = d.photos
-        if !photos.isEmpty {
-            for chunk in stride(from: 0, to: photos.count, by: 6).map({ Array(photos[$0..<min($0 + 6, photos.count)]) }) {
-                w.newPage()
-                w.text("Photos", size: 16, bold: true)
-                w.gap(10)
-                let cellW = (page.width - margin * 2 - 16) / 2, cellH: CGFloat = 220
-                for (i, m) in chunk.enumerated() {
-                    let x = margin + CGFloat(i % 2) * (cellW + 16)
-                    let top = w.y - CGFloat(i / 2) * (cellH + 10)
-                    let frame = CGRect(x: x, y: top - 150, width: cellW, height: 150)
-                    ctx.setFillColor(CGColor(gray: 0.94, alpha: 1)); ctx.fill(frame)
-                    if let bytes = data(m.id), let img = image(bytes, maxPixels: 1200) {
-                        ctx.saveGState(); ctx.clip(to: frame)
-                        ctx.draw(img, in: aspectFill(CGSize(width: img.width, height: img.height), in: frame))
-                        ctx.restoreGState()
-                    }
-                    var line = m.date.formatted(date: .abbreviated, time: .shortened)
-                    if !m.tags.isEmpty { line += "  ·  " + m.tags.joined(separator: ", ") }
-                    Writer.draw(m.caption?.isEmpty == false ? m.caption! : (m.fileName as NSString).deletingPathExtension,
-                                in: CGRect(x: x, y: top - 186, width: cellW, height: 30), size: 9.5, bold: true, color: ink, ctx: ctx)
-                    Writer.draw(line, in: CGRect(x: x, y: top - 204, width: cellW, height: 16), size: 8, bold: false, color: muted, ctx: ctx)
-                }
-            }
-        }
+        photoPages(d.photos.map { m -> (id: ID, caption: String, line: String) in
+            var line = m.date.formatted(date: .abbreviated, time: .shortened)
+            if !m.tags.isEmpty { line += "  ·  " + m.tags.joined(separator: ", ") }
+            return (m.id, m.caption?.isEmpty == false ? m.caption! : (m.fileName as NSString).deletingPathExtension, line)
+        }, on: w, data: data)
         w.finish()
         ctx.closePDF()
 
@@ -120,6 +100,71 @@ enum DossierPDF {
             }
         }
         return doc.dataRepresentation() ?? out as Data
+    }
+
+    /// Photos, six to a page: a caption under each, and a smaller line under that.
+    private static func photoPages(_ photos: [(id: ID, caption: String, line: String)], on w: Writer, data: (ID) -> Data?) {
+        let ctx = w.ctx
+        let cellW: CGFloat = (page.width - margin * 2 - 16) / 2, cellH: CGFloat = 220
+        for start in stride(from: 0, to: photos.count, by: 6) {
+            w.newPage()
+            w.text("Photos", size: 16, bold: true)
+            w.gap(10)
+            for (i, p) in photos[start..<min(start + 6, photos.count)].enumerated() {
+                let x = margin + CGFloat(i % 2) * (cellW + 16)
+                let top = w.y - CGFloat(i / 2) * (cellH + 10)
+                let frame = CGRect(x: x, y: top - 150, width: cellW, height: 150)
+                ctx.setFillColor(CGColor(gray: 0.94, alpha: 1)); ctx.fill(frame)
+                if let bytes = data(p.id), let img = image(bytes, maxPixels: 1200) {
+                    ctx.saveGState(); ctx.clip(to: frame)
+                    ctx.draw(img, in: aspectFill(CGSize(width: img.width, height: img.height), in: frame))
+                    ctx.restoreGState()
+                }
+                Writer.draw(p.caption, in: CGRect(x: x, y: top - 186, width: cellW, height: 30), size: 9.5, bold: true, color: ink, ctx: ctx)
+                Writer.draw(p.line, in: CGRect(x: x, y: top - 204, width: cellW, height: 16), size: 8, bold: false, color: muted, ctx: ctx)
+            }
+        }
+    }
+
+    /// A finished inspection (0.8) as a PDF: what was inspected and by whom, what failed first, every check with its
+    /// result and note, then the photos, each under its check.
+    static func inspection(_ i: Inspection, asset: String, path: String, photos: [(item: Inspection.Item, media: MediaItem)],
+                           data: (ID) -> Data?) -> Data {
+        let out = NSMutableData()
+        var box = CGRect(origin: .zero, size: page)
+        guard let consumer = CGDataConsumer(data: out), let ctx = CGContext(consumer: consumer, mediaBox: &box, nil) else { return Data() }
+        let w = Writer(ctx: ctx, title: asset)
+        w.newPage()
+        w.text("INSPECTION REPORT", size: 9, bold: true, color: brand)
+        w.gap(6)
+        w.text(asset, size: 26, bold: true)
+        if path != asset { w.text(path, size: 11, color: muted) }
+        w.gap(14)
+        var details = [("Checklist", i.name), ("Date", i.date.formatted(date: .long, time: .shortened))]
+        if let who = i.inspector { details.append(("Inspected by", who)) }
+        details.append(("Result", i.summary))
+        w.table(details)
+        if let notes = i.notes {
+            w.heading("Notes")
+            w.paragraph(notes)
+        }
+        let failed = i.items.filter { $0.result == .fail }
+        if !failed.isEmpty {
+            w.heading("Needs attention")
+            for item in failed { w.paragraph("• " + item.text + (item.note.map { ": \($0)" } ?? "")) }
+        }
+        w.heading("Checks")
+        let widths: [CGFloat] = [230, 70, 199]
+        w.columns(["Check", "Result", "Note"], widths: widths, header: true)
+        for item in i.items {
+            w.columns([item.text, item.resultLabel, item.note ?? ""], widths: widths, header: false, color: item.result == nil ? muted : ink)
+        }
+        photoPages(photos.map { p -> (id: ID, caption: String, line: String) in
+            (p.media.id, p.item.text, p.item.resultLabel + "  ·  " + p.media.date.formatted(date: .abbreviated, time: .shortened))
+        }, on: w, data: data)
+        w.finish()
+        ctx.closePDF()
+        return out as Data
     }
 
     private static func image(_ data: Data, maxPixels: Int) -> CGImage? {
@@ -201,8 +246,8 @@ enum DossierPDF {
             }
         }
 
-        func columns(_ cells: [String], widths: [CGFloat], color: CGColor = DossierPDF.ink) {
-            let header = cells.first == "Number" || cells.first == "File"
+        func columns(_ cells: [String], widths: [CGFloat], header isHeader: Bool? = nil, color: CGColor = DossierPDF.ink) {
+            let header = isHeader ?? (cells.first == "Number" || cells.first == "File")
             let h = zip(cells, widths).map { Self.height($0, width: $1 - 6, size: 9.5, bold: header) }.max().map { $0 + 5 } ?? 14
             room(h)
             var x = margin

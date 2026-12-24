@@ -72,7 +72,7 @@ struct WhatsNewSheet: View {
                     NavigationLink { WhatsNewLog() } label: {
                         Label("Every update", systemImage: "clock.arrow.circlepath").frame(maxWidth: .infinity, minHeight: 34)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.secondaryPill)
                 }
                 .padding()
                 .frame(maxWidth: 640)

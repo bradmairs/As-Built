@@ -52,9 +52,20 @@ struct DrawingsView: View {
             (discipline == nil || d.discipline == discipline) && (status == nil || d.status == status)
                 && (words.isEmpty || Search.matches(words, in: [d.number, d.title, d.revision, d.discipline, d.notes, d.fileID.flatMap { store.archive.files[$0]?.text }]))
         }
-        List {
+        GlassList {
             if store.archive.liveDrawings.isEmpty {
                 EmptyState(title: "No drawings yet", symbol: "doc.richtext", message: "Import a drawing set (a multi-sheet PDF) from Add; each sheet's number, revision and title are read from its title block.")
+            }
+            if !store.archive.liveDrawings.isEmpty {
+                FilterBar {
+                    FilterPill(text: "By set", symbol: "square.stack.3d.up", on: bySet) { bySet.toggle() }
+                    FilterMenu(all: "Any discipline", selection: $discipline,
+                               options: store.archive.disciplines.map { FilterMenu.Option(id: $0, label: $0) })
+                    FilterMenu(all: "Any status", selection: $status,
+                               options: store.archive.statuses.map { FilterMenu.Option(id: $0, label: $0) })
+                }
+                .filterRow()
+                if drawings.isEmpty { Text("No drawings match.").foregroundStyle(.secondary) }
             }
             if bySet {
                 ForEach(store.archive.drawingSets.values.filter { $0.deletedAt == nil }.sorted { $0.createdAt > $1.createdAt }) { set in
@@ -81,22 +92,8 @@ struct DrawingsView: View {
             }
         }
         .searchable(text: $query, prompt: "Number, title, text on the sheet")
-        .archiveBackground()
         .navigationTitle("Drawings")
         .toolbar {
-            ToolbarItem {
-                Menu {
-                    Toggle("Group by set", isOn: $bySet)
-                    Picker("Discipline", selection: $discipline) {
-                        Text("Any discipline").tag(String?.none)
-                        ForEach(store.archive.disciplines, id: \.self) { Text($0).tag(String?.some($0)) }
-                    }
-                    Picker("Status", selection: $status) {
-                        Text("Any status").tag(String?.none)
-                        ForEach(store.archive.statuses, id: \.self) { Text($0).tag(String?.some($0)) }
-                    }
-                } label: { Label("Filter", systemImage: "line.3.horizontal.decrease.circle") }
-            }
             // 0.6: the web app's "Import": files typed Drawing become drawings, read from their title block.
             if waiting > 0 {
                 ToolbarItem {
@@ -135,7 +132,7 @@ struct DrawingDetailView: View {
 
     private func content(_ d: Drawing) -> some View {
         let revisions = store.archive.revisions(of: d)
-        return Form {
+        return GlassForm {
             if let f = d.fileID, let file = store.archive.files[f] {
                 Section {
                     ViewablePreview(id: f, symbol: "doc.richtext").frame(maxWidth: .infinity, minHeight: 240, maxHeight: 420)
@@ -161,7 +158,7 @@ struct DrawingDetailView: View {
                 Section("Applies to") {
                     ForEach(d.assetIDs.compactMap { store.archive.asset($0) }) { a in NavigationLink(value: AssetLink(id: a.id)) { AssetRow(asset: a) } }
                     ForEach(d.assetTypeIDs.compactMap { store.archive.assetTypes[$0] }) { t in
-                        Label("Every \(t.label)", systemImage: t.symbol ?? "circle.fill").foregroundStyle(Color(hex: t.color))
+                        Label("Every \(t.label)", glyph: t.glyph).foregroundStyle(Color(hex: t.color))
                     }
                 }
             }
@@ -176,7 +173,6 @@ struct DrawingDetailView: View {
             }
         }
         .formStyle(.grouped)
-        .archiveBackground()
         .navigationTitle(d.number ?? d.title)
         .inlineTitle()
         .toolbar { Button("Edit") { editing = d } }
@@ -195,7 +191,7 @@ struct DrawingEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            GlassForm {
                 Section {
                     TextField("Number", text: Binding(optional: $drawing.number))
                     TextField("Revision", text: Binding(optional: $drawing.revision))
@@ -271,17 +267,19 @@ struct DrawingEditor: View {
 struct DrawingSetView: View {
     @Environment(Store.self) private var store
     let id: ID
+    @State private var opened: RecordLink?
 
     var body: some View {
         let set = store.archive.drawingSets[id]
         let sheets = store.archive.sheets(of: id)
-        List {
+        GlassList {
             if let f = set?.fileID, let file = store.archive.files[f] {
                 Section { OpenFileButton(id: f, name: file.fileName) }
             }
             Section("Sheets (\(sheets.count))") {
                 ForEach(sheets) { d in NavigationLink(value: DrawingLink(id: d.id)) { DrawingRow(drawing: d) } }
             }
+            if !sheets.isEmpty { AskSetSection(id: id) }
             SetAssistantSection(id: id)
             Section {
                 Button("Delete set and its sheets", role: .destructive) {
@@ -292,8 +290,13 @@ struct DrawingSetView: View {
                 }
             }
         }
-        .archiveBackground()
         .navigationTitle(set?.name ?? "Drawing set")
+        .navigationDestination(item: $opened) { RecordView(link: $0) }
+        .environment(\.openURL, OpenURLAction { url in
+            guard let link = RecordLink(url: url) else { return .systemAction }
+            opened = link
+            return .handled
+        })
     }
 }
 

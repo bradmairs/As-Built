@@ -101,6 +101,17 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   `exportPlanAll()`; `AssistantDocuments` (the AI document tools' prompts and reply cleaners; text only, consent v2).
   Views: `AssistantTools.swift` (`AssistantGate`, file, drawing and set tools), `ExportArchiveButton`. The server
   behaviour they port is in their comments.
+- 0.7: `AssistantPhotos` in the kit (the photo prompt, the reply made into a caption, tags, name and asset guess,
+  `Archive.keep`), `AssistantPhotosView` (`PhotoAssistantSection`, `DescribePhotosSheet`), `AssistantModel.describe`.
+  Pictures have their own consent (`pictureConsent`), and only a re-drawn JPEG with no metadata is sent.
+- 0.8: `Inspections.swift` in the kit (`Checklist`, `Inspection`, starting, finishing, findings, the report's text,
+  `CSV.inspections`), `InspectionsView` (`InspectionsSection` on an asset, `InspectionView`, `ChecklistsView`),
+  `DossierPDF.inspection`. A finished inspection never changes; everything goes through `Archive.update`/`finishInspection`.
+- 0.9, the look: it follows the Engineering Archive's web design, from `Theme.swift`. Use `GlassList`/`GlassForm` for
+  screens (never a bare `List`/`Form`), `.primaryPill`/`.secondaryPill` for buttons, `FilterBar` with `FilterPill`/
+  `FilterMenu` for filters, `MediaCard` for photos, `TypePill` for asset types, `.glassCard()` for panels.
+- 0.10: `TypeSymbol` in the kit picks an asset type's icon from its name (`AssetType.glyph`; show it with `Image(glyph:)` or
+  `Label(_:glyph:)`, never `systemImage`). The "asset." ones are ours, drawn by `docs/brand/render_type_symbols.py`.
 - `Widgets` is paused in the iOS app until its App ID and App Group are registered: `scripts/widgets.sh on|off|status`
   (docs/xcode-cloud.md, step 7).
 - `Widgets`: the iOS widget extension (`AsBuiltWidgets`, its own App ID `com.bradmairs.asbuilt.widgets`), sharing
