@@ -30,6 +30,8 @@ struct WhatsNewArt: View {
         case "history": HistoryArt()
         case "before-after": BeforeAfterArt()
         case "pins": PinsArt()
+        case "markup": MarkupArt()
+        case "signature": SignatureArt()
         case "compare": CompareArt()
         case "restore": RestoreArt()
         case "labels": LabelsArt()
@@ -79,6 +81,36 @@ private struct ArtCard<Content: View>: View {
             .padding(12)
             .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+    }
+}
+
+private struct MarkupArt: View {
+    private static let marks = Markup(shapes: [
+        .init(tool: .ellipse, points: [.init(0.52, 0.30), .init(0.80, 0.72)], width: 0.008),
+        .init(tool: .arrow, points: [.init(0.24, 0.74), .init(0.50, 0.55)], width: 0.008),
+        .init(tool: .text, points: [.init(0.07, 0.76)], width: 0.009, text: "Leak here"),
+    ])
+    var body: some View {
+        SamplePicture(which: \.photo)
+            .overlay { Canvas { c, size in c.withCGContext { MarkupDrawing.draw(Self.marks, in: $0, size: size) } } }
+    }
+}
+
+private struct SignatureArt: View {
+    /// A made-up squiggle, nobody's signature.
+    private static let squiggle = Markup(shapes: [.init(tool: .pen, points: (0...60).map { i in
+        let t = Double(i) / 60
+        return .init(0.08 + t * 0.8, 0.5 + 0.3 * sin(t * 26) * (1 - t * 0.7))
+    }, color: "#111827", width: 0.009)])
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Canvas { c, size in c.withCGContext { MarkupDrawing.draw(Self.squiggle, in: $0, size: size) } }.frame(width: 240, height: 80)
+            Rectangle().fill(.gray.opacity(0.5)).frame(width: 240, height: 1)
+            Text("Signed on site").font(.caption).foregroundStyle(.gray)
+        }
+        .padding(16)
+        .background(.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
     }
 }
 

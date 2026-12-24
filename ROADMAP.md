@@ -27,7 +27,7 @@ file in the archive afterwards, free to open, download and export like any other
 |---|---|
 | Everything in PARITY.md, on iPhone, iPad and Mac | **Asset dossiers** (0.5): an asset as one handover PDF (details, inspection, parts, registers, photos, current drawings) |
 | iCloud sync across your own devices | **Revision compare** (0.13): two revisions of a drawing overlaid, the changes highlighted |
-| Import from camera, Photos, Files and folders | **Markup**: Apple Pencil or finger redlines on photos and drawings, saved as a new revision beside the original |
+| Import from camera, Photos, Files and folders | **Markup** (0.14): Apple Pencil, finger or mouse redlines on photos and drawings, saved as a copy beside the original |
 | The dashboard's widgets, saved searches | **Site visit mode**: start a visit at an asset (or let geofencing offer it), every capture files itself there, a Live Activity shows it, finishing drafts the report |
 | View any photo, video, drawing or file full screen; download, share | **Inspection checklists** per asset type, with photos per item, a signature and a PDF report |
 | Drawing sets split and read on the device | **Asset labels** (0.12): print a sheet of QR labels; scanning one on site opens the asset |
@@ -110,8 +110,8 @@ Still to come in 0.7.x: voice notes to observations; Apple's on-device model for
 offline.
 
 ### 0.8: field (Pro)
-Inspection checklists for each type of asset, with notes and photos per check and a PDF report. Still to come in 0.8.x:
-a signature on the report; site visit mode with the Live Activity; Pencil markup saved as revisions.
+Inspection checklists for each type of asset, with notes and photos per check and a PDF report. Still to come:
+site visit mode with the Live Activity.
 
 ### 0.12: on site
 QR labels (Pro) and scanning them (free), reminders when inspections fall due, photos added from an asset's page, and search
@@ -119,6 +119,9 @@ through whole documents, Word, Excel and PowerPoint included.
 
 ### 0.13: keep it safe
 Revision compare (Pro), and an export that can be restored (free).
+
+### 0.14: mark it up
+Markup on photos and drawings (Pro), and signatures on inspection reports.
 
 ### Later (Pro)
 LiDAR measure, an Apple Watch companion (inspections due, voice

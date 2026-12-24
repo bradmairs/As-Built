@@ -1,6 +1,6 @@
 # Parity with the Engineering Archive web app
 
-As-Built **0.13.0** covers Engineering Archive **2.9.0**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
+As-Built **0.14.0** covers Engineering Archive **2.9.0**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
 equivalent without a server (why). Update this table in every port (docs/porting.md).
 
 | Web app | As-Built | Notes |

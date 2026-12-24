@@ -1,6 +1,22 @@
 {
  "versions": [
   {
+   "version": "0.14.0",
+   "summary": "Draw on photos and drawings, and sign an inspection.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Mark up photos and drawings (Pro).** Arrows, circles, notes, highlights and freehand, with a finger, Apple Pencil or the mouse. It's saved as a copy beside the original, which never changes, and a drawing's copy stays sharp and searchable as a PDF.",
+     "art": "markup"
+    },
+    {
+     "kind": "new",
+     "text": "**Sign an inspection.** Sign on screen before you finish a checklist, and the signature goes on its PDF report.",
+     "art": "signature"
+    }
+   ]
+  },
+  {
    "version": "0.13.0",
    "summary": "Compare two revisions of a drawing, and put an archive back from its export.",
    "items": [

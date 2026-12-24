@@ -159,6 +159,7 @@ enum DossierPDF {
         for item in i.items {
             w.columns([item.text, item.resultLabel, item.note ?? ""], widths: widths, header: false, color: item.result == nil ? muted : ink)
         }
+        if let s = i.signature, !s.isEmpty { w.signature(s, by: i.inspector, on: i.date) }
         photoPages(photos.map { p -> (id: ID, caption: String, line: String) in
             (p.media.id, p.item.text, p.item.resultLabel + "  ·  " + p.media.date.formatted(date: .abbreviated, time: .shortened))
         }, on: w, data: data)
@@ -230,6 +231,22 @@ enum DossierPDF {
             text(s, size: 13, bold: true)
             ctx.setFillColor(DossierPDF.rule); ctx.fill(CGRect(x: margin, y: y - 4, width: DossierPDF.page.width - margin * 2, height: 0.8))
             gap(10)
+        }
+
+        /// Signed on screen: the signature on a line, with who and when under it.
+        func signature(_ s: Markup, by who: String?, on date: Date) {
+            let size = CGSize(width: 210, height: 70)
+            room(size.height + 80)
+            heading("Signed")
+            ctx.saveGState()
+            ctx.translateBy(x: margin, y: y)
+            ctx.scaleBy(x: 1, y: -1)
+            MarkupDrawing.draw(s, in: ctx, size: size)
+            ctx.restoreGState()
+            y -= size.height
+            ctx.setFillColor(DossierPDF.muted); ctx.fill(CGRect(x: margin, y: y, width: size.width, height: 0.8))
+            gap(6)
+            text([who, date.formatted(date: .long, time: .shortened)].compactMap { $0 }.joined(separator: ", "), size: 9, color: DossierPDF.muted)
         }
 
         func paragraph(_ s: String, size: CGFloat = 10.5) { text(s, size: size); gap(4) }
