@@ -1,6 +1,6 @@
 # Parity with the Engineering Archive web app
 
-As-Built **0.14.1** covers Engineering Archive **2.9.0**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
+As-Built **0.15.0** covers Engineering Archive **2.9.0**, server-free. ✅ native · 🟡 partly · ⏳ planned · 🚫 no
 equivalent without a server (why). Update this table in every port (docs/porting.md).
 
 | Web app | As-Built | Notes |
@@ -26,7 +26,7 @@ equivalent without a server (why). Update this table in every port (docs/porting
 | Trash | ✅ | Restore, empty, kept for a set number of days. |
 | CSV export, zip export | ✅ | Assets, photos, drawings and files, from Settings; asset CSV import (matched by name, updates existing); an asset's photos and files as a zip, and the whole archive as a zip. |
 | Ask, summaries (server's Ollama) | ✅ Pro | Ask your archive and drafted site visit reports, with the person's own Claude, ChatGPT or Ollama. Photos described on request (one or a selection) with a caption, tags, a name and a likely asset; pictures have their own consent. The web app does this for every photo on each scan; here only the ones you pick. |
-| Site visit reports | ✅ Pro | Drafted by the assistant from a visit's photos and notes, saved to the asset. |
+| Site visit reports | ✅ Pro | A visit files what's captured on its asset, and finishing it drafts the report on the device (0.15). The assistant can draft it too. Saved to the asset as a PDF. |
 | Upload from phone | ✅ | Camera, Photos, Files/Finder. |
 | Sign in, two-factor, users and roles, sessions, audit log | 🚫 | No account: the archive is the person's own, protected by their device and Apple ID. Sharing with a team is Pro (iCloud sharing). |
 | Integrations (API keys), backup, server settings | 🚫 | No server. iCloud keeps the copy; Settings → Export → Everything (zip) is a backup, and Restore puts back what's missing from one. |

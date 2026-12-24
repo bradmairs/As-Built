@@ -47,6 +47,7 @@ public struct Backup: Sendable {
         a.assetTypes = read(.assetTypes); a.assets = read(.assets); a.media = read(.media); a.files = read(.files)
         a.drawings = read(.drawings); a.drawingSets = read(.drawingSets); a.notes = read(.notes); a.savedSearches = read(.savedSearches)
         a.checklists = read(.checklists); a.inspections = read(.inspections); a.pins = read(.pins)
+        a.visits = read(.visits)
         if let s = kinds["settings"], JSONSerialization.isValidJSONObject(s), let d = try? JSONSerialization.data(withJSONObject: s) {
             a.settings = (try? Records.decode(ArchiveSettings.self, from: d)) ?? a.settings
         }
@@ -100,7 +101,7 @@ extension Archive {
         func add<T>(_ from: [ID: T], _ to: inout [ID: T]) { for (id, v) in from where to[id] == nil { to[id] = v; r.other += 1 } }
         add(b.drawingSets, &drawingSets); add(b.notes, &notes); add(b.savedSearches, &savedSearches)
         add(b.checklists.mapValues { var c = $0; c.typeID = c.typeID.map(type); return c }, &checklists)
-        add(b.pins, &pins)
+        add(b.pins, &pins); add(b.visits, &visits)
         let before = inspections
         add(b.inspections, &inspections)
         for id in Set(inspections.values.filter { before[$0.id] == nil }.map(\.assetID)) { syncLastInspected(id) }
