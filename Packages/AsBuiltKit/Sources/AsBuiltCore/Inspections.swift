@@ -225,7 +225,7 @@ extension Archive {
     }
 
     /// Adding a missed one, or deleting a mistake, moves the due date too.
-    mutating func syncLastInspected(_ assetID: ID) {
+    public mutating func syncLastInspected(_ assetID: ID) {
         let newest = newestInspection(of: assetID)
         if assets[assetID] != nil, assets[assetID]?.lastInspectedAt != newest {
             assets[assetID]?.lastInspectedAt = newest
