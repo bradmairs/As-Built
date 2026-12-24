@@ -1,4 +1,5 @@
 import AsBuiltCore
+import Compression
 import AVFoundation
 import CoreGraphics
 import CoreLocation
@@ -65,20 +66,30 @@ enum Checksum {
 }
 
 enum TextReader {
-    /// Text inside a file: a PDF's text layer (OCR for pages without one), or OCR of a picture. Capped, for search.
-    static func text(of data: Data, fileName: String, limit: Int = 40_000) async -> String? {
+    /// As much as the Engineering Archive keeps: a long manual, whole.
+    static let limit = 200_000
+    /// What it was before 0.12: a text this long exactly was cut short.
+    static let oldLimit = 40_000
+
+    /// Text inside a file: a PDF's text layer (OCR for pages without one), or OCR of a picture. Capped, for search. Its
+    /// lines are kept: title blocks are read from them.
+    static func text(of data: Data, fileName: String, limit: Int = TextReader.limit) async -> String? {
         let ext = (fileName as NSString).pathExtension.lowercased()
         var text = ""
         if ext == "pdf", let pdf = PDFDocument(data: data) {
-            for i in 0..<min(pdf.pageCount, 30) {
+            var scanned = 0 // recognising a page takes seconds, reading its text layer no time
+            for i in 0..<pdf.pageCount {
                 guard let page = pdf.page(at: i) else { continue }
                 var pageText = page.string ?? ""
-                if pageText.trimmingCharacters(in: .whitespacesAndNewlines).count < 20, let image = Thumbnails.render(page, maxPixels: 2400) {
+                if pageText.trimmingCharacters(in: .whitespacesAndNewlines).count < 20, scanned < 30, let image = Thumbnails.render(page, maxPixels: 2400) {
+                    scanned += 1
                     pageText = await ocr(image)
                 }
                 text += pageText + "\n"
                 if text.count > limit { break }
             }
+        } else if OfficeText.extensions.contains(ext) {
+            text = OfficeText.read(data, extension: ext, limit: limit, inflate: inflated) ?? ""
         } else if ["txt", "md", "csv"].contains(ext) {
             text = String(decoding: data.prefix(limit * 4), as: UTF8.self)
         } else if FileCategory.isPicture(fileName),
@@ -88,6 +99,19 @@ enum TextReader {
         }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : String(trimmed.prefix(limit))
+    }
+
+    /// Undoes a zip's compression, up to the size it says it is.
+    private static func inflated(_ packed: Data, size: Int) -> Data? {
+        guard size > 0, !packed.isEmpty else { return Data() }
+        var out = Data(count: size)
+        let written = out.withUnsafeMutableBytes { to in
+            packed.withUnsafeBytes { from in
+                compression_decode_buffer(to.bindMemory(to: UInt8.self).baseAddress!, size,
+                                          from.bindMemory(to: UInt8.self).baseAddress!, packed.count, nil, COMPRESSION_ZLIB)
+            }
+        }
+        return written > 0 ? out.prefix(written) : nil
     }
 
     /// Vision's text recognition, on the device.
@@ -185,10 +209,11 @@ struct Importer {
     enum Outcome { case added(ID), duplicate(existing: ID), unsupported }
 
     /// A photo or video: its metadata, thumbnail and checksum, then filed on the asset given, or matched to one.
-    /// `location` (where the device is) is used only when the photo has none of its own.
+    /// `location` (where the device is) and `fileDate` (the file's, or when it was taken) are used only when the photo has
+    /// none of its own.
     @discardableResult
     func addMedia(_ data: Data, fileName: String, folder: String? = nil, assetID: ID? = nil,
-                  location: CLLocationCoordinate2D? = nil, allowDuplicate: Bool = false) async -> Outcome {
+                  location: CLLocationCoordinate2D? = nil, fileDate: Date? = nil, allowDuplicate: Bool = false) async -> Outcome {
         guard let kind = FileNames.mediaKind(fileName) else { return .unsupported }
         let checksum = Checksum.sha256(data)
         if !allowDuplicate, let existing = store.archive.existing(checksum: checksum) { return .duplicate(existing: existing.id) }
@@ -206,6 +231,7 @@ struct Importer {
             thumbnail = await Thumbnails.video(at: tmp)
             try? FileManager.default.removeItem(at: tmp)
         }
+        if item.capturedAt == nil { item.capturedAt = fileDate }
         if item.latitude == nil, let location {
             item.latitude = location.latitude; item.longitude = location.longitude
         }
@@ -237,11 +263,35 @@ struct Importer {
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url) else { return false }
         if FileNames.mediaKind(url.lastPathComponent) != nil {
-            await addMedia(data, fileName: url.lastPathComponent, assetID: assetID)
+            await addMedia(data, fileName: url.lastPathComponent, assetID: assetID, fileDate: Self.fileDate(url))
         } else {
             await addFile(data, fileName: url.lastPathComponent, assetID: assetID)
         }
         return true
+    }
+
+    /// When a file was last changed: for a photo with no date inside, about when it was taken.
+    static func fileDate(_ url: URL) -> Date? { try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
+
+    /// Reads the documents 0.11 and before couldn't, or cut short, so search finds what's in them: Word, Excel and
+    /// PowerPoint files, and long ones. Each is tried once; those whose file isn't on this device yet wait for another time.
+    func readLongDocuments() async {
+        let key = "documents.read.0.12"
+        var tried = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+        let wanted = store.archive.liveFiles.filter { f in
+            guard !tried.contains(f.id) else { return false }
+            guard let text = f.text, !text.isEmpty else { return OfficeText.extensions.contains(f.fileExtension) }
+            return text.utf8.count >= TextReader.oldLimit && text.utf8.count <= TextReader.oldLimit * 4 && text.count == TextReader.oldLimit
+        }
+        for f in wanted {
+            guard !Task.isCancelled, let data = store.data(for: f.id) else { continue }
+            let name = f.fileName
+            let text = await Task.detached(priority: .utility) { await TextReader.text(of: data, fileName: name) }.value
+            guard !Task.isCancelled else { return }
+            if let text, text.count > (f.text?.count ?? 0) { store.change { $0.files[f.id]?.text = text } }
+            tried.insert(f.id)
+            UserDefaults.standard.set(Array(tried), forKey: key)
+        }
     }
 
     func thumbnail(of data: Data, fileName: String) -> Data? {
@@ -281,7 +331,7 @@ struct Importer {
                                          fileSize: pageData.count, checksum: Checksum.sha256(pageData))
             sheetFile.category = "Drawing"
             sheetFile.needsReview = false
-            sheetFile.text = String(text.prefix(40_000)).nilIfEmpty
+            sheetFile.text = String(text.prefix(TextReader.limit)).nilIfEmpty
             sheetFile.assetID = assetIDs.first
             var drawing = Drawing(number: tb.number, title: tb.title ?? "Sheet \(i + 1)", revision: tb.revision)
             drawing.fileID = sheetFile.id

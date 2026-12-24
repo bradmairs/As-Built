@@ -56,16 +56,17 @@ struct RecordInspectionView: View {
                     }
                 }
                 Section("Notes") { TextField("What you found", text: $notes, axis: .vertical).lineLimit(3...) }
-                if !photos.isEmpty {
-                    Section {
+                Section {
+                    AddPhotosRow(assetID: assetID) { chosen.insert($0) }
+                    if !photos.isEmpty {
                         LazyVGrid(columns: ScaledGrid.columns(84, scale: gridScale, spacing: 8), spacing: 8) {
                             ForEach(photos.prefix(120)) { m in choice(m) }
                         }
-                    } header: {
-                        Text(chosen.isEmpty ? "Photos" : "Photos (\(chosen.count))")
-                    } footer: {
-                        Text("Tap the photos of this asset that go with the inspection.")
                     }
+                } header: {
+                    Text(chosen.isEmpty ? "Photos" : "Photos (\(chosen.count))")
+                } footer: {
+                    if !photos.isEmpty { Text("Tap the photos of this asset that go with the inspection.") }
                 }
                 if let problem { Section { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) } }
                 if existing != nil {

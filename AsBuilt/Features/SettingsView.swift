@@ -80,6 +80,8 @@ struct SettingsView: View {
             }
             #endif
 
+            RemindersSection()
+
             Section("Filing") {
                 Stepper("Match photos within \(Int(store.archive.settings.matchRadiusMeters)) m",
                         value: Binding(get: { store.archive.settings.matchRadiusMeters },
@@ -285,4 +287,34 @@ struct URLDocument: SwiftUI.FileDocument {
     init(url: URL) { self.url = url }
     init(configuration: ReadConfiguration) throws { throw CocoaError(.featureUnsupported) }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { try FileWrapper(url: url) }
+}
+
+/// Notifications when inspections are due (0.12).
+private struct RemindersSection: View {
+    @Environment(Store.self) private var store
+    @AppStorage(Reminders.enabledKey) private var on = false
+    @State private var refused = false
+
+    var body: some View {
+        Section {
+            Toggle("Tell me when inspections are due", isOn: Binding(get: { on }, set: set))
+            if refused {
+                Text("Notifications for As-Built are turned off. Allow them in this device's settings, then turn this on.")
+                    .font(.caption).foregroundStyle(.orange)
+            }
+        } header: {
+            Text("Reminders")
+        } footer: {
+            Text("A notification on this device at 9 in the morning of the day an inspection falls due, once for each. Made here; nothing is sent anywhere.")
+        }
+    }
+
+    private func set(_ wanted: Bool) {
+        on = wanted
+        refused = false
+        if !wanted { Reminders.shared.turnOff(); return }
+        Task {
+            if await !Reminders.shared.turnOn(store.archive) { on = false; refused = true }
+        }
+    }
 }

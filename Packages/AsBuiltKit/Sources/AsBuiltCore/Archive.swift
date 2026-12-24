@@ -175,6 +175,8 @@ public struct Archive: Codable, Hashable, Sendable {
         public var media: [MediaItem] = []
         public var files: [FileDocument] = []
         public var drawings: [Drawing] = []
+        /// The words around the match, for a file or drawing whose own details don't show why it was found (0.12).
+        public var snippets: [ID: String] = [:]
         public var isEmpty: Bool { assets.isEmpty && media.isEmpty && files.isEmpty && drawings.isEmpty }
     }
 
@@ -196,6 +198,12 @@ public struct Archive: Codable, Hashable, Sendable {
             hit([d.number, d.title, d.revision, d.discipline, d.status, d.notes, d.address, d.fileID.flatMap { files[$0]?.text }]
                 + d.assetIDs.map { assetName($0) } + d.assetTypeIDs.map { assetTypes[$0]?.label } + (pinText[d.id] ?? []))
         }.prefix(limit))
+        for f in r.files where !hit([f.fileName, f.category, f.revisionLabel, assetName(f.assetID)]) {
+            r.snippets[f.id] = Search.snippet([f.text, f.notes], query)
+        }
+        for d in r.drawings where !hit([d.number, d.title, d.revision, d.discipline, d.status]) {
+            r.snippets[d.id] = Search.snippet((pinText[d.id] ?? []) + [d.notes, d.fileID.flatMap { files[$0]?.text }], query)
+        }
         return r
     }
 
@@ -343,11 +351,58 @@ public enum Search {
     }
 
     public static func matches(_ words: [String], in fields: [String?]) -> Bool {
-        let text = fold(fields.compactMap { $0 }.joined(separator: " "))
-        return words.allSatisfy { text.contains($0) }
+        var short: [String] = [], long: [Data] = []
+        for case let f? in fields { if f.utf8.count > FoldedTexts.long { long.append(FoldedTexts.shared.folded(f)) } else { short.append(f) } }
+        let text = fold(short.joined(separator: " "))
+        return words.allSatisfy { w in text.contains(w) || (!long.isEmpty && { let b = Data(w.utf8); return long.contains { $0.range(of: b) != nil } }()) }
+    }
+
+    /// The words around a match, for showing why something was found: the whole phrase if one of the texts has it, else
+    /// its longest word. Line breaks and runs of spaces show as one space.
+    public static func snippet(_ texts: [String?], _ query: String, around: Int = 70) -> String? {
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard let longest = words.max(by: { $0.count < $1.count }) else { return nil }
+        let texts = texts.compactMap { $0 }
+        func at(_ find: (String) -> Range<String.Index>?) -> String? {
+            for t in texts {
+                guard let r = find(t) else { continue }
+                let from = t.index(r.lowerBound, offsetBy: -around, limitedBy: t.startIndex) ?? t.startIndex
+                let to = t.index(r.upperBound, offsetBy: around, limitedBy: t.endIndex) ?? t.endIndex
+                let shown = t[from..<to].split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                return (from > t.startIndex ? "…" : "") + shown + (to < t.endIndex ? "…" : "")
+            }
+            return nil
+        }
+        let phrase = words.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "\\s+")
+        return at { $0.range(of: phrase, options: [.regularExpression, .caseInsensitive]) }
+            ?? at { $0.range(of: longest, options: [.caseInsensitive, .diacriticInsensitive]) }
     }
 
     static func fold(_ s: String) -> String { s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX")) }
+}
+
+/// Documents' text made ready to search and kept, so typing a search doesn't fold every long document again at each letter.
+final class FoldedTexts: @unchecked Sendable {
+    static let shared = FoldedTexts()
+    /// Shorter ones are quicker to fold than to look up.
+    static let long = 2_000
+    /// Bytes kept before starting again.
+    static let most = 60_000_000
+    private let lock = NSLock()
+    private var kept: [String: Data] = [:]
+    private(set) var size = 0
+
+    func folded(_ text: String) -> Data {
+        lock.lock()
+        if let d = kept[text] { lock.unlock(); return d }
+        lock.unlock()
+        let d = Data(Search.fold(text).utf8)
+        lock.lock()
+        defer { lock.unlock() }
+        if size + d.count > Self.most { kept = [:]; size = 0 }
+        if kept.updateValue(d, forKey: text) == nil { size += d.count }
+        return d
+    }
 }
 
 public enum Revision {
