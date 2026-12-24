@@ -186,6 +186,7 @@ public struct Archive: Codable, Hashable, Sendable {
         public var drawings: [Drawing] = []
         /// The words around the match, for a file or drawing whose own details don't show why it was found (0.12).
         public var snippets: [ID: String] = [:]
+        public init() {}
         public var isEmpty: Bool { assets.isEmpty && media.isEmpty && files.isEmpty && drawings.isEmpty }
     }
 

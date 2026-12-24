@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": "0.14.1",
+   "summary": "A fix so 0.12.0 to 0.14.0 build.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Fixed the build.** Search results and restoring a backup used parts of the shared code the app couldn't reach, so Xcode couldn't build it."
+    }
+   ]
+  },
+  {
    "version": "0.14.0",
    "summary": "Draw on photos and drawings, and sign an inspection.",
    "items": [
