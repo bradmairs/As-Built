@@ -32,7 +32,11 @@ Every feature and change in the Engineering Archive is also built into As-Built:
   Fill in the release notes: what changed, in plain words, and the `## Engineering Archive` section.
 - **Merge automatically:** run `scripts/check.sh` and `scripts/test-kit.sh`, push, open the PR, wait for the compile
   check to go green, and squash-merge it without asking. **Never merge red, or unchecked.** The check is Xcode Cloud's
-  "Pull Requests" workflow ([docs/xcode-cloud.md](docs/xcode-cloud.md)).
+  "Pull Requests" workflow ([docs/xcode-cloud.md](docs/xcode-cloud.md)). It runs for a pull request into any branch, so
+  stacked ones too. Merge a stack one at a time: after changing a pull request's base, wait for its own check to finish.
+  No check yet is not green.
+- **After a merge to `main`, see that "Release to TestFlight" ran on that commit and passed.** Several merges close
+  together can leave the last one unbuilt; then ask for a build of `main` (Xcode → Report navigator → Cloud → Start Build).
 - **After merging a `VERSION` change**, the version is tagged and released with `scripts/release.sh`. Cloud sessions
   can't create tags or releases, so tell Brad to run it on his Mac (`git pull && scripts/release.sh`).
 - **No GitHub Actions.** Don't add workflows.

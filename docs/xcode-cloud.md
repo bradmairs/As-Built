@@ -19,7 +19,7 @@ it needs App Store Connect and Xcode on the Mac.
 3. **Connect the repo:** on the Mac, `git clone`, `brew install xcodegen && xcodegen`, open `AsBuilt.xcodeproj`, then
    Integrate → Create Workflow (or the Report navigator's Cloud tab → Get Started), and grant access to `bradmairs/As-Built` on GitHub.
 4. **Workflows**, the same two as SETSTRA:
-   - **Pull requests**: start on pull request changes (any branch → `main`); actions: Build `AsBuilt-iOS` (iOS) and
+   - **Pull requests**: start on pull request changes (any branch → any branch, so stacked ones are checked too; since 24 December 2026); actions: Build `AsBuilt-iOS` (iOS) and
      `AsBuilt-macOS` (macOS). `ci_scripts/ci_post_clone.sh` runs `scripts/check.sh` and AsBuiltKit's tests first. Its
      result is the pull request's check.
    - **Release to TestFlight**: start on changes to `main`; actions: Archive both schemes; post-action: TestFlight
