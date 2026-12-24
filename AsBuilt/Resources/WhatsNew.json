@@ -19,6 +19,10 @@
     {
      "kind": "changed",
      "text": "\"Inspected today\" adds to the history. Inspections.csv has a condition column and a row for each one without a checklist."
+    },
+    {
+     "kind": "fixed",
+     "text": "Restoring an asset from the Trash puts its photos, files, drawings and parts back on it. They used to stay unassigned."
     }
    ]
   },

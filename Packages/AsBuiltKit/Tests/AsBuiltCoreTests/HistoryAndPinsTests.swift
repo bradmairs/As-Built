@@ -84,6 +84,26 @@ final class HistoryAndPinsTests: XCTestCase {
         XCTAssertEqual(a.datedPhotos(on: "a").map(\.id), ["old", "new"])
     }
 
+    func testRestoringAnAssetPutsBackWhatWasOnIt() {
+        var a = archive()
+        a.assets["top"] = Asset(id: "top", name: "Top"); a.assets["a"]!.parentID = "top"
+        a.assets["part"] = Asset(id: "part", name: "Pump", parentID: "a")
+        a.media["m1"]!.needsReview = false
+        a.media["m2"] = MediaItem(id: "m2", fileName: "m2", kind: .photo); a.media["m2"]!.assetID = "a"
+        a.files["f"] = FileDocument(id: "f", fileName: "f.pdf"); a.files["f"]!.assetID = "a"
+        a.drawings["d"]!.assetIDs = ["a"]
+        let before = a
+        a.trash(asset: "a", at: now); a.trash(asset: "a", at: now)
+        XCTAssertNil(a.media["m1"]?.assetID); XCTAssertEqual(a.assets["part"]?.parentID, "top"); XCTAssertEqual(a.drawings["d"]?.assetIDs, [])
+        var b = a
+        a.restore("a")
+        XCTAssertEqual(a, before)
+        b.media["m2"]?.assetID = "top"
+        b.restore("a")
+        XCTAssertEqual(b.media["m2"]?.assetID, "top", "filed somewhere else since")
+        XCTAssertEqual(b.media["m1"]?.assetID, "a")
+    }
+
     func testPins() {
         var a = archive()
         var p = DrawingPin(id: "p", drawingID: "d", page: 2, x: 0.25, y: 0.5, text: " Flange corroded ", mediaID: "m1")
