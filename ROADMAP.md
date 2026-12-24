@@ -26,16 +26,16 @@ file in the archive afterwards, free to open, download and export like any other
 | Free: the whole archive | Pro: makes more of it, in the field and with a team |
 |---|---|
 | Everything in PARITY.md, on iPhone, iPad and Mac | **Asset dossiers** (0.5): an asset as one handover PDF (details, inspection, parts, registers, photos, current drawings) |
-| iCloud sync across your own devices | **Revision compare**: two revisions of a drawing overlaid, the changes highlighted, or side by side with a slider |
+| iCloud sync across your own devices | **Revision compare** (0.13): two revisions of a drawing overlaid, the changes highlighted |
 | Import from camera, Photos, Files and folders | **Markup**: Apple Pencil or finger redlines on photos and drawings, saved as a new revision beside the original |
 | The dashboard's widgets, saved searches | **Site visit mode**: start a visit at an asset (or let geofencing offer it), every capture files itself there, a Live Activity shows it, finishing drafts the report |
 | View any photo, video, drawing or file full screen; download, share | **Inspection checklists** per asset type, with photos per item, a signature and a PDF report |
 | Drawing sets split and read on the device | **Asset labels** (0.12): print a sheet of QR labels; scanning one on site opens the asset |
 | Search inside PDFs and scans (OCR) | **Branded documents**: your logo and title block on dossiers, reports and checklists |
-| CSV export, demo archive | **Rules**: auto-file and auto-tag by folder, place or camera, beyond the free GPS and folder matching |
+| CSV export, a backup to restore from, demo archive | **Rules**: auto-file and auto-tag by folder, place or camera, beyond the free GPS and folder matching |
 | Home Screen widget: inspections due | **Weekly digest**: a local notification summarising new defects, overdue inspections and items to review |
 | Spotlight search of assets and drawings | **Team sharing**: an asset, a site or the whole archive with colleagues through iCloud (CKShare) |
-| | **AI assistant** (below), **folder watching on the Mac**, more widgets and Shortcuts, LiDAR **measure**, CSV/zip **import** |
+| | **AI assistant** (below), **folder watching on the Mac**, more widgets and Shortcuts, LiDAR **measure** |
 
 Not Pro, on purpose: viewing and downloading originals, export, search, the dashboard, sync between your own devices,
 and anything that only shows the archive back to its owner. Those are the core of the tool.
@@ -117,8 +117,11 @@ a signature on the report; site visit mode with the Live Activity; Pencil markup
 QR labels (Pro) and scanning them (free), reminders when inspections fall due, photos added from an asset's page, and search
 through whole documents, Word, Excel and PowerPoint included.
 
-### 0.9 and later (Pro)
-LiDAR measure, revision compare, zip import, an Apple Watch companion (inspections due, voice
+### 0.13: keep it safe
+Revision compare (Pro), and an export that can be restored (free).
+
+### Later (Pro)
+LiDAR measure, an Apple Watch companion (inspections due, voice
 notes, site visit controls).
 
 ### 1.0: the App Store

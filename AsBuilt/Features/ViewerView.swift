@@ -328,7 +328,7 @@ private struct PDFKitRepresentable: UIViewRepresentable {
 }
 
 /// UIScrollView zooming: pinch, pan, and double-tap to zoom in on a point (and back out).
-private struct ZoomableImage: UIViewRepresentable {
+struct ZoomableImage: UIViewRepresentable {
     let image: UIImage
     let onTap: () -> Void
 
@@ -403,7 +403,7 @@ private struct PDFKitRepresentable: NSViewRepresentable {
 }
 
 /// NSScrollView magnification: pinch on the trackpad, ⌘-scroll, double-click to zoom in and out.
-private struct ZoomableImage: NSViewRepresentable {
+struct ZoomableImage: NSViewRepresentable {
     let image: NSImage
     let onTap: () -> Void
 

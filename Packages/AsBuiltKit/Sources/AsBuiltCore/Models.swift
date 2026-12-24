@@ -25,6 +25,8 @@ public enum Records {
     public static func encode<T: Record>(_ value: T) throws -> Data { try encoder.encode(value) }
 
     public static func decode<T: Record>(_ type: T.Type, from data: Data) throws -> T {
+        // As it is, nearly always. One from an older version has no value for a newer field: that gets its default.
+        if let v = try? JSONDecoder().decode(T.self, from: data) { return v }
         let defaults = try JSONSerialization.jsonObject(with: encoder.encode(T())) as? [String: Any] ?? [:]
         guard let stored = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Not a JSON object"))

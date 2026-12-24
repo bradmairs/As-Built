@@ -44,18 +44,32 @@ enum Thumbnails {
     }
 
     /// A page of a PDF drawn as a picture (for a thumbnail, or for OCR when the page has no text).
+    /// A page as it's seen: turned the way it says (many CAD sheets are stored on their side), and cropped.
     static func render(_ page: PDFPage, maxPixels: CGFloat) -> CGImage? {
+        guard let size = pageSize(page) else { return nil }
+        let scale = maxPixels / max(size.width, size.height)
+        return render(page, width: max(1, Int(size.width * scale)), height: max(1, Int(size.height * scale)))
+    }
+
+    /// A page's size as it's seen.
+    static func pageSize(_ page: PDFPage) -> CGSize? {
         guard let ref = page.pageRef else { return nil }
-        let box = ref.getBoxRect(.mediaBox)
+        let box = ref.getBoxRect(.cropBox)
         guard box.width > 0, box.height > 0 else { return nil }
-        let scale = maxPixels / max(box.width, box.height)
-        let w = Int(box.width * scale), h = Int(box.height * scale)
+        return ref.rotationAngle % 180 == 0 ? box.size : CGSize(width: box.height, height: box.width)
+    }
+
+    /// The page filling a picture of this size.
+    static func render(_ page: PDFPage, width w: Int, height h: Int) -> CGImage? {
+        guard let ref = page.pageRef, let size = pageSize(page) else { return nil }
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
-        ctx.scaleBy(x: scale, y: scale)
-        ctx.translateBy(x: -box.minX, y: -box.minY)
+        ctx.scaleBy(x: CGFloat(w) / size.width, y: CGFloat(h) / size.height)
+        // Turns and crops it. It never makes a page bigger, so the scale above does that.
+        ctx.concatenate(ref.getDrawingTransform(.cropBox, rect: CGRect(origin: .zero, size: size), rotate: 0, preserveAspectRatio: true))
+        ctx.clip(to: ref.getBoxRect(.cropBox))
         ctx.drawPDFPage(ref)
         return ctx.makeImage()
     }
@@ -102,7 +116,7 @@ enum TextReader {
     }
 
     /// Undoes a zip's compression, up to the size it says it is.
-    private static func inflated(_ packed: Data, size: Int) -> Data? {
+    static func inflated(_ packed: Data, size: Int) -> Data? {
         guard size > 0, !packed.isEmpty else { return Data() }
         var out = Data(count: size)
         let written = out.withUnsafeMutableBytes { to in
@@ -270,6 +284,60 @@ struct Importer {
         return true
     }
 
+    /// Puts back what an exported zip has and this archive hasn't, and says what it did.
+    func restore(from url: URL, progress: (Double) -> Void) async -> String {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        // Read as it's needed, not into memory: an archive can be many gigabytes.
+        guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return String(localized: "That file couldn't be read.") }
+        let looked = await Task.detached(priority: .userInitiated) { () -> (zip: ZipReader, folder: String, backup: Result<Backup, any Error>)? in
+            let zip = ZipReader(data)
+            // At the top, or in a folder if someone has unzipped it and zipped it again.
+            guard let name = zip.names.filter({ $0 == Backup.fileName || $0.hasSuffix("/" + Backup.fileName) }).min(by: { $0.count < $1.count }),
+                  let json = zip.data(name, inflate: { TextReader.inflated($0, size: $1) }) else { return nil }
+            return (zip, String(name.dropLast(Backup.fileName.count)), Result { try Backup(json) })
+        }.value
+        guard let opened = looked else {
+            return String(localized: "That isn't an As-Built export with a backup in it. Exports made before 0.13 don't have one, but their photos and files can be added from Add.")
+        }
+        let backup: Backup
+        switch opened.backup {
+        case .success(let b): backup = b
+        case .failure(let error):
+            return error as? Backup.Problem == .newerVersion
+                ? String(localized: "That backup was made by a newer version. Update the app, then restore it.")
+                : String(localized: "The backup in that zip is damaged, so nothing was changed.")
+        }
+
+        // The bytes first: if this is stopped halfway, doing it again carries on.
+        let wanted = backup.archive.media.values.map { ($0.id, $0.fileName) } + backup.archive.files.values.map { ($0.id, $0.fileName) }
+        var brought = 0, without = 0
+        for (i, (id, fileName)) in wanted.enumerated() {
+            progress(Double(i) / Double(max(1, wanted.count)))
+            guard !store.hasData(for: id) else { continue }
+            let zip = opened.zip, path = backup.names[id].map { opened.folder + $0 }
+            let read = await Task.detached(priority: .userInitiated) { path.flatMap { zip.data($0, inflate: { TextReader.inflated($0, size: $1) }) } }.value
+            guard let bytes = read else { without += 1; continue }
+            store.saveBlob(id: id, data: bytes, thumbnail: await picture(of: bytes, fileName: fileName))
+            brought += 1
+        }
+        var r = RestoreResult()
+        store.change { r = $0.restore(from: backup) }
+        if r.total == 0 && brought == 0 { return String(localized: "Everything in that backup is here already.") }
+        var said = String(localized: "Put back \(r.assets) assets, \(r.photos) photos and videos, \(r.files) files and \(r.drawings) drawings.")
+        if without > 0 { said += " " + String(localized: "\(without) photos or files weren't in the zip, so only their details are back.") }
+        if backup.unreadable > 0 { said += " " + String(localized: "\(backup.unreadable) records couldn't be read.") }
+        return said
+    }
+
+    private func picture(of data: Data, fileName: String) async -> Data? {
+        guard FileNames.mediaKind(fileName) == .video else { return thumbnail(of: data, fileName: fileName) }
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + (fileName as NSString).pathExtension)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        guard (try? data.write(to: tmp)) != nil else { return nil }
+        return await Thumbnails.video(at: tmp)
+    }
+
     /// When a file was last changed: for a photo with no date inside, about when it was taken.
     static func fileDate(_ url: URL) -> Date? { try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
 
@@ -291,6 +359,23 @@ struct Importer {
             if let text, text.count > (f.text?.count ?? 0) { store.change { $0.files[f.id]?.text = text } }
             tried.insert(f.id)
             UserDefaults.standard.set(Array(tried), forKey: key)
+        }
+    }
+
+    /// Draws again, once, the thumbnails of sheets stored on their side, which were made sideways before 0.13.
+    func turnSidewaysThumbnails() async {
+        let key = "thumbnails.turned.0.13"
+        var done = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+        for f in store.archive.liveFiles where f.fileExtension == "pdf" && !done.contains(f.id) {
+            guard !Task.isCancelled else { return }
+            guard let data = store.data(for: f.id) else { continue }
+            let made = await Task.detached(priority: .utility) { () -> Data? in
+                guard let page = PDFDocument(data: data)?.page(at: 0), page.rotation % 360 != 0 else { return nil }
+                return Thumbnails.render(page, maxPixels: 480).flatMap { Thumbnails.jpeg($0) }
+            }.value
+            if let made { store.saveBlob(id: f.id, data: nil, thumbnail: made) }
+            done.insert(f.id)
+            UserDefaults.standard.set(Array(done), forKey: key)
         }
     }
 

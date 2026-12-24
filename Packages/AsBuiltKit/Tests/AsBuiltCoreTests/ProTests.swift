@@ -105,7 +105,7 @@ final class AssistantTests: XCTestCase {
 final class ProTests: XCTestCase {
     func testProducts() {
         XCTAssertEqual(Pro.products, ["com.bradmairs.asbuilt.pro.monthly", "com.bradmairs.asbuilt.pro.lifetime"])
-        XCTAssertEqual(Pro.Feature.allCases.count, 7)
+        XCTAssertEqual(Pro.Feature.allCases.count, 8)
         for f in Pro.Feature.allCases { XCTAssertFalse(f.title.isEmpty || f.detail.isEmpty || f.symbol.isEmpty) }
     }
 

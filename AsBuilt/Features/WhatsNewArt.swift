@@ -30,6 +30,8 @@ struct WhatsNewArt: View {
         case "history": HistoryArt()
         case "before-after": BeforeAfterArt()
         case "pins": PinsArt()
+        case "compare": CompareArt()
+        case "restore": RestoreArt()
         case "labels": LabelsArt()
         case "reminders": RemindersArt()
         case "search-inside": SearchInsideArt()
@@ -77,6 +79,41 @@ private struct ArtCard<Content: View>: View {
             .padding(12)
             .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+    }
+}
+
+private struct CompareArt: View {
+    private let red = Color(red: 220 / 255, green: 38 / 255, blue: 38 / 255), blue = Color(red: 29 / 255, green: 100 / 255, blue: 235 / 255)
+    var body: some View {
+        ZStack {
+            Color.white
+            // A valve chamber: the wall both have, the old pipe, and where it's moved to.
+            Rectangle().stroke(.gray, lineWidth: 3).frame(width: 150, height: 96)
+            Rectangle().fill(red).frame(width: 260, height: 4).offset(y: -18)
+            Rectangle().fill(blue).frame(width: 260, height: 4).offset(y: 20)
+            Circle().stroke(blue, lineWidth: 3).background(Circle().fill(.white)).frame(width: 26, height: 26).offset(y: 20)
+        }
+        .frame(maxWidth: 300, maxHeight: 140)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(alignment: .bottomTrailing) {
+            Text("2 changed areas").font(.caption.weight(.semibold)).padding(.horizontal, 9).padding(.vertical, 4)
+                .background(.regularMaterial, in: Capsule()).padding(8)
+        }
+        .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
+        .padding(.horizontal, 20)
+    }
+}
+
+private struct RestoreArt: View {
+    var body: some View {
+        HStack(spacing: 18) {
+            Image(systemName: "doc.zipper").font(.system(size: 52)).foregroundStyle(Color.brand)
+            Image(systemName: "arrow.right").font(.title2.bold()).foregroundStyle(.secondary)
+            LogoMark(size: 76)
+        }
+        .padding(22)
+        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
     }
 }
 

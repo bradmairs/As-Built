@@ -1,6 +1,34 @@
 {
  "versions": [
   {
+   "version": "0.13.0",
+   "summary": "Compare two revisions of a drawing, and put an archive back from its export.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Compare revisions (Pro).** Two revisions of a drawing laid over each other: what was added is blue, what was taken away is red, and the changed areas are counted. Flick between the older and the newer at the same zoom. Worked out on your device.",
+     "art": "compare"
+    },
+    {
+     "kind": "new",
+     "text": "**Restore from a zip.** Settings → Export → Everything now makes a real backup. Restore puts back whatever is in it and missing here, and never changes what's here already. Zips made before 0.13 can't be restored this way.",
+     "art": "restore"
+    },
+    {
+     "kind": "changed",
+     "text": "Quicker to open, and to save a change, with a big archive: only what changed is read again."
+    },
+    {
+     "kind": "fixed",
+     "text": "Sheets stored on their side, as many CAD drawings are, show the right way up in thumbnails, and their text is read properly when it has to be recognised. Thumbnails you already have are drawn again."
+    },
+    {
+     "kind": "fixed",
+     "text": "A pin on a cropped sheet is in the same place in As-Built and the Engineering Archive."
+    }
+   ]
+  },
+  {
    "version": "0.12.0",
    "summary": "Labels to scan on site, reminders, and search that reads whole documents.",
    "items": [

@@ -102,25 +102,54 @@ final class Store {
         var a = Archive()
         let records = (try? context.fetch(FetchDescriptor<ItemRecord>())) ?? []
         // Two devices can each make the same record before they sync; keep the newest.
+        var kept: [PersistentIdentifier: (updatedAt: Date, value: any Record)] = [:]
+        kept.reserveCapacity(records.count)
         for r in records.sorted(by: { $0.updatedAt < $1.updatedAt }) {
-            switch Kind(rawValue: r.kind) {
-            case .assetType: if let v = try? Records.decode(AssetType.self, from: r.payload) { a.assetTypes[v.id] = v }
-            case .asset: if let v = try? Records.decode(Asset.self, from: r.payload) { a.assets[v.id] = v }
-            case .media: if let v = try? Records.decode(MediaItem.self, from: r.payload) { a.media[v.id] = v }
-            case .file: if let v = try? Records.decode(FileDocument.self, from: r.payload) { a.files[v.id] = v }
-            case .drawing: if let v = try? Records.decode(Drawing.self, from: r.payload) { a.drawings[v.id] = v }
-            case .drawingSet: if let v = try? Records.decode(DrawingSet.self, from: r.payload) { a.drawingSets[v.id] = v }
-            case .note: if let v = try? Records.decode(NoteLink.self, from: r.payload) { a.notes[v.id] = v }
-            case .savedSearch: if let v = try? Records.decode(SavedSearch.self, from: r.payload) { a.savedSearches[v.id] = v }
-            case .checklist: if let v = try? Records.decode(Checklist.self, from: r.payload) { a.checklists[v.id] = v }
-            case .inspection: if let v = try? Records.decode(Inspection.self, from: r.payload) { a.inspections[v.id] = v }
-            case .pin: if let v = try? Records.decode(DrawingPin.self, from: r.payload) { a.pins[v.id] = v }
-            case .settings: if let v = try? Records.decode(ArchiveSettings.self, from: r.payload) { a.settings = v }
-            case nil: continue  // a kind from a newer version
+            let key = r.persistentModelID
+            guard let v = decoded[key].flatMap({ $0.updatedAt == r.updatedAt ? $0.value : nil }) ?? Self.decode(r) else { continue }
+            kept[key] = (r.updatedAt, v)
+            switch v {
+            case let v as AssetType: a.assetTypes[v.id] = v
+            case let v as Asset: a.assets[v.id] = v
+            case let v as MediaItem: a.media[v.id] = v
+            case let v as AsBuiltCore.FileDocument: a.files[v.id] = v
+            case let v as Drawing: a.drawings[v.id] = v
+            case let v as DrawingSet: a.drawingSets[v.id] = v
+            case let v as NoteLink: a.notes[v.id] = v
+            case let v as SavedSearch: a.savedSearches[v.id] = v
+            case let v as Checklist: a.checklists[v.id] = v
+            case let v as Inspection: a.inspections[v.id] = v
+            case let v as DrawingPin: a.pins[v.id] = v
+            case let v as ArchiveSettings: a.settings = v
+            default: continue
             }
         }
+        decoded = kept
+        // The system says something changed after every save, this app's own included.
+        guard a != archive else { return }
         archive = a
         revision += 1
+    }
+
+    /// What each saved record held when it was last read, so only those changed since are read again.
+    @ObservationIgnored private var decoded: [PersistentIdentifier: (updatedAt: Date, value: any Record)] = [:]
+
+    private static func decode(_ r: ItemRecord) -> (any Record)? {
+        switch Kind(rawValue: r.kind) {
+        case .assetType: try? Records.decode(AssetType.self, from: r.payload)
+        case .asset: try? Records.decode(Asset.self, from: r.payload)
+        case .media: try? Records.decode(MediaItem.self, from: r.payload)
+        case .file: try? Records.decode(AsBuiltCore.FileDocument.self, from: r.payload)
+        case .drawing: try? Records.decode(Drawing.self, from: r.payload)
+        case .drawingSet: try? Records.decode(DrawingSet.self, from: r.payload)
+        case .note: try? Records.decode(NoteLink.self, from: r.payload)
+        case .savedSearch: try? Records.decode(SavedSearch.self, from: r.payload)
+        case .checklist: try? Records.decode(Checklist.self, from: r.payload)
+        case .inspection: try? Records.decode(Inspection.self, from: r.payload)
+        case .pin: try? Records.decode(DrawingPin.self, from: r.payload)
+        case .settings: try? Records.decode(ArchiveSettings.self, from: r.payload)
+        case nil: nil // a kind from a newer version
+        }
     }
 
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
@@ -211,6 +240,7 @@ final class Store {
     }
 
     func data(for id: ID) -> Data? { blobRecord(id)?.data }
+    func hasData(for id: ID) -> Bool { blobRecord(id)?.data != nil }
 
     /// Told when someone opened something whose original isn't on this device.
     @ObservationIgnored var whenMissing: ((ID) -> Void)?
