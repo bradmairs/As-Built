@@ -1,6 +1,30 @@
 {
  "versions": [
   {
+   "version": "0.15.0",
+   "summary": "Go on a site visit, and come back with the report started.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Site visits (Pro).** Start a visit on an asset's page. Until you finish, the photos and files you add on that device go onto that asset, or onto the part you say you're at. A bar at the bottom shows where you are, with the camera one tap away, and you can add notes and carry out checklists as you go.",
+     "art": "visit"
+    },
+    {
+     "kind": "new",
+     "text": "**The report starts itself.** Finish the visit and there's a draft made on your device from your notes, captions and inspections. Edit it, then save it to the asset as a PDF with the photos numbered. If you've set up an AI assistant, it can write the draft too.",
+     "art": "visit-report"
+    },
+    {
+     "kind": "new",
+     "text": "**Forgot to finish?** After eight hours with nothing added, the bar asks if you're still on site, and the visit ends when you last added something."
+    },
+    {
+     "kind": "new",
+     "text": "**The AI assistant asks for your permission again**, because drafting a visit's report sends its notes and inspection results."
+    }
+   ]
+  },
+  {
    "version": "0.14.1",
    "summary": "A fix so 0.12.0 to 0.14.0 build.",
    "items": [

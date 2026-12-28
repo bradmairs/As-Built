@@ -7,6 +7,8 @@ final class PublicTests: XCTestCase {
         XCTAssertTrue(Archive.SearchResults().isEmpty)
         XCTAssertEqual(RestoreResult().total, 0)
         XCTAssertTrue(Markup().isEmpty)
+        XCTAssertFalse(Visit().isFinished)
+        XCTAssertNil(Archive().place(of: nil))
         XCTAssertFalse(MarkupHistory().canUndo)
         XCTAssertEqual(Markup.Shape(tool: .pen, points: [Markup.Point(0, 0)]).points.count, 1)
         XCTAssertEqual(Archive().markedUpFiles(of: "x").count + Archive().markedUpPhotos(of: "x").count, 0)

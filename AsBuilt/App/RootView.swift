@@ -138,6 +138,8 @@ struct RootView: View {
             }
             .id(nav.selection)
         }
+        // Under every screen while a visit is on (0.15).
+        .safeAreaInset(edge: .bottom, spacing: 0) { VisitBar() }
         .onOpenURL { url in if let link = RecordLink(url: url) { nav.open(link) } }
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
             if let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String, let link = RecordLink(identifier: id) {

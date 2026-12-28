@@ -110,8 +110,7 @@ Still to come in 0.7.x: voice notes to observations; Apple's on-device model for
 offline.
 
 ### 0.8: field (Pro)
-Inspection checklists for each type of asset, with notes and photos per check and a PDF report. Still to come:
-site visit mode with the Live Activity.
+Inspection checklists for each type of asset, with notes and photos per check and a PDF report.
 
 ### 0.12: on site
 QR labels (Pro) and scanning them (free), reminders when inspections fall due, photos added from an asset's page, and search
@@ -122,6 +121,10 @@ Revision compare (Pro), and an export that can be restored (free).
 
 ### 0.14: mark it up
 Markup on photos and drawings (Pro), and signatures on inspection reports.
+
+### 0.15: on site
+Site visits (Pro). Still to come: the Live Activity, which needs the widgets back (docs/xcode-cloud.md, step 7), and
+offering a visit when you arrive.
 
 ### Later (Pro)
 LiDAR measure, an Apple Watch companion (inspections due, voice

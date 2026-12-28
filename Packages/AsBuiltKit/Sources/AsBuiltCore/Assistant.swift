@@ -124,7 +124,7 @@ public struct AssistantSettings: Codable, Equatable, Sendable {
 /// What the person agrees to before anything is sent, per provider (App Review guideline 5.1.2(i)).
 public enum AssistantConsent {
     /// Raised when what's sent changes, so everyone is asked again.
-    public static let version = 2  // 2 (0.6): a file's text, when you ask the assistant to read that file
+    public static let version = 3  // 2 (0.6): a file's text, when you ask the assistant to read that file; 3 (0.15): a visit's notes and checks
 
     /// The same, for pictures: agreed to separately, and off until then.
     public static let pictureVersion = 1
@@ -145,6 +145,7 @@ public enum AssistantConsent {
         "Your drawings' numbers, titles, revisions and statuses, and your files' names and categories",
         "Up to \(AssistantContext.fileTextLimit) characters of the text read from each file or drawing that matches your question",
         "Up to \(AssistantDocuments.textLimit) characters of a file's text, when you ask the assistant to name, summarise or read that file",
+        "The notes, inspection results and file names from a site visit, when you ask the assistant to draft its report",
         "What you type to the assistant",
     ]
 

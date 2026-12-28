@@ -29,12 +29,12 @@ struct AddView: View {
         GlassForm {
             Section {
                 Button { pickingAsset = true } label: {
-                    LabeledContent("File on", value: store.archive.asset(assetID)?.name ?? "Match automatically")
+                    LabeledContent("File on", value: store.archive.asset(target)?.name ?? "Match automatically")
                 }
                 .buttonStyle(.plain)
                 Toggle("Use where I am when a photo has no location", isOn: $useLocation)
             } footer: {
-                Text("Automatically: a photo goes on the asset within \(Int(store.archive.settings.matchRadiusMeters)) m of where it was taken, or whose name matches its folder, and waits in Review for you to check.")
+                if assetID == nil, target != nil { Text("You're on a visit, so what you add goes there. Choose another asset to put it somewhere else.") } else { Text("Automatically: a photo goes on the asset within \(Int(store.archive.settings.matchRadiusMeters)) m of where it was taken, or whose name matches its folder, and waits in Review for you to check.") }
             }
 
             Section("Photos and videos") {
@@ -101,7 +101,7 @@ struct AddView: View {
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $showingCamera) {
-            CameraView { data in run { await add(data, name: FileNames.capture(asset: store.archive.asset(assetID)?.name, date: Date()) + ".jpg", folder: nil, date: Date()) } }.ignoresSafeArea()
+            CameraView { data in run { await add(data, name: FileNames.capture(asset: store.archive.asset(target)?.name, date: Date()) + ".jpg", folder: nil, date: Date()) } }.ignoresSafeArea()
         }
         #endif
     }
@@ -116,6 +116,8 @@ struct AddView: View {
     }
 
     private var importer: Importer { Importer(store: store) }
+    /// The asset chosen here, or where they are on a visit (0.15).
+    private var target: ID? { assetID ?? store.archive.place(of: VisitSession.shared.id) }
 
     private func here() async -> CLLocationCoordinate2D? {
         guard useLocation else { return nil }
@@ -124,13 +126,15 @@ struct AddView: View {
 
     private func add(_ data: Data, name: String, folder: String?, date: Date? = nil) async {
         let outcome: Importer.Outcome
+        let target = self.target
         if FileNames.mediaKind(name) != nil {
-            outcome = await importer.addMedia(data, fileName: name, folder: folder, assetID: assetID, location: await here(), fileDate: date)
+            outcome = await importer.addMedia(data, fileName: name, folder: folder, assetID: target, location: await here(), fileDate: date)
         } else {
-            outcome = .added(await importer.addFile(data, fileName: name, assetID: assetID))
+            outcome = .added(await importer.addFile(data, fileName: name, assetID: target))
         }
         switch outcome {
         case .added(let id):
+            store.change { $0.capture(id, on: VisitSession.shared.id) }
             let where_ = store.archive.media[id].flatMap { store.archive.asset($0.assetID)?.name }
             log.append("Added \(name)" + (where_.map { " → \($0)" } ?? ""))
         case .duplicate: log.append("Skipped \(name): already in the archive")

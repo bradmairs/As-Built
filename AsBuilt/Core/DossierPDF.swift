@@ -168,6 +168,39 @@ enum DossierPDF {
         return out as Data
     }
 
+    /// A site visit (0.15) as a PDF: where, when and by whom, the report's words, then the photos, numbered as the words
+    /// refer to them.
+    static func visit(_ v: Visit, asset: String, path: String, text: String, photos: [MediaItem], data: (ID) -> Data?) -> Data {
+        let out = NSMutableData()
+        var box = CGRect(origin: .zero, size: page)
+        guard let consumer = CGDataConsumer(data: out), let ctx = CGContext(consumer: consumer, mediaBox: &box, nil) else { return Data() }
+        let w = Writer(ctx: ctx, title: asset)
+        w.newPage()
+        w.text("SITE VISIT REPORT", size: 9, bold: true, color: brand)
+        w.gap(6)
+        w.text(asset, size: 26, bold: true)
+        if path != asset { w.text(path, size: 11, color: muted) }
+        w.gap(14)
+        var details = [("Arrived", v.startedAt.formatted(date: .long, time: .shortened))]
+        if let end = v.finishedAt { details.append(("Left", end.formatted(date: .long, time: .shortened))) }
+        if let who = v.visitor { details.append(("Visited by", who)) }
+        w.table(details)
+        for block in VisitReport.blocks(text, photos: photos.map(\.id)) {
+            switch block {
+            case .heading(let s): w.heading(s)
+            case .bullet(let s): w.paragraph("• " + s)
+            case .paragraph(let s): w.paragraph(s)
+            }
+        }
+        photoPages(photos.enumerated().map { n, m -> (id: ID, caption: String, line: String) in
+            let caption = m.caption?.isEmpty == false ? "Photo \(n + 1): \(m.caption!)" : "Photo \(n + 1)"
+            return (m.id, caption, m.date.formatted(date: .abbreviated, time: .shortened))
+        }, on: w, data: data)
+        w.finish()
+        ctx.closePDF()
+        return out as Data
+    }
+
     private static func image(_ data: Data, maxPixels: Int) -> CGImage? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: maxPixels,

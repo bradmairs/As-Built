@@ -67,17 +67,34 @@ struct AddPhotosRow: View {
     }
 
     private func file(_ data: Data, _ ext: String, _ at: Date?) async {
+        let done = await Importer(store: store).capture(data, ext: ext, at: at, on: assetID)
+        if let id = done.id { added(id) }
+        if let problem = done.problem { note = problem }
+    }
+}
+
+extension Importer {
+    /// A photo or video taken or picked for an asset, and part of the visit under way if there is one (0.15). Gives back
+    /// its id, or why it isn't on the asset.
+    func capture(_ data: Data, ext: String, at: Date?, on assetID: ID) async -> (id: ID?, problem: String?) {
         let name = FileNames.capture(asset: store.archive.asset(assetID)?.name, date: at ?? Date()) + "." + ext
-        switch await Importer(store: store).addMedia(data, fileName: name, assetID: assetID, fileDate: at) {
-        case .added(let id): added(id)
+        switch await addMedia(data, fileName: name, assetID: assetID, fileDate: at) {
+        case .added(let id):
+            store.change { $0.capture(id, on: VisitSession.shared.id) }
+            return (id, nil)
         case .duplicate(existing: let id):
-            guard let m = store.archive.media[id] else { return }
+            guard let m = store.archive.media[id] else { return (nil, nil) }
             // Already in the archive but on nothing: it's this asset's now. On another asset, it stays there.
-            if m.assetID == nil { store.change { $0.media[id]?.assetID = assetID; $0.media[id]?.needsReview = false } }
-            if m.assetID == nil || m.assetID == assetID { added(id) } else {
-                note = String(localized: "\(m.fileName) is already in the archive, on \(store.archive.asset(m.assetID)?.name ?? "another asset").")
+            guard m.assetID == nil || m.assetID == assetID else {
+                return (nil, String(localized: "\(m.fileName) is already in the archive, on \(store.archive.asset(m.assetID)?.name ?? "another asset")."))
             }
-        case .unsupported: note = String(localized: "One of those isn't a photo or video As-Built can read.")
+            store.change { a in
+                if a.media[id]?.assetID == nil { a.media[id]?.assetID = assetID; a.media[id]?.needsReview = false }
+                a.capture(id, on: VisitSession.shared.id)
+            }
+            return (id, nil)
+        case .unsupported:
+            return (nil, String(localized: "One of those isn't a photo or video As-Built can read."))
         }
     }
 }

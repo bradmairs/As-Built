@@ -321,6 +321,7 @@ public enum Demo {
         a.checklists = a.checklists.filter { !isDemo($0.key) }
         a.inspections = a.inspections.filter { !isDemo($0.key) && !isDemo($0.value.assetID) }
         a.pins = a.pins.filter { !isDemo($0.key) && !isDemo($0.value.drawingID) }
+        for v in a.visits.values where isDemo(v.assetID) { a.deleteVisit(v.id) }
         for (id, c) in a.checklists where c.typeID.map(isDemo) ?? false { a.checklists[id]?.typeID = nil }
         // A record of the person's own that pointed at a demo asset or type points nowhere now.
         for (id, m) in a.media where m.assetID.map(isDemo) ?? false { a.media[id]?.assetID = nil }
