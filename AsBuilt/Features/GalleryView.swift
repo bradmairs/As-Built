@@ -19,8 +19,11 @@ struct GalleryView: View {
     @State private var tagging = false
     @State private var newTag = ""
     @State private var describing = false
+    @State private var naming = false
+    /// In Review: only what's on an asset already, and ready to be named or marked reviewed.
+    @State private var filedOnly = false
 
-    private var items: [MediaItem] { store.archive.media(matching: filter, reviewOnly: reviewOnly) }
+    private var items: [MediaItem] { store.archive.media(matching: filter, reviewOnly: reviewOnly).filter { !filedOnly || $0.assetID != nil } }
 
     var body: some View {
         let items = self.items
@@ -37,7 +40,7 @@ struct GalleryView: View {
             if items.isEmpty {
                 EmptyState(title: reviewOnly ? "All reviewed" : "No photos yet",
                            symbol: reviewOnly ? "checkmark.seal" : "photo.on.rectangle",
-                           message: reviewOnly ? "New photos land here until you check the asset they were filed on."
+                           message: reviewOnly ? "New photos land here until you mark them reviewed."
                                                : "Add photos and videos from Add, or try the demo archive in Settings.")
                     .padding(.top, 60)
             }
@@ -64,13 +67,13 @@ struct GalleryView: View {
         .toolbar { toolbar(items) }
         .sheet(isPresented: $picking) {
             AssetPickerSheet(current: nil) { id in
-                store.change { a in
-                    for s in selected { a.media[s]?.assetID = id; a.media[s]?.needsReview = false }
-                }
-                selected = []
+                store.change { $0.file(media: selected, on: id) }
+                // In Review they're still here, and still selected: the next thing is usually to name them.
+                if !reviewOnly { selected = [] }
             }
         }
         .sheet(isPresented: $describing) { DescribePhotosSheet(ids: items.map(\.id).filter(selected.contains)) }
+        .sheet(isPresented: $naming) { DescribePhotosSheet(ids: items.map(\.id).filter(selected.contains), naming: true) }
         .alert("Add a tag", isPresented: $tagging) {
             TextField("Tag", text: $newTag)
             Button("Add") {
@@ -138,7 +141,7 @@ struct GalleryView: View {
                 Divider()
                 if !filter.isEmpty {
                     Button { savingSearch = true } label: { Label("Save this search…", systemImage: "bookmark") }
-                    Button("Clear filters", role: .destructive) { filter = MediaFilter() }
+                    Button("Clear filters", role: .destructive) { filter = MediaFilter(); filedOnly = false }
                 }
             } label: {
                 Label("Filter", systemImage: filter.hasFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
@@ -166,15 +169,23 @@ struct GalleryView: View {
                 Button("All") { selected = Set(items.map(\.id)) }
                 Button { picking = true } label: { Label("File on asset", systemImage: "building.2") }.disabled(selected.isEmpty)
                 Button { tagging = true } label: { Label("Tag", systemImage: "tag") }.disabled(selected.isEmpty)
-                Button { describing = true } label: { Label("Describe", systemImage: "sparkles") }.disabled(selected.isEmpty)
+                Button { naming = true } label: { Label("Name", systemImage: "character.cursor.ibeam") }.disabled(selected.isEmpty)
                 if reviewOnly {
-                    Button { store.change { a in for s in selected { a.media[s]?.needsReview = false } }; selected = [] } label: {
+                    Button { store.change { $0.review(media: selected, done: true) }; selected = [] } label: {
                         Label("Mark reviewed", systemImage: "checkmark.seal")
                     }.disabled(selected.isEmpty)
                 }
-                Button(role: .destructive) { store.change { $0.trash(media: Array(selected)) }; selected = [] } label: {
-                    Label("Delete", systemImage: "trash")
-                }.disabled(selected.isEmpty)
+                Menu {
+                    Button { describing = true } label: { Label(assistant: "Describe") }
+                    if !reviewOnly {
+                        Button { store.change { $0.review(media: selected, done: false) }; selected = [] } label: {
+                            Label("Put back in Review", systemImage: "arrow.uturn.backward")
+                        }
+                    }
+                    Button(role: .destructive) { store.change { $0.trash(media: Array(selected)) }; selected = [] } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                } label: { Label("More", systemImage: "ellipsis.circle") }.disabled(selected.isEmpty)
             }
         }
     }
@@ -186,10 +197,13 @@ struct GalleryView: View {
     /// The filters used most, always in view as in the web app's gallery; the rest are in the toolbar's Filter menu.
     private var quickFilters: some View {
         FilterBar {
-            FilterPill(text: "All", on: filter.kind == nil && !filter.unassignedOnly) { filter.kind = nil; filter.unassignedOnly = false }
+            FilterPill(text: "All", on: filter.kind == nil && !filter.unassignedOnly && !filedOnly) { filter.kind = nil; filter.unassignedOnly = false; filedOnly = false }
             FilterPill(text: "Photos", symbol: "photo", on: filter.kind == .photo) { filter.kind = filter.kind == .photo ? nil : .photo }
             FilterPill(text: "Videos", symbol: "video", on: filter.kind == .video) { filter.kind = filter.kind == .video ? nil : .video }
-            FilterPill(text: "Not on an asset", symbol: "mappin.slash", on: filter.unassignedOnly) { filter.unassignedOnly.toggle() }
+            FilterPill(text: "Not on an asset", symbol: "mappin.slash", on: filter.unassignedOnly) { filter.unassignedOnly.toggle(); filedOnly = false }
+            if reviewOnly {
+                FilterPill(text: "On an asset", symbol: "mappin", on: filedOnly) { filedOnly.toggle(); filter.unassignedOnly = false }
+            }
         }
     }
 

@@ -61,9 +61,9 @@ Every feature and change in the Engineering Archive is also built into As-Built:
   "Data Not Collected". StoreKit 2 directly, when Pro arrives.
 - **The free app is the whole archive.** Pro adds field and power features on top (ROADMAP.md); never put someone's
   own data behind Pro.
-- **The AI assistant is bring-your-own** (Pro): the person's own Claude, ChatGPT or Ollama, called from the device with
+- **As-Built Assistant is bring-your-own** (Pro; its mark is `TypeSymbol.assistant`, never stars): the person's own Claude, ChatGPT or Ollama, called from the device with
   their key (Keychain, this device only). Nothing is sent before they agree to exactly what's sent, and only when they
-  ask. AI proposes; the person accepts. Guidance, not engineering sign-off.
+  ask, except describing and tagging new photos, which is off until they turn it on. AI proposes; the person accepts. Guidance, not engineering sign-off.
 - **Rules decide.** Asset matching, revisions, search and title-block reading are tested rules in AsBuiltKit.
 - The name is **As-Built** wherever people see it; code keeps `AsBuilt`.
 

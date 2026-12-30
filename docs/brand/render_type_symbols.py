@@ -20,6 +20,8 @@ from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / "AsBuilt/Resources/TypeSymbols.xcassets"
+# As-Built's own marks, which aren't asset types.
+BRAND = OUT.with_name("BrandSymbols.xcassets")
 W = 8  # the usual stroke
 
 
@@ -167,6 +169,31 @@ TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
+def arc(r, a0, a1, w=W):
+    steps = [math.radians(a0 + (a1 - a0) * i / 60) for i in range(61)]
+    return line(*[(50 + r * math.cos(a), 50 + r * math.sin(a)) for a in steps], w=w)
+
+
+def marks():
+    """The As-Built Assistant: the logo's surveyed ring and roof, with a light on inside."""
+    return {"assistant": join(arc(42, -215, -65), arc(42, -35, 115), line((29, 56), (50, 33), (71, 56), w=9), disc(50, 66, 7.5))}
+
+
+def write(out, prefix, shapes):
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    info = {"author": "xcode", "version": 1}
+    (out / "Contents.json").write_text(json.dumps({"info": info}, indent=2) + "\n")
+    k, x, mid = 1.14, 1400, (1126 + 1055.54) / 2
+    for n, s in shapes.items():
+        folder = out / f"{prefix}.{n}.symbolset"
+        folder.mkdir()
+        (folder / "Contents.json").write_text(json.dumps({"info": info, "symbols": [{"filename": f"{prefix}.{n}.svg", "idiom": "universal"}]}, indent=2) + "\n")
+        x0, _, x1, _ = s.bounds
+        (folder / f"{prefix}.{n}.svg").write_text(TEMPLATE.format(d=path(s, x, mid - 50 * k, k), left=x + x0 * k - 5, right=x + x1 * k + 5))
+    print(f"{len(shapes)} symbols in {out.name}: " + " ".join(sorted(shapes)))
+
+
 def main():
     shapes = {n: fit(s) for n, s in glyphs().items()}
     if "--preview" in sys.argv:
@@ -185,18 +212,8 @@ def main():
                     d.polygon(at(h), fill="#1d4ed8")
             d.text((ox + 20, oy + 172), n, fill="black", font_size=18)
         sheet.save(sys.argv[sys.argv.index("--preview") + 1])
-    shutil.rmtree(OUT, ignore_errors=True)
-    OUT.mkdir(parents=True)
-    info = {"author": "xcode", "version": 1}
-    (OUT / "Contents.json").write_text(json.dumps({"info": info}, indent=2) + "\n")
-    k, x, mid = 1.14, 1400, (1126 + 1055.54) / 2
-    for n, s in shapes.items():
-        folder = OUT / f"asset.{n}.symbolset"
-        folder.mkdir()
-        (folder / "Contents.json").write_text(json.dumps({"info": info, "symbols": [{"filename": f"asset.{n}.svg", "idiom": "universal"}]}, indent=2) + "\n")
-        x0, _, x1, _ = s.bounds
-        (folder / f"asset.{n}.svg").write_text(TEMPLATE.format(d=path(s, x, mid - 50 * k, k), left=x + x0 * k - 5, right=x + x1 * k + 5))
-    print(f"{len(shapes)} symbols in {OUT.name}: " + " ".join(sorted(shapes)))
+    write(OUT, "asset", shapes)
+    write(BRAND, "asbuilt", {n: fit(s) for n, s in marks().items()})
 
 
 if __name__ == "__main__":

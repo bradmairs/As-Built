@@ -49,12 +49,23 @@ struct SettingsView: View {
                     Label(pro.forTesters ? "Pro, unlocked for testing" : "Pro is unlocked", systemImage: "checkmark.seal.fill")
                         .foregroundStyle(.green)
                 } else {
-                    Button { showingPaywall = true } label: { Label("Get As-Built Pro", systemImage: "sparkles") }
+                    Button { showingPaywall = true } label: { Label("Get As-Built Pro", systemImage: "star.circle") }
                 }
                 if pro.canTestUnlock { ProTestSwitch() }
-                NavigationLink("AI assistant") { AssistantSettingsView() }
+                NavigationLink { AssistantSettingsView() } label: { Label(assistant: "As-Built Assistant") }
             } header: {
                 Text("Pro")
+            }
+
+            Section {
+                Toggle("Tag photos and videos automatically", isOn: Binding(get: { AutoTagger.shared.enabled }, set: { AutoTagger.shared.enabled = $0 }))
+                if AutoTagger.shared.left > 0 {
+                    LabeledContent("Looking through your photos", value: "\(AutoTagger.shared.left) to go").foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Tags")
+            } footer: {
+                Text("Adds tags for what's in each picture, like Pipe, Reservoir or Bridge, and for words on signs and nameplates. It's done on this device, and nothing is sent. A tag you remove isn't put back. As-Built Assistant (Pro) recognises much more.")
             }
 
             #if os(macOS)

@@ -17,7 +17,7 @@ struct AssistantGate<Content: View>: View {
             ProLock(feature: pictures ? .photos : .ask).listRowInsets(EdgeInsets())
         } else if !assistant.ready || (pictures && !assistant.picturesReady) {
             Button { settingUp = true } label: {
-                Label(assistant.ready ? "Allow the assistant to see pictures" : "Set up the assistant", systemImage: "sparkles")
+                Label(assistant: assistant.ready ? "Allow As-Built Assistant to see pictures" : "Set up As-Built Assistant")
             }
                 .sheet(isPresented: $settingUp) { NavigationStack { AssistantSettingsView() } }
         } else {
@@ -44,7 +44,7 @@ struct ToolButton: View {
             }
         } label: {
             HStack {
-                Label(title, systemImage: symbol)
+                Label { Text(title) } icon: { Image(glyph: symbol) }
                 if working { Spacer(); ProgressView() }
             }
         }
@@ -95,7 +95,7 @@ struct FileAssistantSection: View {
                     }
                 }
             } header: {
-                Text("Assistant")
+                Text("As-Built Assistant")
             } footer: {
                 Text("Sends this file's name and up to \(AssistantDocuments.textLimit) characters of its text, never the file. Nothing changes until you choose.")
             }
@@ -113,7 +113,7 @@ struct DrawingAssistantRow: View {
     var body: some View {
         if let fileID = drawing.fileID, let f = store.archive.files[fileID] {
             AssistantGate {
-                ToolButton(title: "Read the sheet with the assistant", symbol: "sparkles") {
+                ToolButton(title: "Read the sheet with As-Built Assistant", symbol: TypeSymbol.assistant) {
                     let reply = try await assistant.run(AssistantDocuments.drawingRequest(fileName: f.fileName, text: f.text))
                     guard let details = AssistantDocuments.cleanDrawing(reply) else { throw AssistantError.unreadable }
                     filled = drawing.fillEmpty(from: details)
@@ -138,7 +138,7 @@ struct AskSetSection: View {
         Section {
             AssistantGate {
                 TextField("Which sheet shows the inlet valve?", text: $question, axis: .vertical).lineLimit(1...4)
-                ToolButton(title: "Ask this set", symbol: "sparkles") {
+                ToolButton(title: "Ask this set", symbol: TypeSymbol.assistant) {
                     let q = trimmed
                     guard !q.isEmpty, let prompt = AssistantContext.askSet(q, setID: id, archive: store.archive) else { return }
                     answer = try await assistant.run(prompt)
@@ -171,7 +171,7 @@ struct SetAssistantSection: View {
         if let set = store.archive.drawingSets[id] {
             Section {
                 AssistantGate {
-                    ToolButton(title: "Name this set", symbol: "sparkles") {
+                    ToolButton(title: "Name this set", symbol: TypeSymbol.assistant) {
                         let sheets = store.archive.sheets(of: id).map { (number: $0.number, title: $0.title) }
                         let file = set.fileID.flatMap { store.archive.files[$0] }
                         let reply = try await assistant.run(AssistantDocuments.setRequest(
@@ -192,7 +192,7 @@ struct SetAssistantSection: View {
                     }
                 }
             } header: {
-                Text("Assistant")
+                Text("As-Built Assistant")
             } footer: {
                 Text("Sends the sheets' numbers and titles and the cover sheet's text, never the drawings.")
             }

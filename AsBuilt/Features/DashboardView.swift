@@ -122,7 +122,7 @@ struct DashboardView: View {
             .buttonStyle(.primaryPill)
         Button { select(.drawings) } label: { Label("Drawings", systemImage: "square.stack.3d.up") }
             .buttonStyle(.secondaryPill)
-        Button { select(.ask) } label: { Label("Ask", systemImage: "sparkles") }
+        Button { select(.ask) } label: { Label(assistant: "Assistant") }
             .buttonStyle(.secondaryPill)
     }
 

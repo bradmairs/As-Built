@@ -43,7 +43,7 @@ and anything that only shows the archive back to its owner. Those are the core o
 **Price**, following SETSTRA: **A$4.99 a month or A$49.99 lifetime**, launched at an introductory A$2.99 / A$29.99, with
 Family Sharing. One purchase covers iPhone, iPad and Mac (one bundle ID). Brad's call before launch.
 
-### The AI assistant (Pro), as in SETSTRA's AI coach
+### As-Built Assistant (Pro), as in SETSTRA's AI coach
 
 Bring your own model: **Claude**, **ChatGPT** or **Ollama** on your own network. The key stays in the Keychain on the device, and the app calls the provider directly, with no SDK and no As-Built
 server. On Apple Intelligence devices, Apple's on-device model handles the small jobs, free and offline.
@@ -55,7 +55,7 @@ server. On Apple Intelligence devices, Apple's on-device model handles the small
 - **Voice notes to observations**: dictate on site; on-device speech recognition transcribes it and the model turns it
   into observations, tags and follow-ups for you to confirm.
 - **Spot defects**: suggest tags (corrosion, cracking, leaks, vegetation, damage) for new photos. Suggestions only,
-  never filed without a tap.
+  never filed without a tap. (0.16: tags new photos by itself, if that's turned on.)
 - **Ask a drawing set**: "Which sheet shows the inlet valve chamber?", answered from the sheets' title blocks and OCR text.
 - **Rules**: AI proposes and you accept. It never changes the archive by itself, and it gives guidance, not engineering
   sign-off. A consent screen for each provider lists exactly what is sent (the assets and files in question, never
@@ -125,6 +125,13 @@ Markup on photos and drawings (Pro), and signatures on inspection reports.
 ### 0.15: on site
 Site visits (Pro). Still to come: the Live Activity, which needs the widgets back (docs/xcode-cloud.md, step 7), and
 offering a visit when you arrive.
+
+### 0.16: photos that tag and name themselves
+Automatic tags on the device (free), names for everything on an asset (Pro), As-Built Assistant's name and mark, and filing
+that leaves things in Review.
+
+### 0.17: Liquid Glass
+Apple's own glass on iOS 26 and macOS 26, for the controls that float over content.
 
 ### Later (Pro)
 LiDAR measure, an Apple Watch companion (inspections due, voice

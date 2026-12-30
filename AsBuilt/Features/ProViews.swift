@@ -14,14 +14,14 @@ struct PaywallView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("As-Built Pro").font(.largeTitle.weight(.bold)).foregroundStyle(Color.accentColor)
-                        Text("Your whole archive stays free, and yours. Pro adds the field and power tools: your own AI assistant, inspection checklists, drafted reports, asset dossiers and a watched folder.")
+                        Text("Your whole archive stays free, and yours. Pro adds the field and power tools: As-Built Assistant with your own AI, inspection checklists, drafted reports, asset dossiers and a watched folder.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
 
                     VStack(alignment: .leading, spacing: 14) {
                         ForEach(features, id: \.self) { f in
                             HStack(alignment: .top, spacing: 12) {
-                                Image(systemName: f.symbol).font(.title3).foregroundStyle(Color.accentColor).frame(width: 30)
+                                Image(glyph: f.symbol).font(.title3).foregroundStyle(Color.accentColor).frame(width: 30)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(f.title).font(.headline)
                                     Text(f.detail).font(.subheadline).foregroundStyle(.secondary)
@@ -133,7 +133,7 @@ struct ProLock: View {
     var body: some View {
         Button { showing = true } label: {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: feature.symbol).font(.title3).foregroundStyle(Color.accentColor).frame(width: 28)
+                Image(glyph: feature.symbol).font(.title3).foregroundStyle(Color.accentColor).frame(width: 28)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(feature.title).font(.headline)

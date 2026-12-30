@@ -183,7 +183,7 @@ struct FileDetailView: View {
         .recordWindowButton(RecordLink(.file, id))
         .inlineTitle()
         .sheet(isPresented: $picking) {
-            AssetPickerSheet(current: f.assetID) { a in store.change { $0.files[id]?.assetID = a; $0.files[id]?.needsReview = false } }
+            AssetPickerSheet(current: f.assetID) { a in store.change { $0.files[id]?.assetID = a } }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item]) { result in
             guard case .success(let url) = result else { return }

@@ -129,6 +129,8 @@ public struct MediaItem: Record, Hashable, Identifiable {
     public var markupOf: ID?
     /// 0.15: the visit it was added on.
     public var visitID: ID?
+    /// 0.16: when it was looked at for tags, so one that's taken off stays off.
+    public var autoTaggedAt: Date?
 
     public init(id: ID = newID(), fileName: String, kind: MediaKind, fileSize: Int = 0, checksum: String = "",
                 capturedAt: Date? = nil, importedAt: Date = Date()) {

@@ -30,6 +30,9 @@ struct WhatsNewArt: View {
         case "history": HistoryArt()
         case "before-after": BeforeAfterArt()
         case "pins": PinsArt()
+        case "auto-tags": AutoTagsArt()
+        case "name-photos": NamePhotosArt()
+        case "assistant": AssistantMark()
         case "visit": VisitArt()
         case "visit-report": VisitReportArt()
         case "markup": MarkupArt()
@@ -83,6 +86,57 @@ private struct ArtCard<Content: View>: View {
             .padding(12)
             .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+    }
+}
+
+/// As-Built Assistant's mark, on the logo's own dark.
+private struct AssistantMark: View {
+    var body: some View {
+        Image(glyph: TypeSymbol.assistant)
+            .font(.system(size: 52)).foregroundStyle(Color(red: 0.37, green: 0.83, blue: 1))
+            .frame(width: 104, height: 104)
+            .background(Color(red: 0.03, green: 0.05, blue: 0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
+    }
+}
+
+private struct AutoTagsArt: View {
+    var body: some View {
+        ArtCard {
+            HStack(spacing: 12) {
+                SamplePicture(which: \.photo).frame(width: 118, height: 96).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(["Pump", "Pipe", "Valve"], id: \.self) { tag in
+                        Label(tag, systemImage: "tag.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                            .padding(.horizontal, 9).padding(.vertical, 5).background(Color.brand.opacity(0.13), in: Capsule())
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct NamePhotosArt: View {
+    var body: some View {
+        ArtCard {
+            VStack(alignment: .leading, spacing: 10) {
+                row(\.photo, "IMG_4102", "2026-10-02_093000_pump-and-pipework")
+                Divider()
+                row(\.other, "IMG_4103", "2026-10-02_093400_open-valve-pit")
+            }
+        }
+        .frame(maxWidth: 340).padding(.horizontal, 20)
+    }
+
+    private func row(_ picture: KeyPath<SamplePictures.Made, Data?>, _ old: String, _ new: String) -> some View {
+        HStack(spacing: 10) {
+            SamplePicture(which: picture).frame(width: 52, height: 40).clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(old).font(.caption2).strikethrough().foregroundStyle(.secondary)
+                Text(new).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Spacer(minLength: 0)
+        }
     }
 }
 

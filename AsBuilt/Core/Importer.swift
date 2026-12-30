@@ -256,6 +256,7 @@ struct Importer {
         store.saveBlob(id: item.id, data: data, thumbnail: thumbnail)
         var added = item
         store.change { added = $0.add(item, onto: assetID) }
+        AutoTagger.shared.added(added.id)
         return .added(added.id)
     }
 

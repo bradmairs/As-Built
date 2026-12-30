@@ -196,6 +196,11 @@ extension Label where Title == Text, Icon == Image {
     init(_ title: String, glyph: String) {
         self.init { Text(title) } icon: { Image(glyph: glyph) }
     }
+
+    /// Something As-Built Assistant does, with its mark.
+    init(assistant title: LocalizedStringKey) {
+        self.init { Text(title) } icon: { Image(glyph: TypeSymbol.assistant) }
+    }
 }
 
 /// A symbol on a rounded square of colour (as in Settings), with a faint top light so it reads as glass.
