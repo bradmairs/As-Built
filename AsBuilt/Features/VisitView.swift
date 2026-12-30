@@ -80,7 +80,6 @@ private struct VisitBarSurface: ViewModifier {
 struct VisitsSection: View {
     @Environment(Store.self) private var store
     @Environment(ProStore.self) private var pro
-    @AppStorage("inspectorName") private var visitor = ""
     let assetID: ID
     @State private var opened: OpenVisit?
     @State private var showingAll = false
@@ -90,7 +89,7 @@ struct VisitsSection: View {
         let now = VisitSession.shared.current(in: store.archive)
         Section {
             ForEach(showingAll ? all : Array(all.prefix(3))) { v in
-                Button { opened = OpenVisit(id: v.id) } label: { row(v) }.buttonStyle(.plain)
+                Button { opened = OpenVisit(id: v.id) } label: { VisitRow(visit: v, named: false) }.buttonStyle(.plain)
             }
             if all.count > 3 && !showingAll { Button("Show all \(all.count)") { showingAll = true } }
             action(now).sheet(item: $opened) { VisitView(id: $0.id) }
@@ -115,29 +114,8 @@ struct VisitsSection: View {
         }
     }
 
-    private func row(_ v: Visit) -> some View {
-        HStack {
-            Image(systemName: v.isFinished ? "checkmark.circle.fill" : "circle.dotted").foregroundStyle(v.isFinished ? Color.green : Color.accentColor)
-            VStack(alignment: .leading) {
-                Text(Format.day(v.startedAt))
-                Text(v.isFinished ? [v.visitor, counted(store.archive.media(of: v.id).count, "photo"), counted(v.notes.count, "note")].compactMap { $0 }.joined(separator: " · ")
-                     : "Under way since \(Format.dateTime(v.startedAt))")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer()
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
-        }
-        .contentShape(Rectangle())
-    }
-
-    private func counted(_ n: Int, _ what: String) -> String? { n == 0 ? nil : "\(n) \(what)\(n == 1 ? "" : "s")" }
-
     private func start() {
-        var id: ID?
-        store.change { id = try? $0.startVisit(on: assetID, by: visitor) }
-        guard let id else { return }
-        VisitSession.shared.begin(id)
-        opened = OpenVisit(id: id)
+        if let id = VisitSession.shared.start(on: assetID, in: store) { opened = OpenVisit(id: id) }
     }
 }
 
@@ -150,6 +128,10 @@ struct VisitView: View {
     @AppStorage("inspectorName") private var inspectorName = ""
     let id: ID
     @State private var note = ""
+    @FocusState private var writing: Bool
+    @State private var showingCamera = false
+    @State private var notAdded: String?
+    @State private var viewing: ViewerRequest?
     @State private var checking: OpenVisit?
     @State private var confirmingFinish = false
     @State private var confirmingDelete = false
@@ -171,7 +153,8 @@ struct VisitView: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(visit.flatMap { store.archive.assets[$0.assetID]?.name } ?? "Site visit")
+            .viewer($viewing)
+            .navigationTitle("Site visit")
             .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
@@ -207,84 +190,84 @@ struct VisitView: View {
     @ViewBuilder private func underWay(_ v: Visit) -> some View {
         let place = store.archive.place(of: id) ?? v.assetID, places = store.archive.places(of: id)
         Section {
-            LabeledContent("Arrived", value: Format.dateTime(v.startedAt))
-            if places.count > 1 {
-                Picker("Now at", selection: Binding(get: { place }, set: { p in store.change { $0.move(visit: id, to: p) } })) {
-                    ForEach(places) { Text($0.name).tag($0.id) }
-                }
-            }
-            TextField("Visited by", text: Binding(get: { v.visitor ?? "" }, set: { t in
-                store.change { $0.visits[id]?.visitor = t.isEmpty ? nil : t }
-                inspectorName = t
-            }))
+            VisitHeader(visit: v, title: store.archive.assets[v.assetID]?.name ?? "Site visit")
+            VisitFigures(counts: store.archive.counts(of: v))
             if VisitSession.shared.current(in: store.archive)?.id != id {
                 Button("Carry on with it on this device") { VisitSession.shared.begin(id) }
             }
         } footer: {
             Text(VisitSession.shared.id == id ? "Photos and files you add on this device go here until you finish." : "This visit was started on another device.")
         }
-        Section("Photos") {
-            AddPhotosRow(assetID: place, videos: true)
+        Section {
+            tiles(v, place)
         }
-        Section("Notes") {
-            HStack(alignment: .firstTextBaseline) {
-                TextField("What did you see?", text: $note, axis: .vertical)
-                Button("Add", action: addNote).disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            notes(v, removable: true)
-        }
-        let lists = store.archive.checklists(for: place), checks = store.archive.inspections(of: v)
-        if !checks.isEmpty || (pro.isPro && !lists.isEmpty) {
-            Section("Inspections") {
-                inspections(checks)
-                if pro.isPro && !lists.isEmpty {
-                    Menu {
-                        ForEach(lists) { c in
-                            Button("\(c.name) (\(c.items.count) checks)") {
-                                var made: ID?
-                                store.change { made = $0.startInspection(c.id, on: place, by: v.visitor) }
-                                checking = made.map { OpenVisit(id: $0) }
-                            }
-                        }
-                    } label: {
-                        Label("Start a checklist", systemImage: Pro.Feature.checklists.symbol)
-                    }
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        Section {
+            if places.count > 1 {
+                Picker("Now at", selection: Binding(get: { place }, set: { p in store.change { $0.move(visit: id, to: p) } })) {
+                    ForEach(places) { Text($0.name).tag($0.id) }
                 }
             }
+            HStack(alignment: .firstTextBaseline) {
+                TextField("What did you see?", text: $note, axis: .vertical).focused($writing)
+                Button("Add", action: addNote).disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            AddPhotosRow(assetID: place, videos: true, camera: false)
         }
-        captured(v)
-        Section { Button("Delete this visit", role: .destructive) { confirmingDelete = true } }
-    }
-
-    @ViewBuilder private func notes(_ v: Visit, removable: Bool) -> some View {
-        ForEach(v.notes.sorted { $0.at > $1.at }) { n in
-            VStack(alignment: .leading, spacing: 2) {
-                Text(n.text)
-                Text([Format.dateTime(n.at), n.assetID.flatMap { store.archive.assets[$0]?.name }].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            .contextMenu {
-                if removable { Button("Remove", role: .destructive) { store.change { $0.visits[id]?.notes.removeAll { $0.id == n.id } } } }
-            }
+        Section("Timeline") {
+            if store.archive.moments(of: v).isEmpty { Text("What you capture shows here, in order.").foregroundStyle(.secondary) }
+            else { VisitTimeline(visit: v, removable: true, check: { checking = OpenVisit(id: $0) }, view: { viewing = $0 }) }
         }
-    }
-
-    @ViewBuilder private func inspections(_ all: [Inspection]) -> some View {
-        ForEach(all) { i in
-            Button { checking = OpenVisit(id: i.id) } label: {
-                LabeledContent(i.name, value: i.isRecord ? (i.conditionLabel ?? "Recorded") : i.isFinished ? i.summary : "Under way")
-            }
-            .buttonStyle(.plain)
+        Section {
+            TextField("Visited by", text: Binding(get: { v.visitor ?? "" }, set: { t in
+                store.change { $0.visits[id]?.visitor = t.isEmpty ? nil : t }
+                inspectorName = t
+            }))
+            Button("Delete this visit", role: .destructive) { confirmingDelete = true }
         }
     }
 
-    @ViewBuilder private func captured(_ v: Visit) -> some View {
-        let media = store.archive.media(of: id), files = store.archive.files(of: id)
-        if !media.isEmpty {
-            Section("Captured (\(media.count))") { ForEach(media) { CaptionRow(item: $0) } }
+    /// The things done most, one tap away with gloves on.
+    private func tiles(_ v: Visit, _ place: ID) -> some View {
+        let lists = store.archive.checklists(for: place)
+        return HStack(spacing: 10) {
+            #if os(iOS)
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button { showingCamera = true } label: { ActionTile(title: "Photo", symbol: "camera.fill", color: .brand) }
+                    .fullScreenCover(isPresented: $showingCamera) {
+                        CameraView { data in
+                            Task { if let p = await Importer(store: store).capture(data, ext: "jpg", at: Date(), on: place).problem { notAdded = p } }
+                        }
+                        .ignoresSafeArea()
+                    }
+            }
+            #endif
+            Button { writing = true } label: { ActionTile(title: "Note", symbol: "square.and.pencil", color: .amber) }
+            if pro.isPro && !lists.isEmpty {
+                Menu {
+                    ForEach(lists) { c in
+                        Button("\(c.name) (\(c.items.count) checks)") {
+                            var made: ID?
+                            store.change { made = $0.startInspection(c.id, on: place, by: v.visitor) }
+                            checking = made.map { OpenVisit(id: $0) }
+                        }
+                    }
+                } label: {
+                    ActionTile(title: "Checklist", symbol: Pro.Feature.checklists.symbol, color: .violet)
+                }
+                #if os(macOS)
+                .menuStyle(.borderlessButton)
+                #endif
+            }
+            MeasureButton(assetID: place, tile: true)
         }
-        if !files.isEmpty {
-            Section("Files (\(files.count))") { ForEach(files) { Text($0.fileName) } }
+        // Plain, so each tile is its own button in the row.
+        .buttonStyle(.plain)
+        .alert("Not added", isPresented: Binding(get: { notAdded != nil }, set: { if !$0 { notAdded = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(notAdded ?? "")
         }
     }
 
@@ -292,8 +275,8 @@ struct VisitView: View {
 
     @ViewBuilder private func finished(_ v: Visit) -> some View {
         Section {
-            LabeledContent("Arrived", value: Format.dateTime(v.startedAt))
-            LabeledContent("Left", value: Format.dateTime(v.finishedAt))
+            VisitHeader(visit: v, title: store.archive.assets[v.assetID]?.name ?? "Site visit", detail: Format.dateTime(v.startedAt))
+            VisitFigures(counts: store.archive.counts(of: v))
             InfoRow("Visited by", v.visitor)
         }
         if let f = v.reportFileID, let file = store.archive.files[f], file.deletedAt == nil, !changing {
@@ -325,10 +308,9 @@ struct VisitView: View {
                 Text("A line starting with ## is a heading, and one starting with - is a point. The visit's photos go at the end.")
             }
         }
-        if !v.notes.isEmpty { Section("Notes") { notes(v, removable: false) } }
-        let checks = store.archive.inspections(of: v)
-        if !checks.isEmpty { Section("Inspections") { inspections(checks) } }
-        captured(v)
+        if !store.archive.moments(of: v).isEmpty {
+            Section("Timeline") { VisitTimeline(visit: v, removable: false, check: { checking = OpenVisit(id: $0) }, view: { viewing = $0 }) }
+        }
         Section { Button("Delete this visit", role: .destructive) { confirmingDelete = true } }
     }
 
@@ -404,14 +386,16 @@ struct VisitView: View {
 }
 
 /// A photo or video from the visit, with its caption to write.
-private struct CaptionRow: View {
+struct CaptionRow: View {
     @Environment(Store.self) private var store
     let item: MediaItem
+    var open: () -> Void = {}
     @State private var caption: String?
 
     var body: some View {
         HStack(spacing: 12) {
-            MediaThumb(item: item).scaledSquare(56).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            Button(action: open) { MediaThumb(item: item).scaledSquare(56).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous)) }
+                .buttonStyle(.plain).accessibilityLabel("Open \(item.fileName)")
             TextField("Caption", text: Binding(get: { caption ?? item.caption ?? "" }, set: { caption = $0 }), axis: .vertical)
         }
         .task(id: caption) {

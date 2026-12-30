@@ -148,6 +148,7 @@ struct AssetDetailView: View {
             }
 
             VisitsSection(assetID: id)
+            MeasurementsSection(assetID: id)
             InspectionsSection(assetID: id)
 
             let children = store.archive.children(of: id)

@@ -3,13 +3,14 @@ import CoreSpotlight
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case dashboard, gallery, review, map, assets, drawings, files, search, ask, add, duplicates, trash, settings
+    case dashboard, visits, gallery, review, map, assets, drawings, files, search, ask, add, duplicates, trash, settings
     var id: String { rawValue }
 
     /// Localised: String(localized:) puts each title in the string catalogue.
     var title: String {
         switch self {
         case .dashboard: String(localized: "Dashboard")
+        case .visits: String(localized: "Site visits")
         case .gallery: String(localized: "Gallery")
         case .review: String(localized: "Review")
         case .map: String(localized: "Map")
@@ -28,6 +29,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     var symbol: String {
         switch self {
         case .dashboard: "square.grid.2x2"
+        case .visits: Pro.Feature.visits.symbol
         case .gallery: "photo.on.rectangle"
         case .review: "checklist"
         case .map: "map"
@@ -47,9 +49,10 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     var color: Color {
         switch self {
         case .dashboard: .brand
+        case .visits: .green
         case .gallery: .series1
         case .review: .orange
-        case .map: .green
+        case .map: .mint
         case .assets: .teal
         case .drawings: .series3
         case .files: .series2
@@ -89,7 +92,7 @@ struct RootView: View {
         NavigationSplitView {
             List(selection: $nav.selection) {
                 Section {
-                    ForEach([AppSection.dashboard, .gallery, .review, .map]) { row($0) }
+                    ForEach([AppSection.dashboard, .visits, .gallery, .review, .map]) { row($0) }
                 }
                 Section("Archive") {
                     ForEach([AppSection.assets, .drawings, .files, .search, .ask]) { row($0) }
@@ -121,6 +124,7 @@ struct RootView: View {
                 Group {
                     switch nav.selection ?? .dashboard {
                     case .dashboard: DashboardView(select: { nav.selection = $0 })
+                    case .visits: VisitsView()
                     case .gallery: GalleryView(reviewOnly: false)
                     case .review: GalleryView(reviewOnly: true)
                     case .map: ArchiveMapView()

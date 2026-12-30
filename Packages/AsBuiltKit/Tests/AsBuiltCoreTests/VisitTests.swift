@@ -76,6 +76,13 @@ final class VisitTests: XCTestCase {
         a.finishVisit(v, now: after(24 * 60)); XCTAssertEqual(a.visits[v]?.finishedAt, after(45)); XCTAssertFalse(a.looksForgotten(a.visits[v]!, now: .distantFuture))
     }
 
+    func testTheDemoHasOne() throws {
+        var a = Demo.archive(now: nine)
+        let v = try XCTUnwrap(a.allVisits.first); XCTAssertTrue(Demo.isDemo(v.id) && a.needsReport(v))
+        XCTAssertGreaterThan(a.moments(of: v).count, 2); XCTAssertEqual(a.counts(of: v).inspections, 1); XCTAssertEqual(a.measured(on: "demo-main-north").count, 1)
+        Demo.remove(from: &a); XCTAssertTrue(a.visits.isEmpty)
+    }
+
     func testReportBlocks() {
         let text = "# Report\n\n## Summary\nThe **pump** leaks [media:b], see [asset:x] and [media:zz].\n* Fix it ([media:a])\n- \n###"
         XCTAssertEqual(VisitReport.blocks(text, photos: ["a", "b"]).prefix(2), [.heading("Report"), .heading("Summary")])

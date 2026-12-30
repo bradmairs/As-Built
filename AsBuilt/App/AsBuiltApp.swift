@@ -82,6 +82,7 @@ struct AppCommands: Commands {
                     .keyboardShortcut(KeyEquivalent(Character(String(i + 1))))
             }
             Divider()
+            Button("Site Visits") { nav.selection = .visits }.keyboardShortcut("v", modifiers: [.command, .shift])
             Button("Search the Archive") { nav.selection = .search }.keyboardShortcut("f", modifiers: [.command, .shift])
             Button("Ask") { nav.selection = .ask }.keyboardShortcut("k", modifiers: [.command, .shift])
             Button("Trash") { nav.selection = .trash }

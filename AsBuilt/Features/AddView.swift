@@ -49,6 +49,10 @@ struct AddView: View {
                 Button { importKind = .folder; importing = true } label: { Label("From a folder…", systemImage: "folder") }
             }
 
+            #if os(iOS)
+            Section("LiDAR") { MeasureButton(assetID: target, explains: true) }
+            #endif
+
             Section("Files") {
                 Button { importKind = .files; importing = true } label: { Label("Files, photos or videos…", systemImage: "doc.badge.plus") }
             }

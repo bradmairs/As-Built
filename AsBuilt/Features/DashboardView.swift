@@ -72,7 +72,7 @@ struct DashboardView: View {
                 }
                 VStack(alignment: .leading, spacing: 14) {
                     heroText(s)
-                    HStack { actions }
+                    FlowLayout(spacing: 8) { actions }
                 }
             }
             FlowLayout(spacing: 8) {
@@ -120,6 +120,8 @@ struct DashboardView: View {
     @ViewBuilder private var actions: some View {
         Button { select(.add) } label: { Label("Add", systemImage: "square.and.arrow.down") }
             .buttonStyle(.primaryPill)
+        Button { select(.visits) } label: { Label("Site visit", systemImage: Pro.Feature.visits.symbol) }
+            .buttonStyle(.secondaryPill)
         Button { select(.drawings) } label: { Label("Drawings", systemImage: "square.stack.3d.up") }
             .buttonStyle(.secondaryPill)
         Button { select(.ask) } label: { Label(assistant: "Assistant") }

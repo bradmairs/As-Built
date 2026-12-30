@@ -76,6 +76,16 @@ struct MediaDetailView: View {
                     .onSubmit(saveCaption)
             }
 
+            if let all = m.measurements, !all.isEmpty {
+                Section {
+                    ForEach(all) { MeasurementLine(measurement: $0, imperial: m.measuredImperial == true) }
+                } header: {
+                    Text("Measurements")
+                } footer: {
+                    Text("Measured with LiDAR. A guide only: check before setting out or ordering.")
+                }
+            }
+
             PhotoAssistantSection(id: id, caption: $caption)
 
             Section("Tags") {

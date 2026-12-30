@@ -12,6 +12,8 @@ final class PublicTests: XCTestCase {
         XCTAssertEqual(AutoTags.tags(labels: ["fire_hydrant"], signs: nil), ["Hydrant"])
         XCTAssertTrue(Archive().untagged.isEmpty && Archive().newNames([]).isEmpty)
         XCTAssertFalse(AssistantSettings().tagsNewPhotos)
+        XCTAssertEqual(SiteMeasurement(kind: .distance, points: [SiteMeasurement.Point(0, 0, 0), SiteMeasurement.Point(1, 0, 0)]).text(), "1.00 m")
+        XCTAssertTrue(Archive().counts(of: Visit()).isEmpty && Archive().moments(of: Visit()).isEmpty && Archive().arrivalAlerts().isEmpty)
         XCTAssertFalse(MarkupHistory().canUndo)
         XCTAssertEqual(Markup.Shape(tool: .pen, points: [Markup.Point(0, 0)]).points.count, 1)
         XCTAssertEqual(Archive().markedUpFiles(of: "x").count + Archive().markedUpPhotos(of: "x").count, 0)

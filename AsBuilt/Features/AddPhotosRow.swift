@@ -10,6 +10,8 @@ struct AddPhotosRow: View {
     @Environment(Store.self) private var store
     let assetID: ID
     var videos = false
+    /// Off where there's a camera button already.
+    var camera = true
     /// Each photo now on the asset, new or already in the archive.
     var added: (ID) -> Void = { _ in }
     @State private var picked: [PhotosPickerItem] = []
@@ -23,7 +25,7 @@ struct AddPhotosRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 #if os(iOS)
-                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                if camera, UIImagePickerController.isSourceTypeAvailable(.camera) {
                     Button { showingCamera = true } label: { Label("Take a photo", systemImage: "camera") }
                         .fullScreenCover(isPresented: $showingCamera) {
                             CameraView { data in Task { await add([(data, "jpg", Date())]) } }.ignoresSafeArea()

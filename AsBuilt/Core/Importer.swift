@@ -389,6 +389,7 @@ struct Importer {
            let image = Thumbnails.render(page, maxPixels: 480) {
             return Thumbnails.jpeg(image)
         }
+        if ModelPicture.canShow(fileName) { return ModelPicture.thumbnail(of: data) }
         return nil
     }
 
