@@ -3,10 +3,9 @@ import SwiftUI
 
 /// One search across assets, photos, files (and the text inside them) and drawings.
 struct SearchView: View {
-    /// 1 at the default text size, more at larger sizes: grid cells grow with Dynamic Type.
-    @ScaledMetric(relativeTo: .body) private var gridScale: CGFloat = 1
     @Environment(Store.self) private var store
     @State private var query = ""
+    @State private var openedPhoto: OpenedPhoto?
     /// The last search finished, and what for: it runs off the main thread, so typing never waits for long documents.
     @State private var r = Archive.SearchResults()
     @State private var searched = ""
@@ -38,15 +37,11 @@ struct SearchView: View {
             }
             if !r.media.isEmpty {
                 Section("Photos and videos") {
-                    LazyVGrid(columns: ScaledGrid.columns(130, scale: gridScale, spacing: 10), spacing: 10) {
-                        ForEach(r.media) { m in
-                            NavigationLink(value: MediaLink(id: m.id)) { MediaCard(item: m) }
-                                .buttonStyle(.plain)
-                        }
-                    }
+                    MediaGrid(r.media, opened: $openedPhoto)
                 }
             }
         }
+        .opensPhotos($openedPhoto)
         .searchable(text: $query)
         .navigationTitle("Search")
         #if os(iOS)

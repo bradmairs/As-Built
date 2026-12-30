@@ -408,3 +408,33 @@ struct ScaledGrid {
 extension View {
     func scaledSquare(_ side: CGFloat) -> some View { modifier(ScaledSquare(side)) }
 }
+
+/// Photos in a grid inside a list (0.17). Buttons, not links: a list row follows every link in it on one tap, so all
+/// the photos opened on top of each other. The list itself needs `.opensPhotos`.
+struct MediaGrid<Items: RandomAccessCollection>: View where Items.Element == MediaItem {
+    /// 1 at the default text size, more at larger sizes: grid cells grow with Dynamic Type.
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    let items: Items
+    @Binding var opened: OpenedPhoto?
+
+    init(_ items: Items, opened: Binding<OpenedPhoto?>) { self.items = items; _opened = opened }
+
+    var body: some View {
+        LazyVGrid(columns: ScaledGrid.columns(130, scale: scale, spacing: 10), spacing: 10) {
+            ForEach(items) { m in
+                Button { opened = OpenedPhoto(id: m.id) } label: { MediaCard(item: m).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+/// The photo tapped in a `MediaGrid`.
+struct OpenedPhoto: Hashable { let id: ID }
+
+extension View {
+    /// Shows the photo tapped in a `MediaGrid`, one step from here. Goes on the list, not in its rows.
+    func opensPhotos(_ opened: Binding<OpenedPhoto?>) -> some View {
+        navigationDestination(item: opened) { MediaDetailView(id: $0.id) }
+    }
+}

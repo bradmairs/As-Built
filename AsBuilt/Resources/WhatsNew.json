@@ -23,6 +23,10 @@
      "kind": "new",
      "text": "**Know when you've arrived (Pro).** If you turn it on, your iPhone or iPad tells you when you reach an asset so you can start a visit. Your device does the watching, and nothing is sent anywhere.",
      "art": "arrive"
+    },
+    {
+     "kind": "new",
+     "text": "**Photos open one at a time.** Tapping a photo on an asset's page or in Search opens that photo, and Back returns to where you were. One tap used to open all of them, one on top of another."
     }
    ]
   },
