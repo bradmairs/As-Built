@@ -36,7 +36,7 @@ struct MediaDetailView: View {
                             image.resizable().scaledToFit().frame(maxWidth: .infinity)
                                 .overlay(alignment: .bottomTrailing) {
                                     Image(systemName: "arrow.up.left.and.arrow.down.right")
-                                        .font(.caption.bold()).padding(8).background(.ultraThinMaterial, in: Circle()).padding(10)
+                                        .font(.caption.bold()).padding(8).liquidGlass(in: Circle(), interactive: false, otherwise: Rectangle().fill(.ultraThinMaterial)).padding(10)
                                 }
                         }
                         .buttonStyle(.plain)

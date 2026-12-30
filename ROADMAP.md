@@ -127,11 +127,8 @@ Site visits (Pro). Still to come: the Live Activity, which needs the widgets bac
 offering a visit when you arrive.
 
 ### 0.16: photos that tag and name themselves
-Automatic tags on the device (free), names for everything on an asset (Pro), As-Built Assistant's name and mark, and filing
-that leaves things in Review.
-
-### 0.17: Liquid Glass
-Apple's own glass on iOS 26 and macOS 26, for the controls that float over content.
+Automatic tags on the device (free), names for everything on an asset (Pro), As-Built Assistant's name and mark, filing
+that leaves things in Review, and Apple's Liquid Glass on iOS 26 and macOS 26.
 
 ### Later (Pro)
 LiDAR measure, an Apple Watch companion (inspections due, voice

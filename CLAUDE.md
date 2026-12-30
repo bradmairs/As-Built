@@ -115,7 +115,8 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   `DossierPDF.inspection`. A finished inspection never changes; everything goes through `Archive.update`/`finishInspection`.
 - 0.9, the look: it follows the Engineering Archive's web design, from `Theme.swift`. Use `GlassList`/`GlassForm` for
   screens (never a bare `List`/`Form`), `.primaryPill`/`.secondaryPill` for buttons, `FilterBar` with `FilterPill`/
-  `FilterMenu` for filters, `MediaCard` for photos, `TypePill` for asset types, `.glassCard()` for panels.
+  `FilterMenu` for filters, `MediaCard` for photos, `TypePill` for asset types, `.glassCard()` for panels. Controls that float over content use
+  `.liquidGlass(in:tint:otherwise:)` (Apple's own glass from iOS 26 and macOS 26); rows and cards don't.
 - 0.10: `TypeSymbol` in the kit picks an asset type's icon from its name (`AssetType.glyph`; show it with `Image(glyph:)` or
   `Label(_:glyph:)`, never `systemImage`). The "asset." ones are ours, drawn by `docs/brand/render_type_symbols.py`.
 - `Widgets` is paused in the iOS app until its App ID and App Group are registered: `scripts/widgets.sh on|off|status`

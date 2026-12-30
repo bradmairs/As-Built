@@ -112,7 +112,7 @@ struct ViewerView: View {
 
     private func arrow(_ symbol: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.title2.bold()).padding(14).background(.ultraThinMaterial, in: Circle())
+            Image(systemName: symbol).font(.title2.bold()).padding(14).liquidGlass(in: Circle(), otherwise: Rectangle().fill(.ultraThinMaterial))
         }
         .buttonStyle(.plain).padding()
     }
@@ -232,7 +232,7 @@ private struct ViewerPage: View {
                 ZoomableImage(image: image, onTap: onTap)
                     .overlay(alignment: .bottom) {
                         Label("Full size is still downloading from iCloud", systemImage: "icloud.and.arrow.down")
-                            .font(.caption).padding(8).background(.ultraThinMaterial, in: Capsule()).padding(.bottom, 40)
+                            .font(.caption).padding(8).liquidGlass(in: Capsule(), interactive: false, otherwise: Rectangle().fill(.ultraThinMaterial)).padding(.bottom, 40)
                     }
             } else {
                 ContentUnavailableView("Can't show this here", systemImage: "doc.questionmark",

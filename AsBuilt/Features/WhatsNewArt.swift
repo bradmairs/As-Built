@@ -33,6 +33,7 @@ struct WhatsNewArt: View {
         case "auto-tags": AutoTagsArt()
         case "name-photos": NamePhotosArt()
         case "assistant": AssistantMark()
+        case "liquid-glass": LiquidGlassArt()
         case "visit": VisitArt()
         case "visit-report": VisitReportArt()
         case "markup": MarkupArt()
@@ -97,6 +98,21 @@ private struct AssistantMark: View {
             .frame(width: 104, height: 104)
             .background(Color(red: 0.03, green: 0.05, blue: 0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
+    }
+}
+
+private struct LiquidGlassArt: View {
+    var body: some View {
+        SamplePicture(which: \.photo)
+            .overlay(alignment: .bottom) {
+                HStack(spacing: 8) {
+                    FilterPillLabel(text: "All", on: true)
+                    FilterPillLabel(text: "Photos", symbol: "photo", on: false)
+                    FilterPillLabel(text: "Videos", symbol: "video", on: false)
+                }
+                .glassGroup(spacing: 4)
+                .padding(.bottom, 14)
+            }
     }
 }
 
