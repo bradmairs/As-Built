@@ -24,9 +24,13 @@ final class LiDARSession {
     }
     private(set) var points: [SiteMeasurement.Point] = []
     private(set) var finished: [SiteMeasurement] = []
-    /// Where the middle of the screen meets something, and how far away that is.
-    private(set) var aim: SiteMeasurement.Point?
-    private(set) var reach: Double = 0
+    /// Where the middle of the screen last met something. It moves many times a second, so no view reads it: they read
+    /// `canAdd` and `reading`, which only change when what's shown does.
+    @ObservationIgnored private var aim: SiteMeasurement.Point?
+    private(set) var canAdd = false
+    /// What it would come to if a point went down now.
+    private(set) var reading: Reading?
+    struct Reading: Equatable { let text: String; let detail: String? }
     /// What to do to get a good reading; nil when there's nothing in the way.
     private(set) var hint: String?
     private(set) var problem: String?
@@ -41,7 +45,8 @@ final class LiDARSession {
     @ObservationIgnored private let mesh = MeshDrawer()
     @ObservationIgnored private let drawn = SCNNode()
     @ObservationIgnored private let live = SCNNode()
-    @ObservationIgnored private let reticle = LiDARSession.makeReticle()
+    @ObservationIgnored private let aiming = AimDrawer(ring: LiDARSession.makeReticle(), lines: LiDARSession.stretchLine(), LiDARSession.stretchLine(faint: true))
+    @ObservationIgnored private var looks = 0
     @ObservationIgnored private var looking: Task<Void, Never>?
     @ObservationIgnored private let tap = UIImpactFeedbackGenerator(style: .medium)
     /// The sensor's reach, near enough.
@@ -49,10 +54,10 @@ final class LiDARSession {
 
     init() {
         view.delegate = mesh
+        mesh.aiming = aiming
         view.automaticallyUpdatesLighting = true
         view.rendersContinuously = true
-        for n in [drawn, live, reticle] { view.scene.rootNode.addChildNode(n) }
-        reticle.isHidden = true
+        for n in [drawn, live] + aiming.lines { view.scene.rootNode.addChildNode(n) }
     }
 
     // MARK: Starting and stopping
@@ -67,6 +72,7 @@ final class LiDARSession {
         mesh.failure = nil
         view.session.run(configuration(), options: [.resetTracking, .removeExistingAnchors, .resetSceneReconstruction])
         UIApplication.shared.isIdleTimerDisabled = true
+        tap.prepare()
         looking?.cancel()
         looking = Task { [weak self] in
             while !Task.isCancelled {
@@ -106,32 +112,51 @@ final class LiDARSession {
     private func look() {
         if let failure = mesh.failure { problem = failure; return }
         guard let camera = view.session.currentFrame?.camera else { return }
-        hint = Self.hint(camera.trackingState)
-        ready = switch camera.trackingState {
+        var say = Self.hint(camera.trackingState)
+        let steady = switch camera.trackingState {
         case .normal, .limited(.excessiveMotion), .limited(.insufficientFeatures): true
         default: false
         }
+        // Each only when it's different: setting one redraws the controls over the camera, even to the same value.
+        if ready != steady { ready = steady }
+        looks += 1
         if mode == .scan {
-            triangles = mesh.triangles
+            if hint != say { hint = say }
+            if looks % 5 == 0 {
+                let count = mesh.triangles
+                if triangles != count { triangles = count }
+            }
             return
         }
-        let middle = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
-        guard view.bounds.width > 0, let query = view.raycastQuery(from: middle, allowing: .estimatedPlane, alignment: .any),
-              let hit = view.session.raycast(query).first else {
-            aim = nil
-            reticle.isHidden = true
-            hint = hint ?? String(localized: "Point at a surface")
-            redrawLive()
-            return
+        let hit = lookAhead()
+        aim = hit.map { SiteMeasurement.Point($0.columns.3) }
+        aiming.surface = hit
+        if let aim {
+            if aim.distance(to: SiteMeasurement.Point(camera.transform.columns.3)) > Self.farthest { say = say ?? String(localized: "Move closer for a good reading") }
+        } else {
+            say = say ?? String(localized: "Point at a surface")
         }
-        let at = hit.worldTransform.columns.3, from = camera.transform.columns.3
-        aim = SiteMeasurement.Point(Double(at.x), Double(at.y), Double(at.z))
-        reach = aim!.distance(to: SiteMeasurement.Point(Double(from.x), Double(from.y), Double(from.z)))
-        if reach > Self.farthest { hint = hint ?? String(localized: "Move closer for a good reading") }
-        reticle.isHidden = false
-        reticle.simdTransform = hit.worldTransform
-        reticle.simdScale = SIMD3(repeating: Float(max(0.3, min(reach, 6))))
-        redrawLive()
+        if hint != say { hint = say }
+        let can = aim != nil && steady
+        if canAdd != can { canAdd = can }
+        updateReading()
+    }
+
+    /// The surface in the middle of the screen, as the sensor has it at this moment.
+    private func lookAhead() -> simd_float4x4? {
+        guard view.bounds.width > 0,
+              let query = view.raycastQuery(from: CGPoint(x: view.bounds.midX, y: view.bounds.midY), allowing: .estimatedPlane, alignment: .any)
+        else { return nil }
+        return view.session.raycast(query).first?.worldTransform
+    }
+
+    private func updateReading() {
+        var now: Reading?
+        if !points.isEmpty {
+            let m = SiteMeasurement(kind: kind, points: points + (aim.map { [$0] } ?? []))
+            if m.isComplete { now = Reading(text: m.text(imperial: imperial), detail: m.detail(imperial: imperial)) }
+        }
+        if reading != now { reading = now }
     }
 
     private static func hint(_ s: ARCamera.TrackingState) -> String? {
@@ -151,20 +176,16 @@ final class LiDARSession {
 
     // MARK: Measuring
 
-    /// What it would come to if a point went down now.
-    var current: SiteMeasurement? {
-        guard !points.isEmpty else { return nil }
-        return SiteMeasurement(kind: kind, points: points + (aim.map { [$0] } ?? []))
-    }
-    var canAdd: Bool { aim != nil && ready }
     var canFinish: Bool { kind.isOpenEnded && points.count >= kind.points }
     var canUndo: Bool { !points.isEmpty || !finished.isEmpty }
 
     func addPoint() {
-        guard canAdd, let aim else { return }
+        // Looked at again as it's tapped, so the point is where the phone's aimed now.
+        guard canAdd, let aim = lookAhead().map({ SiteMeasurement.Point($0.columns.3) }) ?? self.aim else { return }
         // Two taps on one spot aren't a measurement.
         if let last = points.last, last.distance(to: aim) < 0.005 { return }
         tap.impactOccurred()
+        tap.prepare()
         points.append(aim)
         if !kind.isOpenEnded && points.count == kind.points { finishShape() } else { redraw() }
     }
@@ -187,7 +208,8 @@ final class LiDARSession {
     func picture() -> UIImage {
         points = []
         redraw()
-        reticle.isHidden = true
+        aiming.surface = nil
+        aiming.hide()
         live.isHidden = true
         SCNTransaction.flush()
         defer { live.isHidden = false }
@@ -198,7 +220,9 @@ final class LiDARSession {
 
     private func modeChanged() {
         points = []
-        reticle.isHidden = true
+        aim = nil
+        aiming.surface = nil
+        canAdd = false
         drawn.isHidden = mode == .scan
         redraw()
         if mode == .measure { mesh.showing = false; scanning = false }
@@ -245,20 +269,20 @@ final class LiDARSession {
 
     private func redraw() {
         drawn.childNodes.forEach { $0.removeFromParentNode() }
-        for m in finished { draw(m, in: drawn, final: true) }
-        redrawLive()
-    }
-
-    private func redrawLive() {
+        for m in finished { draw(m, in: drawn) }
+        // The points down so far. What stretches from them to the ring is `AimDrawer`'s, drawn with every picture.
         live.childNodes.forEach { $0.removeFromParentNode() }
-        guard let m = current else { return }
-        draw(m, in: live, final: false)
+        let p = points.map { SIMD3<Float>($0) }
+        for at in p { live.addChildNode(Self.dot(SCNVector3(at))) }
+        for (a, b) in zip(p, p.dropFirst()) { live.addChildNode(Self.line(SCNVector3(a), SCNVector3(b))) }
+        aiming.start(kind, first: p.first, last: p.last, closes: kind == .area && p.count > 1)
+        updateReading()
     }
 
-    private func draw(_ m: SiteMeasurement, in parent: SCNNode, final: Bool) {
+    private func draw(_ m: SiteMeasurement, in parent: SCNNode) {
         let p = m.points.map { SCNVector3(Float($0.x), Float($0.y), Float($0.z)) }
         guard let first = p.first else { return }
-        for (i, at) in p.enumerated() where final || i < points.count { parent.addChildNode(Self.dot(at)) }
+        for at in p { parent.addChildNode(Self.dot(at)) }
         guard p.count > 1, let last = p.last else { return }
         var middle = SCNVector3((first.x + last.x) / 2, (first.y + last.y) / 2, (first.z + last.z) / 2)
         switch m.kind {
@@ -272,14 +296,14 @@ final class LiDARSession {
         case .path, .area:
             for (a, b) in zip(p, p.dropFirst()) { parent.addChildNode(Self.line(a, b)) }
             if m.kind == .area && p.count > 2 {
-                parent.addChildNode(Self.line(last, first, faint: !final))
+                parent.addChildNode(Self.line(last, first))
                 let n = Float(p.count)
                 middle = SCNVector3(p.reduce(0) { $0 + $1.x } / n, p.reduce(0) { $0 + $1.y } / n, p.reduce(0) { $0 + $1.z } / n)
             } else if m.kind == .path {
                 middle = p[p.count / 2]
             }
         }
-        if final { parent.addChildNode(label(m.text(imperial: imperial), at: middle)) }
+        parent.addChildNode(label(m.text(imperial: imperial), at: middle))
     }
 
     private static func paint(_ color: UIColor) -> SCNMaterial {
@@ -310,6 +334,9 @@ final class LiDARSession {
         n.renderingOrder = 10
         return n
     }
+
+    /// A line one metre long, to be stretched between two points as they move.
+    private static func stretchLine(faint: Bool = false) -> SCNNode { line(SCNVector3(0, 0, 0), SCNVector3(0, 1, 0), faint: faint) }
 
     /// The figure on a dark pill that always faces the camera, about the same size however far away it was put.
     private func label(_ text: String, at: SCNVector3) -> SCNNode {
@@ -358,10 +385,90 @@ private extension simd_quatf {
     var safe: simd_quatf { vector.x.isNaN || vector.y.isNaN || vector.z.isNaN || vector.w.isNaN ? simd_quatf(angle: .pi, axis: SIMD3(1, 0, 0)) : self }
 }
 
+private extension SiteMeasurement.Point {
+    init(_ c: SIMD4<Float>) { self.init(Double(c.x), Double(c.y), Double(c.z)) }
+    init(_ c: SIMD3<Float>) { self.init(Double(c.x), Double(c.y), Double(c.z)) }
+}
+private extension SIMD3 where Scalar == Float {
+    init(_ p: SiteMeasurement.Point) { self.init(Float(p.x), Float(p.y), Float(p.z)) }
+}
+
+/// Keeps the ring in the middle of the screen, and the line that follows it, with every picture the camera shows. The
+/// sensor is asked what's there about 20 times a second; between those, this carries the ring along the surface it last
+/// found. It only draws: a point put down is always the sensor's own reading. SceneKit calls it on its own thread.
+final class AimDrawer: @unchecked Sendable {
+    let ring: SCNNode
+    let lines: [SCNNode]
+    private struct Start { let kind: SiteMeasurement.Kind; let first: SIMD3<Float>; let last: SIMD3<Float>; let closes: Bool }
+    private let lock = NSLock()
+    private var _surface: simd_float4x4?
+    private var from: Start?
+
+    init(ring: SCNNode, lines: SCNNode...) {
+        self.ring = ring
+        self.lines = lines
+        hide()
+    }
+
+    /// What the middle of the screen last met; nil hides the ring.
+    var surface: simd_float4x4? {
+        get { lock.withLock { _surface } }
+        set { lock.withLock { _surface = newValue } }
+    }
+
+    func start(_ kind: SiteMeasurement.Kind, first: SIMD3<Float>?, last: SIMD3<Float>?, closes: Bool) {
+        lock.withLock {
+            from = if let first, let last { Start(kind: kind, first: first, last: last, closes: closes) } else { nil }
+        }
+    }
+
+    func hide() { for n in [ring] + lines { n.isHidden = true } }
+
+    func draw(_ eye: SCNNode) {
+        let (surface, from) = lock.withLock { (_surface, self.from) }
+        guard let surface, let camera = eye.camera else { hide(); return }
+        // The way through the exact middle of the screen, as the camera sees it: its lens isn't quite centred.
+        let lens = simd_float4x4(camera.projectionTransform)
+        let ahead = simd_normalize(SIMD3<Float>(lens.columns.2.x / lens.columns.0.x, lens.columns.2.y / lens.columns.1.y, -1))
+        let at = eye.simdWorldPosition, up = surface.columns.1
+        let away = Float(SiteMeasurement.Point(at).reach(toward: SiteMeasurement.Point(eye.simdConvertVector(ahead, to: nil)),
+                                                         surface: SiteMeasurement.Point(surface.columns.3), facing: SiteMeasurement.Point(up)))
+        // Fixed to the camera, so it can't be left behind.
+        if ring.parent !== eye { eye.addChildNode(ring) }
+        ring.simdPosition = ahead * away
+        ring.simdWorldOrientation = simd_quatf(surface)
+        ring.simdScale = SIMD3(repeating: max(0.3, min(away, 6)))
+        ring.isHidden = false
+
+        let end = eye.simdConvertPosition(ahead * away, to: nil)
+        guard let from else { lines.forEach { $0.isHidden = true }; return }
+        switch from.kind {
+        case .distance, .path: stretch(0, from.last, end); lines[1].isHidden = true
+        case .height:
+            let top = SIMD3(from.first.x, end.y, from.first.z)
+            stretch(0, from.first, top)
+            stretch(1, top, end)
+        case .area:
+            stretch(0, from.last, end)
+            if from.closes { stretch(1, end, from.first) } else { lines[1].isHidden = true }
+        }
+    }
+
+    private func stretch(_ i: Int, _ a: SIMD3<Float>, _ b: SIMD3<Float>) {
+        let v = b - a, length = simd_length(v), n = lines[i]
+        n.isHidden = length < 0.001
+        guard length >= 0.001 else { return }
+        n.simdPosition = a + v / 2
+        n.simdOrientation = simd_quatf(from: SIMD3(0, 1, 0), to: v / length).safe
+        n.simdScale = SIMD3(1, length, 1)
+    }
+}
+
 /// Draws the mesh as it grows. SceneKit calls this on its own thread, so what it shares is behind a lock.
 final class MeshDrawer: NSObject, ARSCNViewDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private var _showing = false
+    var aiming: AimDrawer?  // set once, before anything's drawn
     private var counts: [UUID: Int] = [:]
     private let pieces = NSHashTable<SCNNode>.weakObjects()
 
@@ -383,6 +490,9 @@ final class MeshDrawer: NSObject, ARSCNViewDelegate, @unchecked Sendable {
     var triangles: Int { lock.withLock { counts.values.reduce(0, +) } }
     func reset() { lock.withLock { counts = [:] } }
 
+    func renderer(_ renderer: any SCNSceneRenderer, updateAtTime time: TimeInterval) {
+        if let eye = renderer.pointOfView { aiming?.draw(eye) }
+    }
     func renderer(_ renderer: any SCNSceneRenderer, didAdd node: SCNNode, for anchor: ARAnchor) { update(node, anchor) }
     func renderer(_ renderer: any SCNSceneRenderer, didUpdate node: SCNNode, for anchor: ARAnchor) { update(node, anchor) }
     func renderer(_ renderer: any SCNSceneRenderer, didRemove node: SCNNode, for anchor: ARAnchor) {
@@ -407,20 +517,25 @@ final class MeshDrawer: NSObject, ARSCNViewDelegate, @unchecked Sendable {
         let f = g.faces
         let faces = SCNGeometryElement(data: Data(bytes: f.buffer.contents(), count: f.count * f.indexCountPerPrimitive * f.bytesPerIndex),
                                        primitiveType: .triangles, primitiveCount: f.count, bytesPerIndex: f.bytesPerIndex)
-        let made = SCNGeometry(sources: [source(g.vertices, .vertex), source(g.normals, .normal)], elements: [faces])
+        // Lines aren't lit, so while scanning there's half as much to copy, and one material does for every piece.
+        let made = SCNGeometry(sources: wires ? [source(g.vertices, .vertex)] : [source(g.vertices, .vertex), source(g.normals, .normal)], elements: [faces])
+        if wires { made.materials = [wire]; return made }
         let m = SCNMaterial()
         m.isDoubleSided = true
-        if wires {
-            m.fillMode = .lines
-            m.lightingModel = .constant
-            m.diffuse.contents = UIColor(red: 0.373, green: 0.827, blue: 1, alpha: 0.55)
-        } else {
-            m.lightingModel = .physicallyBased
-            m.diffuse.contents = UIColor(white: 0.78, alpha: 1)
-            m.roughness.contents = 0.9
-        }
+        m.lightingModel = .physicallyBased
+        m.diffuse.contents = UIColor(white: 0.78, alpha: 1)
+        m.roughness.contents = 0.9
         made.materials = [m]
         return made
     }
+
+    private static let wire: SCNMaterial = {
+        let m = SCNMaterial()
+        m.isDoubleSided = true
+        m.fillMode = .lines
+        m.lightingModel = .constant
+        m.diffuse.contents = UIColor(red: 0.373, green: 0.827, blue: 1, alpha: 0.55)
+        return m
+    }()
 }
 #endif

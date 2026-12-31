@@ -112,4 +112,17 @@ final class VisitTimelineTests: XCTestCase {
         XCTAssertTrue(near.allSatisfy { $0.id.hasPrefix(ArrivalAlert.prefix) && (100...500).contains($0.radius) })
         _ = try a.startVisit(on: "n29"); XCTAssertEqual(a.arrivalAlerts().first?.assetID, "n29", "the last visited, when it's not known where they are")
     }
+
+    /// 0.17.2: where the ring's drawn as the phone moves, until the sensor's next reading.
+    func testTheRingFollowsTheSurfaceBetweenReadings() {
+        typealias P = SiteMeasurement.Point
+        let eye = P(0, 1.5, 0), floor = P(0, 0, 0), up = P(0, 1, 0)
+        XCTAssertEqual(eye.reach(toward: P(0, -1, 0), surface: floor, facing: up), 1.5, accuracy: 1e-9)
+        XCTAssertEqual(eye.reach(toward: P(0.6, -0.8, 0), surface: floor, facing: up), 1.875, accuracy: 1e-9, "farther along the floor as it tips up")
+        XCTAssertEqual(eye.reach(toward: P(0.6, -0.8, 0), surface: floor, facing: P(0, -1, 0)), 1.875, accuracy: 1e-9, "whichever side it faces")
+        XCTAssertEqual(P(0, 1.2, 0).reach(toward: P(0, -1, 0), surface: floor, facing: up), 1.2, accuracy: 1e-9, "nearer as the phone's lowered")
+        XCTAssertEqual(eye.reach(toward: P(1, 0, 0), surface: floor, facing: up), 1.5, "edge on")
+        XCTAssertEqual(eye.reach(toward: P(0, 1, 0), surface: floor, facing: up), 1.5, "behind")
+        XCTAssertEqual(eye.reach(toward: P(0.96, -0.28, 0), surface: floor, facing: up), 1.5, "it would jump away")
+    }
 }

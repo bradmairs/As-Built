@@ -32,6 +32,16 @@ public struct SiteMeasurement: Codable, Hashable, Identifiable, Sendable {
         public var x, y, z: Double
         public init(_ x: Double, _ y: Double, _ z: Double) { self.x = x; self.y = y; self.z = z }
         public func distance(to p: Point) -> Double { ((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) + (z - p.z) * (z - p.z)).squareRoot() }
+
+        /// How far it is from here, going `toward` (one metre long), to the flat surface last found at `surface`. For drawing
+        /// the ring between the sensor's readings, never for measuring. Where the surface can't say (seen edge on, behind, or
+        /// suddenly much nearer or farther) it's as far as it was.
+        public func reach(toward d: Point, surface s: Point, facing n: Point) -> Double {
+            let last = distance(to: s), across = d.x * n.x + d.y * n.y + d.z * n.z
+            guard abs(across) > 0.1 else { return last }
+            let t = ((s.x - x) * n.x + (s.y - y) * n.y + (s.z - z) * n.z) / across
+            return t > last / 1.5 && t < last * 1.5 ? t : last
+        }
     }
 
     public var id: ID
