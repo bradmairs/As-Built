@@ -36,7 +36,7 @@ struct MediaDetailView: View {
                             image.resizable().scaledToFit().frame(maxWidth: .infinity)
                                 .overlay(alignment: .bottomTrailing) {
                                     Image(systemName: "arrow.up.left.and.arrow.down.right")
-                                        .font(.caption.bold()).padding(8).background(.ultraThinMaterial, in: Circle()).padding(10)
+                                        .font(.caption.bold()).padding(8).liquidGlass(in: Circle(), interactive: false, otherwise: Rectangle().fill(.ultraThinMaterial)).padding(10)
                                 }
                         }
                         .buttonStyle(.plain)
@@ -65,7 +65,9 @@ struct MediaDetailView: View {
                     NavigationLink("Open asset", value: AssetLink(id: a))
                 }
                 if m.needsReview {
-                    Button("Looks right — mark reviewed") { store.change { $0.media[id]?.needsReview = false } }
+                    Button("Looks right — mark reviewed") { store.change { $0.review(media: [id], done: true) } }
+                } else {
+                    Button("Put back in Review") { store.change { $0.review(media: [id], done: false) } }
                 }
             }
 
@@ -161,7 +163,7 @@ struct MediaDetailView: View {
         }
         .sheet(isPresented: $picking) {
             AssetPickerSheet(current: m.assetID) { asset in
-                store.change { $0.media[id]?.assetID = asset; $0.media[id]?.needsReview = false }
+                store.change { $0.file(media: [id], on: asset) }
             }
         }
         .task(id: id) {

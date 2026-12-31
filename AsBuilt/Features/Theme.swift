@@ -196,6 +196,11 @@ extension Label where Title == Text, Icon == Image {
     init(_ title: String, glyph: String) {
         self.init { Text(title) } icon: { Image(glyph: glyph) }
     }
+
+    /// Something As-Built Assistant does, with its mark.
+    init(assistant title: LocalizedStringKey) {
+        self.init { Text(title) } icon: { Image(glyph: TypeSymbol.assistant) }
+    }
 }
 
 /// A symbol on a rounded square of colour (as in Settings), with a faint top light so it reads as glass.
@@ -264,6 +269,27 @@ extension View {
     }
 }
 
+// MARK: 0.16: Apple's Liquid Glass
+
+extension View {
+    /// Apple's own glass on iOS 26 and macOS 26, and `otherwise` as the background before that. For controls that float
+    /// over content: pills, round buttons on pictures, the visit bar. Not for rows and cards, which stay flat so long
+    /// lists scroll smoothly. The system makes it solid by itself for Reduce Transparency.
+    @ViewBuilder func liquidGlass(in shape: some InsettableShape, tint: Color? = nil, interactive: Bool = true, otherwise: some View) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            glassEffect(.regular.tint(tint).interactive(interactive), in: shape)
+        } else {
+            background { otherwise.clipShape(shape) }
+                .overlay { shape.strokeBorder(Color.brand.opacity(tint == nil ? 0.28 : 0), lineWidth: 1) }
+        }
+    }
+
+    /// Glass beside glass is drawn together, so it blends and costs less.
+    @ViewBuilder func glassGroup(spacing: CGFloat) -> some View {
+        if #available(iOS 26, macOS 26, *) { GlassEffectContainer(spacing: spacing) { self } } else { self }
+    }
+}
+
 // MARK: 0.9: the web app's controls and surfaces, shared by every screen
 
 /// The Engineering Archive's main button: a filled pill with a soft glow.
@@ -276,7 +302,7 @@ struct PrimaryPillStyle: ButtonStyle {
             .foregroundStyle(.white)
             .padding(.horizontal, size == .large ? 22 : 16)
             .padding(.vertical, size == .large ? 13 : 9)
-            .background(Color.brandFill, in: Capsule())
+            .liquidGlass(in: Capsule(), tint: .brandFill, otherwise: Color.brandFill)
             .shadow(color: Color(red: 0.373, green: 0.827, blue: 1).opacity(enabled ? 0.35 : 0), radius: 9)
             .opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.5)
             .contentShape(Capsule())
@@ -293,8 +319,7 @@ struct SecondaryPillStyle: ButtonStyle {
             .foregroundStyle(.primary)
             .padding(.horizontal, size == .large ? 22 : 16)
             .padding(.vertical, size == .large ? 13 : 9)
-            .background { GlassFill().clipShape(Capsule()) }
-            .overlay { Capsule().strokeBorder(Color.brand.opacity(0.28), lineWidth: 1) }
+            .liquidGlass(in: Capsule(), otherwise: GlassFill())
             .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.5)
             .contentShape(Capsule())
     }
@@ -367,7 +392,7 @@ struct FilterBar<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 8) { content }.padding(.horizontal, 2).padding(.vertical, 4)
+            HStack(spacing: 8) { content }.glassGroup(spacing: 4).padding(.horizontal, 2).padding(.vertical, 4)
         }
         .scrollIndicators(.hidden)
     }
@@ -394,12 +419,14 @@ struct FilterPillLabel: View {
         .fixedSize()
         .foregroundStyle(on ? Color.white : Color.primary)
         .padding(.horizontal, 13).padding(.vertical, 7)
-        .background {
-            if on { Capsule().fill(Color.brandFill) } else { GlassRow().clipShape(Capsule()) }
-        }
-        .overlay { Capsule().strokeBorder(Color.brand.opacity(on ? 0 : 0.25), lineWidth: 1) }
+        .liquidGlass(in: Capsule(), tint: on ? .brandFill : nil, otherwise: FilterPillFill(on: on))
         .contentShape(Capsule())
     }
+}
+
+private struct FilterPillFill: View {
+    let on: Bool
+    var body: some View { if on { Color.brandFill } else { GlassRow() } }
 }
 
 /// A filter that's on or off.

@@ -58,8 +58,21 @@ struct VisitBar: View {
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 16).padding(.vertical, 8)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
+        .modifier(VisitBarSurface())
+    }
+}
+
+/// The visit bar floats in glass on iOS 26 and macOS 26, and is a plain bar along the bottom before that.
+private struct VisitBarSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            content
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .padding(.horizontal, 12).padding(.bottom, 6)
+                .frame(maxWidth: 560)
+        } else {
+            content.background(.bar).overlay(alignment: .top) { Divider() }
+        }
     }
 }
 

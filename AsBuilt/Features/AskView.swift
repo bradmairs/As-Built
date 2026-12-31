@@ -17,18 +17,18 @@ struct AskView: View {
                 ScrollView { ProLock(feature: .ask).padding() }
             } else if !assistant.ready {
                 ContentUnavailableView {
-                    Label("Connect your AI", systemImage: "sparkles")
+                    Label(assistant: "As-Built Assistant")
                 } description: {
-                    Text("Choose Claude, ChatGPT or your own Ollama, add your key and agree to what's sent.")
+                    Text("Connect your own AI to ask about your archive, name your photos and draft reports. Choose Claude, ChatGPT or your own Ollama, add your key and agree to what's sent.")
                 } actions: {
-                    Button("Set up the assistant") { showingSettings = true }.buttonStyle(.primaryPill)
+                    Button("Set it up") { showingSettings = true }.buttonStyle(.primaryPill)
                 }
             } else {
                 conversation
             }
         }
         .archiveBackground()
-        .navigationTitle("Ask")
+        .navigationTitle("As-Built Assistant")
         .toolbar {
             if pro.isPro {
                 ToolbarItem { Button { showingSettings = true } label: { Label("Assistant settings", systemImage: "slider.horizontal.3") } }
@@ -46,6 +46,7 @@ struct AskView: View {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         if assistant.messages.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
+                                IconTile(symbol: TypeSymbol.assistant, color: .violet, size: 52)
                                 Text("Ask about your archive").font(.headline)
                                 ForEach(["Which inspections are overdue?", "When was the reservoir last inspected?", "Which drawing shows the inlet valve?"], id: \.self) { s in
                                     Button(s) { question = s; submit() }.buttonStyle(.secondaryPill)

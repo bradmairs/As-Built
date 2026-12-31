@@ -17,7 +17,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .drawings: String(localized: "Drawings")
         case .files: String(localized: "Files")
         case .search: String(localized: "Search")
-        case .ask: String(localized: "Ask")
+        case .ask: String(localized: "Assistant")
         case .add: String(localized: "Add")
         case .duplicates: String(localized: "Duplicates")
         case .trash: String(localized: "Trash")
@@ -35,7 +35,7 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         case .drawings: "doc.richtext"
         case .files: "folder"
         case .search: "magnifyingglass"
-        case .ask: "sparkles"
+        case .ask: TypeSymbol.assistant
         case .add: "plus.circle"
         case .duplicates: "square.on.square"
         case .trash: "trash"
@@ -79,6 +79,8 @@ final class Navigator {
 struct RootView: View {
     @Environment(Store.self) private var store
     @Environment(Navigator.self) private var nav
+    @Environment(AssistantModel.self) private var assistant
+    @Environment(ProStore.self) private var pro
     @State private var showingWhatsNew = false
     @State private var showingTour = false
 
@@ -148,6 +150,12 @@ struct RootView: View {
         }
         .task { Reminders.shared.open = { nav.open($0) } }
         .task { await Importer(store: store).readLongDocuments(); await Importer(store: store).turnSidewaysThumbnails() }
+        // New photos, and once through the ones already here. Waits for a pause, so an import isn't slowed down.
+        .task(id: Tagging(untagged: store.archive.media.values.lazy.filter { $0.autoTaggedAt == nil && $0.deletedAt == nil }.count, on: AutoTagger.shared.enabled, assistant: assistant.settings.tagsNewPhotos)) {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            Task { await AutoTagger.shared.run(store: store, assistant: assistant, pro: pro) }
+        }
         .onChange(of: store.revision, initial: true) { _, _ in SystemIntegration.shared.archiveChanged(store.archive) }
         .task {
             // A new archive gets the tour; an update gets What's New. Never both at once.
@@ -166,6 +174,8 @@ struct RootView: View {
             }
         }
     }
+
+    private struct Tagging: Hashable { let untagged: Int; let on: Bool; let assistant: Bool }
 
     private func row(_ section: AppSection) -> some View {
         NavigationLink(value: section) {

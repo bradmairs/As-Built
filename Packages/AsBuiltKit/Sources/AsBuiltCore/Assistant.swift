@@ -61,12 +61,15 @@ public struct AssistantSettings: Codable, Equatable, Sendable {
     public var pictureConsent: [AssistantProvider: Int] = [:]
     /// Ollama's model for pictures: its usual text models can't see them.
     public var ollamaPictureModel: String = ""
+    /// 0.16: describe and tag each new photo by itself, without being asked each time. Off until it's turned on.
+    public var tagsNewPhotos = false
 
     public init(provider: AssistantProvider = .claude, models: [AssistantProvider: String] = [:], ollamaURL: String = "",
                 consent: [AssistantProvider: Int] = [:], pictureConsent: [AssistantProvider: Int] = [:],
-                ollamaPictureModel: String = "") {
+                ollamaPictureModel: String = "", tagsNewPhotos: Bool = false) {
         self.provider = provider; self.models = models; self.ollamaURL = ollamaURL; self.consent = consent
         self.pictureConsent = pictureConsent; self.ollamaPictureModel = ollamaPictureModel
+        self.tagsNewPhotos = tagsNewPhotos
     }
 
     public init(from decoder: Decoder) throws {
@@ -77,6 +80,7 @@ public struct AssistantSettings: Codable, Equatable, Sendable {
         consent = (try? c.decode([AssistantProvider: Int].self, forKey: .consent)) ?? [:]
         pictureConsent = (try? c.decode([AssistantProvider: Int].self, forKey: .pictureConsent)) ?? [:]
         ollamaPictureModel = (try? c.decode(String.self, forKey: .ollamaPictureModel)) ?? ""
+        tagsNewPhotos = (try? c.decode(Bool.self, forKey: .tagsNewPhotos)) ?? false
     }
 
     public func model(for provider: AssistantProvider) -> String {
@@ -104,6 +108,7 @@ public struct AssistantSettings: Codable, Equatable, Sendable {
     public mutating func withdraw(_ provider: AssistantProvider) {
         consent[provider] = nil
         pictureConsent[provider] = nil
+        if self.provider == provider { tagsNewPhotos = false }
     }
 
     public func hasConsent(_ provider: AssistantProvider) -> Bool { (consent[provider] ?? 0) >= AssistantConsent.version }
@@ -124,19 +129,20 @@ public struct AssistantSettings: Codable, Equatable, Sendable {
 /// What the person agrees to before anything is sent, per provider (App Review guideline 5.1.2(i)).
 public enum AssistantConsent {
     /// Raised when what's sent changes, so everyone is asked again.
-    public static let version = 3  // 2 (0.6): a file's text, when you ask the assistant to read that file; 3 (0.15): a visit's notes and checks
+    public static let version = 3  // 2 (0.6): a file's text, when you ask As-Built Assistant to read that file; 3 (0.15): a visit's notes and checks
 
     /// The same, for pictures: agreed to separately, and off until then.
-    public static let pictureVersion = 1
+    public static let pictureVersion = 2  // 2 (0.16): new photos by themselves, if that's turned on
 
     public static let pictureSends = [
-        "A smaller copy (up to \(AssistantPhotos.maxPixels) pixels) of each photo you ask it to describe, or one still from a video",
+        "A smaller copy (up to \(AssistantPhotos.maxPixels) pixels) of each photo you ask it to describe or name, or one still from a video",
         "The tags used in your archive, so it can suggest the same ones",
+        "The same for each new photo and video, only if you turn that on",
     ]
 
     public static let pictureNever = [
         "The original photo or video, its file name, or its location and camera details",
-        "Any picture you haven't asked it to describe",
+        "Any other picture",
     ]
 
     public static let sends = [
@@ -144,9 +150,9 @@ public enum AssistantConsent {
         "Your photos' and videos' file names, dates, place names, captions and tags (not the pictures, unless you also allow pictures)",
         "Your drawings' numbers, titles, revisions and statuses, and your files' names and categories",
         "Up to \(AssistantContext.fileTextLimit) characters of the text read from each file or drawing that matches your question",
-        "Up to \(AssistantDocuments.textLimit) characters of a file's text, when you ask the assistant to name, summarise or read that file",
-        "The notes, inspection results and file names from a site visit, when you ask the assistant to draft its report",
-        "What you type to the assistant",
+        "Up to \(AssistantDocuments.textLimit) characters of a file's text, when you ask As-Built Assistant to name, summarise or read that file",
+        "The notes, inspection results and file names from a site visit, when you ask As-Built Assistant to draft its report",
+        "What you type to As-Built Assistant",
     ]
 
     public static let never = [
@@ -189,22 +195,22 @@ public enum AssistantError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .noKey(let p): return "Add your \(p.label) API key in Settings, AI assistant."
-        case .badAddress: return "Set your Ollama address in Settings, AI assistant, like http://192.168.1.20:11434."
-        case .noConsent: return "Agree to what's sent first, in Settings, AI assistant."
-        case .noPictureConsent: return "Allow pictures first, in Settings, AI assistant."
+        case .noKey(let p): return "Add your \(p.label) API key in Settings, As-Built Assistant."
+        case .badAddress: return "Set your Ollama address in Settings, As-Built Assistant, like http://192.168.1.20:11434."
+        case .noConsent: return "Agree to what's sent first, in Settings, As-Built Assistant."
+        case .noPictureConsent: return "Allow pictures first, in Settings, As-Built Assistant."
         case .http(let code, let message):
             let extra = message.isEmpty ? "" : " \(message)"
             switch code {
-            case 401, 403: return "Your key wasn't accepted (\(code)). Check it in Settings, AI assistant." + extra
-            case 404: return "The model or address wasn't found (404). Check the model name in Settings, AI assistant." + extra
+            case 401, 403: return "Your key wasn't accepted (\(code)). Check it in Settings, As-Built Assistant." + extra
+            case 404: return "The model or address wasn't found (404). Check the model name in Settings, As-Built Assistant." + extra
             case 429: return "Too many requests, or your account is out of credit (429). Try again in a minute." + extra
-            default: return "The assistant couldn't answer (\(code))." + extra
+            default: return "As-Built Assistant couldn't answer (\(code))." + extra
             }
         case .refused: return "The model declined to answer that one. Try asking another way."
         case .cutOff: return "The answer was too long and got cut off. Try asking for less."
-        case .empty: return "The assistant sent back nothing. Try again."
-        case .unreadable: return "The assistant's answer couldn't be read. Try again, or another model."
+        case .empty: return "As-Built Assistant sent back nothing. Try again."
+        case .unreadable: return "Its answer couldn't be read. Try again, or another model."
         }
     }
 }

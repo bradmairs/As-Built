@@ -38,6 +38,16 @@ final class AssistantPhotosTests: XCTestCase {
         XCTAssertEqual(old.consent[.claude], 2)
         XCTAssertFalse(old.hasConsent(.claude), "0.15 sends a visit's notes too, so it asks again")
         XCTAssertFalse(old.hasPictureConsent(.claude))
+        // Pictures allowed before 0.16 are asked about again: new photos can go by themselves now, if that's turned on.
+        var before = settings(.claude)
+        before.pictureConsent = [.claude: 1]
+        XCTAssertFalse(before.hasPictureConsent(.claude))
+        XCTAssertFalse(old.tagsNewPhotos)
+        var auto = settings(.claude)
+        auto.tagsNewPhotos = true
+        XCTAssertTrue(try JSONDecoder().decode(AssistantSettings.self, from: JSONEncoder().encode(auto)).tagsNewPhotos)
+        auto.withdraw(.claude)
+        XCTAssertFalse(auto.tagsNewPhotos)
         let kept = try JSONDecoder().decode(AssistantSettings.self, from: JSONEncoder().encode(settings(.openai)))
         XCTAssertEqual(kept, settings(.openai))
     }
@@ -71,7 +81,7 @@ final class AssistantPhotosTests: XCTestCase {
         """
         let s = try XCTUnwrap(AssistantPhotos.suggestion(reply, for: photo(tags: ["Rust"]), archive: a, calendar: utc))
         XCTAssertEqual(s.caption, "Underground valve chamber with blue gate valve, open.")
-        XCTAssertEqual(s.tags, ["Corrosion", "valve"], "the archive's spelling, no repeats, none it already has")
+        XCTAssertEqual(s.tags, ["Corrosion", "Valve", "Chamber"], "the archive's spelling, then the list's, no repeats, none it already has, and what the sentence names")
         XCTAssertEqual(s.name, "2024-03-05_143000_underground-valve-chamber-with-blue-gate")
         XCTAssertEqual(s.assetID, "a1")
 
@@ -94,6 +104,7 @@ final class AssistantPhotosTests: XCTestCase {
         a.media["p"] = photo(tags: ["pump"])
         let r = AssistantPhotos.request(archive: a)
         XCTAssertTrue(r.user.contains("pump"))
+        XCTAssertTrue(r.user.contains("Reservoir"), "the usual tags are suggested too")
         XCTAssertFalse((r.system + r.user).contains("Secret"))
         XCTAssertFalse((r.system + r.user).contains("IMG_1"))
     }

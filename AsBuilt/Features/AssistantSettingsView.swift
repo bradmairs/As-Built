@@ -1,7 +1,7 @@
 import AsBuiltCore
 import SwiftUI
 
-/// The AI assistant's settings (Pro): provider, model, key (Keychain, this device only), Ollama's address, and the
+/// As-Built Assistant's settings (Pro): provider, model, key (Keychain, this device only), Ollama's address, and the
 /// consent to what's sent, asked before anything goes.
 struct AssistantSettingsView: View {
     @Environment(AssistantModel.self) private var assistant
@@ -42,7 +42,7 @@ struct AssistantSettingsView: View {
                     }
                 }
             } header: {
-                Text("AI assistant")
+                Text("As-Built Assistant")
             } footer: {
                 Text(provider.keyHelp + (provider.needsKey ? " The key stays in this device's Keychain, never in iCloud." : ""))
             }
@@ -68,19 +68,26 @@ struct AssistantSettingsView: View {
                     ForEach(AssistantConsent.pictureNever, id: \.self) { Label("Never: \($0)", systemImage: "nosign") }
                     if assistant.settings.hasPictureConsent(provider) {
                         Label("Pictures are allowed for \(provider.label)", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
-                        Button("Stop sending pictures", role: .destructive) { assistant.settings.pictureConsent[provider] = nil }
+                        Toggle("Describe and tag new photos automatically", isOn: $assistant.settings.tagsNewPhotos)
+                        if let problem = AutoTagger.shared.problem, assistant.settings.tagsNewPhotos {
+                            Text(problem).font(.caption).foregroundStyle(.red)
+                        }
+                        Button("Stop sending pictures", role: .destructive) {
+                            assistant.settings.pictureConsent[provider] = nil
+                            assistant.settings.tagsNewPhotos = false
+                        }
                     } else {
                         Button("Allow pictures for \(provider.label) when I ask") { assistant.agreeToPictures() }
                     }
                 } header: {
                     Text("Pictures (optional)")
                 } footer: {
-                    Text("Lets it describe photos and suggest tags. Think about who is in a photo before you send it.")
+                    Text("Lets it describe and name photos and suggest tags. With automatic on, a smaller copy of every photo and video you add on this device is sent to \(provider.label), one request each, and may cost you there. Think about who is in a photo before you send it.")
                 }
             }
         }
         .formStyle(.grouped)
-        .navigationTitle("AI assistant")
+        .navigationTitle("As-Built Assistant")
         .inlineTitle()
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         #if os(macOS)

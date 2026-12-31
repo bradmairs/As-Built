@@ -27,7 +27,7 @@ enum Tour {
              text: "Give an asset an inspection interval and what's due shows on the Dashboard, overdue first."),
         Page(id: 4, symbol: "lock.icloud",
              title: "Yours alone",
-             text: "No account and no server: the archive stays on your devices and in your own iCloud, which keeps them in step. Pro adds an assistant you connect yourself, only if you want it."),
+             text: "No account and no server: the archive stays on your devices and in your own iCloud, which keeps them in step. Pro adds As-Built Assistant, which you connect to your own AI, only if you want it."),
     ]
 
     /// Show it once, and only to an empty archive: someone whose archive synced from another device already knows it.

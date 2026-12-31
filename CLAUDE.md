@@ -61,9 +61,9 @@ Every feature and change in the Engineering Archive is also built into As-Built:
   "Data Not Collected". StoreKit 2 directly, when Pro arrives.
 - **The free app is the whole archive.** Pro adds field and power features on top (ROADMAP.md); never put someone's
   own data behind Pro.
-- **The AI assistant is bring-your-own** (Pro): the person's own Claude, ChatGPT or Ollama, called from the device with
+- **As-Built Assistant is bring-your-own** (Pro; its mark is `TypeSymbol.assistant`, never stars): the person's own Claude, ChatGPT or Ollama, called from the device with
   their key (Keychain, this device only). Nothing is sent before they agree to exactly what's sent, and only when they
-  ask. AI proposes; the person accepts. Guidance, not engineering sign-off.
+  ask, except describing and tagging new photos, which is off until they turn it on. AI proposes; the person accepts. Guidance, not engineering sign-off.
 - **Rules decide.** Asset matching, revisions, search and title-block reading are tested rules in AsBuiltKit.
 - The name is **As-Built** wherever people see it; code keeps `AsBuilt`.
 
@@ -115,7 +115,8 @@ secrets. End your reply with one line, e.g. `🧠 Siris learned: [[As-Built]] (u
   `DossierPDF.inspection`. A finished inspection never changes; everything goes through `Archive.update`/`finishInspection`.
 - 0.9, the look: it follows the Engineering Archive's web design, from `Theme.swift`. Use `GlassList`/`GlassForm` for
   screens (never a bare `List`/`Form`), `.primaryPill`/`.secondaryPill` for buttons, `FilterBar` with `FilterPill`/
-  `FilterMenu` for filters, `MediaCard` for photos, `TypePill` for asset types, `.glassCard()` for panels.
+  `FilterMenu` for filters, `MediaCard` for photos, `TypePill` for asset types, `.glassCard()` for panels. Controls that float over content use
+  `.liquidGlass(in:tint:otherwise:)` (Apple's own glass from iOS 26 and macOS 26); rows and cards don't.
 - 0.10: `TypeSymbol` in the kit picks an asset type's icon from its name (`AssetType.glyph`; show it with `Image(glyph:)` or
   `Label(_:glyph:)`, never `systemImage`). The "asset." ones are ours, drawn by `docs/brand/render_type_symbols.py`.
 - `Widgets` is paused in the iOS app until its App ID and App Group are registered: `scripts/widgets.sh on|off|status`

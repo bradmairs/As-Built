@@ -24,7 +24,7 @@ struct ReportDraftView: View {
                         Button(assistant.working ? "Drafting…" : (draft.isEmpty ? "Draft the report" : "Draft again"), action: generate)
                             .disabled(assistant.working)
                     } else {
-                        Button("Set up the AI assistant") { showingSettings = true }
+                        Button("Set up As-Built Assistant") { showingSettings = true }
                     }
                 } footer: {
                     Text("Sends this asset's details and the captions, tags and dates of its photos from these days to \(assistant.settings.provider.label). Never the photos themselves.")

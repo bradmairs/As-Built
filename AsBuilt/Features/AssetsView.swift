@@ -88,6 +88,7 @@ struct AssetDetailView: View {
     @State private var addingChild: Asset?
     @State private var includeChildren = true
     @State private var drafting = false
+    @State private var naming = false
     @State private var makingDossier = false
     @State private var zip: BytesDocument?
     @State private var zipMissing = 0
@@ -160,6 +161,13 @@ struct AssetDetailView: View {
                     Text("No photos yet").foregroundStyle(.secondary)
                 }
                 AddPhotosRow(assetID: id, videos: true)
+                if !media.isEmpty {
+                    if pro.isPro {
+                        Button { naming = true } label: { Label(assistant: "Name all photos and videos") }
+                    } else {
+                        ProLock(feature: .photos).listRowInsets(EdgeInsets())
+                    }
+                }
                 if !media.isEmpty {
                     LazyVGrid(columns: ScaledGrid.columns(130, scale: gridScale, spacing: 10), spacing: 10) {
                         ForEach(media.prefix(60)) { m in
@@ -238,6 +246,7 @@ struct AssetDetailView: View {
         .recordWindowButton(RecordLink(.asset, id))
         .sheet(item: $editing) { AssetEditor(asset: $0) }
         .sheet(item: $addingChild) { AssetEditor(asset: $0) }
+        .sheet(isPresented: $naming) { DescribePhotosSheet(ids: media.map(\.id), naming: true) }
         .sheet(isPresented: $drafting) { ReportDraftView(assetID: id) }
         .sheet(isPresented: $makingDossier) { DossierView(assetID: id) }
         .fileExporter(isPresented: Binding(get: { zip != nil }, set: { if !$0 { zip = nil } }), document: zip,

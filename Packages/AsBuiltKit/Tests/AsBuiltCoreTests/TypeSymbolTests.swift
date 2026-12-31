@@ -50,6 +50,9 @@ final class TypeSymbolTests: XCTestCase {
         let drawn = try FileManager.default.contentsOfDirectory(atPath: catalog.path)
             .filter { $0.hasSuffix(".symbolset") }.map { String($0.dropLast(".symbolset".count)) }
         XCTAssertEqual(Set(drawn), Set(TypeSymbol.choices.map(\.symbol).filter(TypeSymbol.isOwn)))
+        XCTAssertTrue(TypeSymbol.isOwn(TypeSymbol.assistant))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: catalog.deletingLastPathComponent()
+            .appendingPathComponent("BrandSymbols.xcassets/\(TypeSymbol.assistant).symbolset/\(TypeSymbol.assistant).svg").path))
         XCTAssertEqual(Set(TypeSymbol.choices.map(\.symbol)).count, TypeSymbol.choices.count)
     }
 }

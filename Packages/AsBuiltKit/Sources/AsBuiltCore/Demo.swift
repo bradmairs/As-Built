@@ -140,7 +140,7 @@ public enum Demo {
             m.width = 4032; m.height = 3024; m.cameraMake = "Apple"; m.cameraModel = i % 3 == 0 ? "iPhone 16 Pro" : "iPhone 15"
             m.lensModel = "iPhone back camera 6.86mm f/1.78"
             m.altitude = 112 + Double(i % 9)
-            m.tags = p.4; m.caption = p.5
+            m.tags = p.4; m.caption = p.5; m.autoTaggedAt = m.importedAt
             m.placeName = p.2.map { $0.hasPrefix("res1") ? "Mooroopna VIC" : "Shepparton VIC" } ?? "Shepparton VIC"
             m.sourceFolder = p.2 == nil ? "Camera Roll" : "Site visits/\(a.assets[prefix + p.2!]!.name)"
             a.media[m.id] = m

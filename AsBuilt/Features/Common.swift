@@ -352,7 +352,7 @@ struct ViewablePreview: View {
             }
             .overlay(alignment: .bottomTrailing) {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.caption.bold()).padding(7).background(.ultraThinMaterial, in: Circle()).padding(8)
+                    .font(.caption.bold()).padding(7).liquidGlass(in: Circle(), interactive: false, otherwise: Rectangle().fill(.ultraThinMaterial)).padding(8)
             }
             .contentShape(Rectangle())
         }

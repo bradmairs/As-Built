@@ -10,7 +10,12 @@ public enum TypeSymbol {
     /// What anything unrecognised gets, and an asset with no type.
     public static let fallback = "building.2"
 
-    public static func isOwn(_ symbol: String) -> Bool { symbol.hasPrefix(ownPrefix) }
+    /// As-Built's own marks, which aren't asset types.
+    public static let brandPrefix = "asbuilt."
+    /// The As-Built Assistant's.
+    public static let assistant = "asbuilt.assistant"
+
+    public static func isOwn(_ symbol: String) -> Bool { symbol.hasPrefix(ownPrefix) || symbol.hasPrefix(brandPrefix) }
 
     public struct Choice: Hashable, Identifiable, Sendable {
         public let symbol: String

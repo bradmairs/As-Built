@@ -7,7 +7,7 @@ import Foundation
 public enum AssistantPhotos {
     /// The longest side of the copy that's sent.
     public static let maxPixels = 1024
-    public static let maxTags = 5
+    public static let maxTags = 8
     /// How many of the archive's tags go along as examples, the most used first.
     public static let tagHints = 60
 
@@ -23,9 +23,11 @@ public enum AssistantPhotos {
 
     public static func request(archive: Archive) -> (system: String, user: String) {
         let tags = archive.tags.sorted { $0.count > $1.count }.prefix(tagHints).map(\.name)
-        let hint = tags.isEmpty ? "" : " Prefer these tags where they fit: \(tags.joined(separator: ", "))."
+        let own = Set(tags.map { $0.lowercased() })
+        let usual = AutoTags.list.map(\.tag).filter { !own.contains($0.lowercased()) }
+        let hint = " Prefer these tags where they fit: \((tags + usual).joined(separator: ", "))."
         return ("You label photos and video stills for an engineering archive (water, wastewater, roads, structures and plant). Reply with exactly what is asked and nothing else.",
-                "Reply with ONLY a JSON object {\"description\": string, \"tags\": [string]}.\n\"description\": one short factual sentence (10-15 words) on the equipment, structure or scene visible, for example \"Underground valve chamber with blue gate valve\" or \"Concrete dam spillway with water flowing over it\". If it isn't infrastructure (a map, a document, a selfie), describe what it actually is. Describe only the generic equipment or scene: never a town, site or asset name, even if a sign or label shows one, and never who a person is.\n\"tags\": up to \(maxTags) short lowercase tags for the equipment and any visible defect (such as corrosion, cracking, leak, vegetation, damage). Only what is clearly visible: an empty list is fine.\(hint)")
+                "Reply with ONLY a JSON object {\"description\": string, \"tags\": [string]}.\n\"description\": one short factual sentence (10-15 words) on the equipment, structure or scene visible, for example \"Underground valve chamber with blue gate valve\" or \"Concrete dam spillway with water flowing over it\". If it isn't infrastructure (a map, a document, a selfie), describe what it actually is. Describe only the generic equipment or scene: never a town, site or asset name, even if a sign or label shows one, and never who a person is.\n\"tags\": up to \(maxTags) short tags for the equipment and any visible defect (such as corrosion, cracking, leak, vegetation, damage). Only what is clearly visible: an empty list is fine.\(hint)")
     }
 
     /// The reply made into a suggestion for one photo. nil when there's no description in it.
@@ -39,7 +41,11 @@ public enum AssistantPhotos {
         var tags: [String] = []
         for value in object?["tags"] as? [Any] ?? [] {
             guard tags.count < maxTags, let t = AssistantDocuments.short(value, 40)?.lowercased(), seen.insert(t).inserted else { continue }
-            tags.append(known[t] ?? t)
+            tags.append(known[t] ?? AutoTags.known(t) ?? t)
+        }
+        // And what its own sentence names, which a small model often leaves out of the tags.
+        for t in AutoTags.tags(in: caption) where tags.count < maxTags && seen.insert(t.lowercased()).inserted {
+            tags.append(known[t.lowercased()] ?? t)
         }
         return Suggestion(caption: caption, tags: tags, name: name(caption, date: item.date, calendar: calendar),
                           assetID: item.assetID == nil ? matchAsset(caption, in: archive.liveAssets) : nil)

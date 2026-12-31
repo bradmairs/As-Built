@@ -1,6 +1,36 @@
 {
  "versions": [
   {
+   "version": "0.16.0",
+   "summary": "Photos that tag themselves, names for everything on an asset, and a Review that waits for you.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Automatic tags.** Photos and videos are tagged for what's in them, like Pipe, Reservoir or Bridge, and for words on signs and nameplates. It's done on your device and covers the photos you already have. Search for a tag and part of a name together, like \"valve pump station\". Turn it off in Settings.",
+     "art": "auto-tags"
+    },
+    {
+     "kind": "new",
+     "text": "**Name everything on an asset (Pro).** On an asset's page, tap **Name all photos and videos**. You see each new name next to the old one and choose what to keep. It works on a selection in Photos and Review too.",
+     "art": "name-photos"
+    },
+    {
+     "kind": "new",
+     "text": "**Filed photos stay in Review.** Putting photos or files on an asset no longer takes them out of Review. They stay until you mark them reviewed, so you can file everything first and name it after. You can also put things back in Review."
+    },
+    {
+     "kind": "new",
+     "text": "**Meet As-Built Assistant.** The AI assistant has a new name and its own mark. If you like, it can describe and tag every new photo you add. That's off until you turn it on, and it asks again before seeing pictures.",
+     "art": "assistant"
+    },
+    {
+     "kind": "new",
+     "text": "**Liquid Glass.** On iOS 26, iPadOS 26 and macOS 26, buttons, filters, the controls over pictures and the site visit bar are made of Apple's own glass. Earlier systems keep the look they had.",
+     "art": "liquid-glass"
+    }
+   ]
+  },
+  {
    "version": "0.15.0",
    "summary": "Go on a site visit, and come back with the report started.",
    "items": [
