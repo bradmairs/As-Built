@@ -1,7 +1,8 @@
 import AsBuiltCore
 import SwiftUI
 
-/// Every photo and video, newest first, with filters; or (reviewOnly) the ones waiting to be checked.
+/// Every photo and video, newest first, with filters; or (reviewOnly) the ones waiting to be checked, with the way to the
+/// files that are.
 /// Select several to file them on an asset, tag them, mark them reviewed or move them to the Trash.
 struct GalleryView: View {
     /// 1 at the default text size, more at larger sizes: grid cells grow with Dynamic Type.
@@ -27,8 +28,10 @@ struct GalleryView: View {
 
     var body: some View {
         let items = self.items
+        let files = reviewOnly ? store.archive.filesToReview.count : 0
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
+                if files > 0 { filesWaiting(files) }
                 quickFilters
                 if filter.assetID != nil || filter.tag != nil || filter.from != nil || filter.to != nil { activeFilters }
                 if !items.isEmpty {
@@ -37,10 +40,12 @@ struct GalleryView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 14).padding(.top, 6)
-            if items.isEmpty {
+            if items.isEmpty && files > 0 {
+                Text("No photos or videos to review.").font(.subheadline).foregroundStyle(.secondary).padding(.top, 40)
+            } else if items.isEmpty {
                 EmptyState(title: reviewOnly ? "All reviewed" : "No photos yet",
                            symbol: reviewOnly ? "checkmark.seal" : "photo.on.rectangle",
-                           message: reviewOnly ? "New photos land here until you mark them reviewed."
+                           message: reviewOnly ? "New photos, videos and files land here until you mark them reviewed."
                                                : "Add photos and videos from Add, or try the demo archive in Settings.")
                     .padding(.top, 60)
             }
@@ -205,6 +210,22 @@ struct GalleryView: View {
                 FilterPill(text: "On an asset", symbol: "mappin", on: filedOnly) { filedOnly.toggle(); filter.unassignedOnly = false }
             }
         }
+    }
+
+    /// The number beside Review counts these too.
+    private func filesWaiting(_ n: Int) -> some View {
+        NavigationLink { FilesView(reviewOnly: true) } label: {
+            HStack(spacing: 12) {
+                IconTile(symbol: AppSection.files.symbol, color: AppSection.files.color, size: 34)
+                Text("\(n) file\(n == 1 ? "" : "s") to review").fontWeight(.medium)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            .padding(12)
+            .contentShape(Rectangle())
+            .glassCard(radius: 16)
+        }
+        .buttonStyle(.plain)
     }
 
     /// The other filters in use, as chips that clear themselves when tapped.

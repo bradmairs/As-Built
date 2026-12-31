@@ -287,6 +287,12 @@ extension Archive {
     /// Files waiting for review (the web app's File Review page), newest first.
     public var filesToReview: [FileDocument] { liveFiles.filter(\.needsReview) }
 
+    /// Everything waiting for review: photos, videos and files, as the web app's "Waiting for review" counts them. The one
+    /// number for the sidebar, the dashboard and the widgets, so they can't differ.
+    public var toReview: Int {
+        media.values.lazy.filter { $0.deletedAt == nil && $0.needsReview }.count + files.values.lazy.filter { $0.deletedAt == nil && $0.needsReview }.count
+    }
+
     /// Marks files reviewed, optionally filing them all on one asset or giving them one type at the same time.
     public mutating func review(files ids: [ID], assetID: ID? = nil, category: String? = nil) {
         for id in ids where files[id]?.deletedAt == nil {

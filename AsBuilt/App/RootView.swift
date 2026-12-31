@@ -194,7 +194,7 @@ struct RootView: View {
 
     private func badgeCount(_ section: AppSection) -> Int {
         switch section {
-        case .review: store.archive.liveMedia.filter(\.needsReview).count
+        case .review: store.archive.toReview
         default: 0
         }
     }

@@ -155,4 +155,19 @@ final class ParityTests: XCTestCase {
         XCTAssertNil(a.files[f2.id]?.assetID)
         XCTAssertTrue(a.filesToReview.isEmpty)
     }
+
+    /// 0.17.3: one number everywhere, files and all, and nothing in the Trash.
+    func testToReviewCountsPhotosAndFiles() {
+        var a = Archive()
+        for n in 0..<15 { a.files["f\(n)"] = FileDocument(id: "f\(n)", fileName: "\(n).pdf") }
+        for id in ["m", "seen", "gone"] { a.media[id] = MediaItem(id: id, fileName: id, kind: .photo) }
+        a.media["seen"]!.needsReview = false
+        a.media["gone"]!.deletedAt = Date()
+        XCTAssertEqual(a.toReview, 16)
+        XCTAssertEqual(Glance(a).toReview, 16)
+        let s = a.dashboard()
+        XCTAssertEqual(s.mediaToReview + s.filesToReview, 16)
+        a.review(files: ["f0"]); a.trash(file: "f1"); a.review(media: ["m"], done: true)
+        XCTAssertEqual(a.toReview, 13)
+    }
 }

@@ -36,7 +36,7 @@ public struct Glance: Codable, Equatable, Sendable {
         dueSoon = due.filter { !$0.overdue && $0.dueAt <= soon }.count
         next = due.filter { $0.overdue || $0.dueAt <= soon }.prefix(Self.shown)
             .map { Due(id: $0.id, name: $0.name, dueAt: $0.dueAt, overdue: $0.overdue) }
-        toReview = archive.liveMedia.filter(\.needsReview).count + archive.liveFiles.filter(\.needsReview).count
+        toReview = archive.toReview
         assets = archive.liveAssets.count
         updated = now
     }
