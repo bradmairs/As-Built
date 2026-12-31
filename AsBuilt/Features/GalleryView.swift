@@ -214,7 +214,7 @@ struct GalleryView: View {
 
     /// The number beside Review counts these too.
     private func filesWaiting(_ n: Int) -> some View {
-        NavigationLink { FilesView(reviewOnly: true) } label: {
+        NavigationLink(value: FilesToReviewLink()) {
             HStack(spacing: 12) {
                 IconTile(symbol: AppSection.files.symbol, color: AppSection.files.color, size: 34)
                 Text("\(n) file\(n == 1 ? "" : "s") to review").fontWeight(.medium)
