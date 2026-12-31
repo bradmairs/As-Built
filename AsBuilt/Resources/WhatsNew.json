@@ -1,6 +1,20 @@
 {
  "versions": [
   {
+   "version": "0.17.2",
+   "summary": "Measuring with LiDAR keeps up with your phone.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Smoother measuring (Pro).** The aiming ring stays in the middle of the screen as you move, and the line to your next point follows it, instead of trailing behind. The controls and 3D scans have less to redraw too."
+    },
+    {
+     "kind": "new",
+     "text": "**Points go where you're aiming.** Tapping + takes a fresh reading from the sensor at that moment."
+    }
+   ]
+  },
+  {
    "version": "0.17.1",
    "summary": "As-Built Assistant finds the right Ollama model for pictures by itself.",
    "items": [

@@ -190,14 +190,9 @@ struct MeasureView: View {
     }
 
     @ViewBuilder private func measuring(_ l: LiDARSession) -> some View {
-        if let m = l.current, m.isComplete {
-            VStack(spacing: 2) {
-                Text(m.text(imperial: l.imperial)).font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit().contentTransition(.numericText())
-                if let d = m.detail(imperial: l.imperial) { Text(d).font(.footnote).opacity(0.85) }
-            }
-            .padding(.horizontal, 22).padding(.vertical, 10)
-            .liquidGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous), interactive: false, otherwise: Rectangle().fill(.ultraThinMaterial))
-        } else if l.points.isEmpty {
+        if !l.points.isEmpty {
+            LiveReading(session: l)
+        } else {
             Text(l.finished.isEmpty ? Self.start(l.kind) : "\(l.finished.count) measured. Add another, or save.").font(.footnote).opacity(0.9).shadow(radius: 3)
         }
         FilterBar {
@@ -244,7 +239,7 @@ struct MeasureView: View {
     @ViewBuilder private func scanning(_ l: LiDARSession) -> some View {
         Group {
             if making { Label("Making the model…", systemImage: "cube.transparent") }
-            else if l.scanning { Text("\(l.triangles.formatted()) surfaces. Move slowly, and go all the way around.") }
+            else if l.scanning { ScanCount(session: l) }
             else { Text("Tap to start, then walk slowly around it. You get its shape, without colours.") }
         }
         .font(.footnote.weight(.medium)).monospacedDigit().multilineTextAlignment(.center)
@@ -289,6 +284,27 @@ struct MeasureView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(label))
     }
+}
+
+/// The figure as you aim. A view of its own, so only it is redrawn as the figure changes, and not every control.
+private struct LiveReading: View {
+    let session: LiDARSession
+    var body: some View {
+        if let r = session.reading {
+            VStack(spacing: 2) {
+                Text(r.text).font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit().contentTransition(.numericText())
+                if let d = r.detail { Text(d).font(.footnote).opacity(0.85) }
+            }
+            .padding(.horizontal, 22).padding(.vertical, 10)
+            .liquidGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous), interactive: false, otherwise: Rectangle().fill(.ultraThinMaterial))
+        }
+    }
+}
+
+/// How much of the model there is so far, by itself for the same reason.
+private struct ScanCount: View {
+    let session: LiDARSession
+    var body: some View { Text("\(session.triangles.formatted()) surfaces. Move slowly, and go all the way around.") }
 }
 
 private struct RoundFill: View {
