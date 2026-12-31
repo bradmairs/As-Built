@@ -1,6 +1,20 @@
 {
  "versions": [
   {
+   "version": "0.17.1",
+   "summary": "As-Built Assistant finds the right Ollama model for pictures by itself.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**Pictures with Ollama (Pro).** Leave **Model for pictures** empty and the assistant uses a model that's really on your Ollama server and can read pictures: its usual model if that can, or else the smallest one that can. Settings shows which one it's using, and tells you if none can. A model you type in is always used, and it never picks one of Ollama's cloud models, so pictures stay on your network."
+    },
+    {
+     "kind": "new",
+     "text": "**Site visits.** The date on a finished visit is no longer cut off."
+    }
+   ]
+  },
+  {
    "version": "0.17.0",
    "summary": "Site visits get a home of their own, and the LiDAR sensor in your iPhone Pro or iPad Pro becomes a tape measure.",
    "items": [

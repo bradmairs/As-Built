@@ -8,6 +8,10 @@ struct AssistantSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var key = ""
     @State private var ollamaModels: [String] = []
+    /// The model it picked for pictures, or why it couldn't.
+    @State private var picked: Result<String, any Error>?
+    @State private var looks = 0
+    private struct Looking: Hashable { let on: Bool; let address: String; let main: String; let looks: Int }
 
     var body: some View {
         @Bindable var assistant = assistant
@@ -30,8 +34,10 @@ struct AssistantSettingsView: View {
                         }
                     }
                     TextField("Model for pictures", text: $assistant.settings.ollamaPictureModel,
-                              prompt: Text(AssistantSettings.defaultOllamaPictureModel))
-                    Button("Find models") { Task { ollamaModels = await assistant.ollamaModels() } }
+                              prompt: Text("Chosen for you"))
+                        .autocorrectionDisabled()
+                    if choosing { pickedRow }
+                    Button("Find models") { looks += 1; Task { ollamaModels = await assistant.ollamaModels() } }
                 } else {
                     SecureField("API key", text: $key)
                         .onSubmit { assistant.setKey(key, for: provider) }
@@ -87,11 +93,34 @@ struct AssistantSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        // A moment after the last change, so an address isn't tried while it's being typed.
+        .task(id: Looking(on: choosing, address: assistant.settings.ollamaURL, main: assistant.settings.model(for: .ollama), looks: looks)) {
+            picked = nil
+            guard choosing else { return }
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled else { return }
+            let answer: Result<String, any Error>
+            do { answer = .success(try await assistant.pictureModel(for: assistant.settings, again: true)) } catch { answer = .failure(error) }
+            if !Task.isCancelled { picked = answer }
+        }
         .navigationTitle("As-Built Assistant")
         .inlineTitle()
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 560)
         #endif
+    }
+
+    /// Ollama, with an address, and no model named for pictures.
+    private var choosing: Bool {
+        assistant.settings.provider == .ollama && assistant.settings.pictureModel == nil && AssistantSettings.ollamaBase(assistant.settings.ollamaURL) != nil
+    }
+
+    @ViewBuilder private var pickedRow: some View {
+        switch picked {
+        case .success(let model): LabeledContent("Using for pictures", value: model)
+        case .failure(let e): Label(e.localizedDescription, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+        case nil: HStack { ProgressView().controlSize(.small); Text("Looking for a model that reads pictures…").font(.caption).foregroundStyle(.secondary) }
+        }
     }
 }

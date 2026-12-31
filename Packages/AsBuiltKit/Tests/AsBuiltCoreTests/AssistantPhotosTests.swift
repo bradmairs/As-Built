@@ -25,7 +25,9 @@ final class AssistantPhotosTests: XCTestCase {
     func testPicturesNeedTheirOwnConsent() throws {
         for p in AssistantProvider.allCases {
             XCTAssertThrowsError(try body(settings(p, pictures: false))) { XCTAssertEqual($0 as? AssistantError, .noPictureConsent) }
-            XCTAssertNoThrow(try body(settings(p)))
+            var allowed = settings(p)
+            allowed.ollamaPictureModel = "llava"
+            XCTAssertNoThrow(try body(allowed))
         }
         var s = settings(.claude)
         s.consent = [:]
@@ -62,8 +64,11 @@ final class AssistantPhotosTests: XCTestCase {
         let openai = try XCTUnwrap((body(settings(.openai))["messages"] as? [[String: Any]])?.last?["content"] as? [[String: Any]])
         XCTAssertEqual((openai.first?["image_url"] as? [String: String])?["url"], "data:image/jpeg;base64," + b64)
 
-        let ollama = try body(settings(.ollama))
-        XCTAssertEqual(ollama["model"] as? String, "llama3.2-vision", "not the text model")
+        XCTAssertThrowsError(try body(settings(.ollama)), "never a guess, and never the text model") { XCTAssertEqual($0 as? AssistantError, .noPictureModel) }
+        var named = settings(.ollama)
+        named.ollamaPictureModel = " llava "
+        let ollama = try body(named)
+        XCTAssertEqual(ollama["model"] as? String, "llava")
         let turn = try XCTUnwrap((ollama["messages"] as? [[String: Any]])?.last)
         XCTAssertEqual(turn["images"] as? [String], [b64])
         XCTAssertEqual(turn["content"] as? String, "what")
