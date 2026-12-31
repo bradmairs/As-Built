@@ -39,10 +39,39 @@ final class AssistantModel {
 
     /// One call: the system prompt and the turns, the reply's text back.
     func send(system: String, messages: [AssistantMessage], pictures: [Data] = []) async throws -> String {
-        let request = try AssistantWire.request(settings, key: key(for: settings.provider), system: system, messages: messages,
-                                                pictures: pictures)
+        // As they are now, all the way through: they can be changed while it waits.
+        let settings = self.settings, choosing = !pictures.isEmpty && settings.pictureModel == nil
+        func attempt() async throws -> String {
+            let model = choosing ? try await pictureModel(for: settings) : nil
+            let request = try AssistantWire.request(settings, key: key(for: settings.provider), system: system, messages: messages,
+                                                    pictures: pictures, pictureModel: model)
+            let answer = try await Self.fetch(request)
+            return try AssistantWire.reply(settings.provider, status: answer.status, data: answer.data)
+        }
+        do { return try await attempt() } catch AssistantError.http(404, _) where choosing {
+            // The model it had picked has been removed since: look once more.
+            found = nil
+            return try await attempt()
+        }
+    }
+
+    private nonisolated static func fetch(_ request: URLRequest) async throws -> (status: Int, data: Data) {
         let (data, response) = try await URLSession.shared.data(for: request)
-        return try AssistantWire.reply(settings.provider, status: (response as? HTTPURLResponse)?.statusCode ?? 0, data: data)
+        return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
+    }
+
+    /// The picture model found on the person's Ollama server, kept while the app is open so it isn't asked for every photo.
+    private struct Found { let address: String; let main: String; let model: String }
+    @ObservationIgnored private var found: Found?
+
+    /// Finds the model for pictures, or says why there isn't one. `again` looks even if it knows.
+    func pictureModel(for settings: AssistantSettings, again: Bool = false) async throws -> String {
+        let address = settings.ollamaURL, main = settings.model(for: .ollama)
+        if !again, let found, found.address == address, found.main == main { return found.model }
+        found = nil
+        let model = try await AssistantWire.findPictureModel(settings, fetch: Self.fetch)
+        if settings.pictureModel == nil { found = Found(address: address, main: main, model: model) }
+        return model
     }
 
     /// Ask the archive: the question goes with the archive's matching records (this turn's only; earlier turns go as

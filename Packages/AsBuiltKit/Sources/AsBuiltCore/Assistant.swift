@@ -90,13 +90,12 @@ public struct AssistantSettings: Codable, Equatable, Sendable {
 
     public var model: String { model(for: provider) }
 
-    public static let defaultOllamaPictureModel = "llama3.2-vision"
-
-    /// The model a request with pictures goes to: the usual one, except Ollama's own model for pictures.
-    public var pictureModel: String {
+    /// The model a request with pictures goes to: the usual one, except Ollama's own model for pictures. nil when that
+    /// hasn't been typed in, and has to be found (`AssistantWire.findPictureModel`).
+    public var pictureModel: String? {
         guard provider == .ollama else { return model }
         let chosen = ollamaPictureModel.trimmingCharacters(in: .whitespacesAndNewlines)
-        return chosen.isEmpty ? Self.defaultOllamaPictureModel : chosen
+        return chosen.isEmpty ? nil : chosen
     }
 
     /// Pictures need the usual consent and their own.
@@ -187,6 +186,7 @@ public enum AssistantError: Error, Equatable, LocalizedError {
     case badAddress
     case noConsent
     case noPictureConsent
+    case noPictureModel
     case http(Int, String)
     case refused
     case cutOff
@@ -199,6 +199,7 @@ public enum AssistantError: Error, Equatable, LocalizedError {
         case .badAddress: return "Set your Ollama address in Settings, As-Built Assistant, like http://192.168.1.20:11434."
         case .noConsent: return "Agree to what's sent first, in Settings, As-Built Assistant."
         case .noPictureConsent: return "Allow pictures first, in Settings, As-Built Assistant."
+        case .noPictureModel: return "None of the models on your Ollama server can read pictures. Install one that can, like qwen3.5:4b, or type a model's name in Settings, As-Built Assistant."
         case .http(let code, let message):
             let extra = message.isEmpty ? "" : " \(message)"
             switch code {
@@ -226,13 +227,13 @@ public enum AssistantWire {
     public static let ollamaContext = 16384
 
     public static func request(_ settings: AssistantSettings, key: String?, system: String,
-                               messages: [AssistantMessage], pictures: [Data] = []) throws -> URLRequest {
+                               messages: [AssistantMessage], pictures: [Data] = [], pictureModel: String? = nil) throws -> URLRequest {
         let provider = settings.provider
-        let model = pictures.isEmpty ? settings.model : settings.pictureModel
         let trimmedKey = key?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if provider.needsKey && trimmedKey.isEmpty { throw AssistantError.noKey(provider) }
         guard settings.hasConsent(provider) else { throw AssistantError.noConsent }
         guard pictures.isEmpty || settings.hasPictureConsent(provider) else { throw AssistantError.noPictureConsent }
+        guard let model = pictures.isEmpty ? settings.model : settings.pictureModel ?? pictureModel else { throw AssistantError.noPictureModel }
         var turns: [[String: Any]] = messages.map { ["role": $0.role.rawValue, "content": $0.text] }
         if !pictures.isEmpty, let last = messages.last {
             turns[turns.count - 1] = pictureTurn(provider, last, pictures.map { $0.base64EncodedString() })

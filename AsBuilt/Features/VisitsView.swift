@@ -249,7 +249,7 @@ struct VisitHeader: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.title3.weight(.semibold)).lineLimit(2)
                 Text(detail ?? "Arrived \(visit.startedAt.formatted(date: Calendar.current.isDateInToday(visit.startedAt) ? .omitted : .abbreviated, time: .shortened))")
-                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 1) {
