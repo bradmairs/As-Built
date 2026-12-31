@@ -35,6 +35,10 @@ struct WhatsNewArt: View {
         case "assistant": AssistantMark()
         case "liquid-glass": LiquidGlassArt()
         case "visit": VisitArt()
+        case "visits-page": VisitsPageArt()
+        case "arrive": ArriveArt()
+        case "measure": MeasureArt()
+        case "scan": ScanArt()
         case "visit-report": VisitReportArt()
         case "markup": MarkupArt()
         case "signature": SignatureArt()
@@ -458,5 +462,105 @@ private struct ChecklistArt: View {
 
     private func row(_ check: LocalizedStringKey, _ result: LocalizedStringKey, _ color: Color) -> some View {
         HStack { Text(check).font(.caption); Spacer(); Text(result).font(.caption.weight(.semibold)).foregroundStyle(color) }
+    }
+}
+
+private struct VisitsPageArt: View {
+    var body: some View {
+        ArtCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 10) {
+                    IconTile(symbol: Pro.Feature.visits.symbol, color: .green, size: 34)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Pump station 4").font(.caption.weight(.semibold))
+                        Text("Arrived 9:05").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text(verbatim: "24:10").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.green)
+                }
+                HStack(spacing: 8) {
+                    tile("camera.fill", .brand); tile("square.and.pencil", .amber); tile("checklist", .violet); tile("ruler", .teal)
+                }
+                line("camera.fill", .brand, "9:21", "Delivery flange")
+                line("text.alignleft", .amber, "9:14", "Gate lock is stiff")
+            }
+        }
+        .frame(maxWidth: 320).padding(.horizontal, 20)
+    }
+
+    private func tile(_ symbol: String, _ color: Color) -> some View {
+        IconTile(symbol: symbol, color: color, size: 28).frame(maxWidth: .infinity).padding(.vertical, 7)
+            .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+    private func line(_ symbol: String, _ color: Color, _ at: String, _ text: LocalizedStringKey) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white).frame(width: 20, height: 20).background(color, in: Circle())
+            Text(text).font(.caption)
+            Spacer()
+            Text(verbatim: at).font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+        }
+    }
+}
+
+private struct ArriveArt: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            LogoMark(size: 38)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("You're at Pump station 4").font(.caption.weight(.semibold))
+                Text("Tap to open it and start a site visit.").font(.caption2).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(13)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .shadow(color: .black.opacity(0.14), radius: 10, y: 5)
+        .frame(maxWidth: 320).padding(.horizontal, 20)
+    }
+}
+
+private struct MeasureArt: View {
+    var body: some View {
+        SamplePicture(which: \.photo)
+            .overlay {
+                GeometryReader { g in
+                    let a = CGPoint(x: g.size.width * 0.2, y: g.size.height * 0.68), b = CGPoint(x: g.size.width * 0.8, y: g.size.height * 0.5)
+                    Path { $0.move(to: a); $0.addLine(to: b) }.stroke(Color(red: 0.373, green: 0.827, blue: 1), lineWidth: 3)
+                    Circle().fill(.white).frame(width: 11, height: 11).position(a)
+                    Circle().fill(.white).frame(width: 11, height: 11).position(b)
+                    VStack(spacing: 0) {
+                        Text(verbatim: "1.24 m").font(.subheadline.weight(.bold)).monospacedDigit()
+                        Text("Falls 15 mm, 1 in 83").font(.caption2)
+                    }
+                    .foregroundStyle(.white).padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Color(red: 0.03, green: 0.07, blue: 0.11).opacity(0.88), in: Capsule())
+                    .position(x: g.size.width * 0.5, y: g.size.height * 0.34)
+                }
+            }
+    }
+}
+
+/// A valve pit as the sensor sees it: a mesh of triangles.
+private struct ScanArt: View {
+    var body: some View {
+        Canvas { c, size in
+            let n = 9, w = size.width / 11, h = size.height / 13
+            func p(_ x: Int, _ y: Int) -> CGPoint {
+                let u = Double(x) / Double(n) * 2 - 1, v = Double(y) / Double(n) * 2 - 1
+                let up = 3.4 * exp(-(u * u + v * v) * 3.2) + 0.25 * sin(Double(x * 5 + y * 3))
+                return CGPoint(x: size.width / 2 + (u - v) * 2.6 * w, y: size.height * 0.62 + ((u + v) * 2.1 - up) * h)
+            }
+            for x in 0..<n {
+                for y in 0..<n {
+                    var t = Path()
+                    t.move(to: p(x, y)); t.addLine(to: p(x + 1, y)); t.addLine(to: p(x + 1, y + 1)); t.closeSubpath()
+                    t.move(to: p(x, y)); t.addLine(to: p(x + 1, y + 1)); t.addLine(to: p(x, y + 1)); t.closeSubpath()
+                    c.fill(t, with: .color(Color.teal.opacity(0.08 + 0.02 * Double((x + y) % 4))))
+                    c.stroke(t, with: .color(Color(red: 0.373, green: 0.827, blue: 1).opacity(0.8)), lineWidth: 0.8)
+                }
+            }
+        }
+        .frame(width: 300, height: 180)
+        .accessibilityHidden(true)
     }
 }

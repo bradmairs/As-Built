@@ -221,6 +221,8 @@ private struct ViewerPage: View {
         Group {
             if !loaded {
                 ProgressView().tint(.white)
+            } else if isModel, let url {
+                ModelViewer(url: url)
             } else if let data, isPDF {
                 PDFViewer(data: data)
             } else if isVideo, let url {
@@ -245,7 +247,7 @@ private struct ViewerPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: "\(item.id)-\(store.blobRevision)") {
             data = store.data(for: item.id)
-            if isVideo { url = store.fileURL(for: item.id, name: fileName) }
+            if isVideo || isModel { url = store.fileURL(for: item.id, name: fileName) }
             loaded = true
         }
     }
@@ -256,6 +258,7 @@ private struct ViewerPage: View {
         case .file(let id): store.archive.files[id]?.fileName ?? ""
         }
     }
+    private var isModel: Bool { ModelPicture.canShow(fileName) }
     private var isPDF: Bool { (fileName as NSString).pathExtension.lowercased() == "pdf" }
     private var isVideo: Bool { if case .media(let id) = item { return store.archive.media[id]?.kind == .video }; return false }
 }

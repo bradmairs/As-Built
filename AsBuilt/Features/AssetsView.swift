@@ -79,13 +79,12 @@ struct AssetTreeRow: View {
 }
 
 struct AssetDetailView: View {
-    /// 1 at the default text size, more at larger sizes: grid cells grow with Dynamic Type.
-    @ScaledMetric(relativeTo: .body) private var gridScale: CGFloat = 1
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     let id: ID
     @State private var editing: Asset?
     @State private var addingChild: Asset?
+    @State private var openedPhoto: OpenedPhoto?
     @State private var includeChildren = true
     @State private var drafting = false
     @State private var naming = false
@@ -148,6 +147,7 @@ struct AssetDetailView: View {
             }
 
             VisitsSection(assetID: id)
+            MeasurementsSection(assetID: id)
             InspectionsSection(assetID: id)
 
             let children = store.archive.children(of: id)
@@ -169,12 +169,7 @@ struct AssetDetailView: View {
                     }
                 }
                 if !media.isEmpty {
-                    LazyVGrid(columns: ScaledGrid.columns(130, scale: gridScale, spacing: 10), spacing: 10) {
-                        ForEach(media.prefix(60)) { m in
-                            NavigationLink(value: MediaLink(id: m.id)) { MediaCard(item: m) }
-                                .buttonStyle(.plain)
-                        }
-                    }
+                    MediaGrid(media.prefix(60), opened: $openedPhoto)
                 }
             } header: {
                 HStack {
@@ -241,6 +236,7 @@ struct AssetDetailView: View {
                 Text("Its photos and files stay in the archive, unfiled; its parts move up a level.")
             }
         }
+        .opensPhotos($openedPhoto)
         .navigationTitle(a.name)
         .toolbar { Button("Edit") { editing = a } }
         .recordWindowButton(RecordLink(.asset, id))

@@ -11,4 +11,5 @@ grep -q "MARKETING_VERSION: \"$v\"" project.yml || { echo "project.yml's MARKETI
 grep -q '^## Engineering Archive' "docs/releases/$v.md" || { echo "docs/releases/$v.md needs an '## Engineering Archive' section (which upstream release it matches)"; exit 1; }
 if git ls-files | grep -q '\.xcodeproj/'; then echo "Never commit an .xcodeproj"; exit 1; fi
 python3 scripts/build-whats-new.py --check
+python3 scripts/check-grid-links.py
 echo "Checks passed for As-Built $v."

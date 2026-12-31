@@ -11,6 +11,14 @@ final class VisitSession {
 
     private(set) var id: ID? = UserDefaults.standard.string(forKey: VisitSession.key)
 
+    /// Starts one and makes it this device's. The visitor is whoever it was last time.
+    func start(on asset: ID, in store: Store) -> ID? {
+        var new: ID?
+        store.change { new = try? $0.startVisit(on: asset, by: UserDefaults.standard.string(forKey: "inspectorName") ?? "") }
+        if let new { begin(new) }
+        return new
+    }
+
     func begin(_ visit: ID) { set(visit) }
     func end() { set(nil) }
 

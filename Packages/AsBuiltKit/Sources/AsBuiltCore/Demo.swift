@@ -305,6 +305,20 @@ public enum Demo {
             i.condition = condition; i.notes = notes
             a.inspections[i.id] = i
         }
+        // A site visit to PS4 with its report still to save, and a photo with measurements on it (0.17).
+        var called = Visit()
+        called.id = prefix + "visit-ps4"; called.assetID = prefix + "ps4"; called.visitor = "Sam"
+        called.startedAt = ago(12, hour: 9.5)
+        a.visits[called.id] = called
+        a.addNote("Gate lock is stiff. Bring graphite next time.", to: called.id, now: ago(12, hour: 9.6))
+        a.addNote("Pump 1 quiet, no vibration.", to: called.id, now: ago(12, hour: 9.9))
+        for id in ["ps4-out", "ps4-pump"].map({ prefix + "photo-" + $0 }) where a.media[id]?.capturedAt.map({ $0 >= called.startedAt && $0 <= ago(12, hour: 11.2) }) == true { a.capture(id, on: called.id) }
+        a.finishVisit(called.id, now: ago(12, hour: 11.2))
+        let measured = prefix + "photo-main-n"
+        a.media[measured]?.measurements = [
+            SiteMeasurement(id: prefix + "measure-1", kind: .distance, points: [.init(0, 0.045, 0), .init(3.6, 0, 0)], label: "Pipe to fence"),
+            SiteMeasurement(id: prefix + "measure-2", kind: .height, points: [.init(0, 0, 0), .init(0.2, 1.35, 0)], label: "Marker post"),
+        ]
         return a
     }
 

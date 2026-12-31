@@ -12,6 +12,19 @@ final class Locator: NSObject, CLLocationManagerDelegate {
         manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
     }
 
+    /// Whether they've already said yes, without asking.
+    static var isAllowed: Bool {
+        let s = CLLocationManager().authorizationStatus
+        #if os(iOS)
+        return s == .authorizedWhenInUse || s == .authorizedAlways
+        #else
+        return s == .authorizedAlways
+        #endif
+    }
+
+    /// Where the device last was, if it's allowed and knows. Doesn't look again.
+    static var last: CLLocation? { isAllowed ? CLLocationManager().location : nil }
+
     /// nil when location is off or not allowed.
     func current() async throws -> CLLocation? {
         switch manager.authorizationStatus {

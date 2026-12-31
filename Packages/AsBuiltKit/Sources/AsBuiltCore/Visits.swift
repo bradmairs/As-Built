@@ -144,14 +144,24 @@ extension Archive {
         var had: [String] = []
         func count(_ n: Int, _ one: String, _ many: String) { if n > 0 { had.append("\(n) \(n == 1 ? one : many)") } }
         count(v.notes.count, "note", "notes"); count(shots.filter { $0.kind == .photo }.count, "photo", "photos")
-        count(shots.filter { $0.kind == .video }.count, "video", "videos"); count(checks.count, "inspection", "inspections"); count(papers.count, "file", "files")
+        count(shots.filter { $0.kind == .video }.count, "video", "videos"); count(shots.reduce(0) { $0 + ($1.measurements?.count ?? 0) }, "measurement", "measurements"); count(checks.count, "inspection", "inspections"); count(papers.count, "file", "files")
         out.append("Visited \(assets[v.assetID]?.name ?? "the asset")" + (had.isEmpty ? ". Nothing was recorded." : " and recorded " + Self.list(had) + "."))
 
-        let captions = shots.enumerated().filter { $0.element.caption?.isEmpty == false }
+        // A measured photo is under Measurements, unless its caption says more than the figures.
+        func figures(_ m: MediaItem) -> String { SiteMeasurement.caption(m.measurements ?? [], imperial: m.measuredImperial == true) }
+        let captions = shots.enumerated().filter { $0.element.caption?.isEmpty == false && $0.element.caption != figures($0.element) }
+        let measured = shots.filter { $0.measurements?.isEmpty == false }
         if !v.notes.isEmpty || !captions.isEmpty {
             out.append("## Observations")
             out += v.notes.sorted { $0.at < $1.at }.map { "- \(time($0.at))\(at($0.assetID)) \($0.text.replacingOccurrences(of: "\n", with: " "))" }
             out += captions.map { "- \($0.element.caption!)\(at($0.element.assetID)) [media:\($0.element.id)]" }
+        }
+        if !measured.isEmpty {
+            out.append("## Measurements")
+            for m in measured {
+                let imperial = m.measuredImperial == true
+                out += m.measurements!.map { "- \($0.name)\(at(m.assetID)): \($0.text(imperial: imperial))" + ($0.detail(imperial: imperial).map { " (\($0.prefix(1).lowercased() + $0.dropFirst()))" } ?? "") + " [media:\(m.id)]" }
+            }
         }
         if !checks.isEmpty {
             out.append("## Inspections")

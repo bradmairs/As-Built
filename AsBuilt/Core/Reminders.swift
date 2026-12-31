@@ -1,13 +1,16 @@
 import AsBuiltCore
+import CoreLocation
 import Foundation
 import UserNotifications
 
-/// Notifications that inspections are due (0.12): made on this device, from this device's archive, and off until turned
-/// on in Settings. What to tell, and when, is `Archive.inspectionReminders`.
+/// Notifications that inspections are due (0.12), and that they've arrived at an asset (0.17, iPhone and iPad): made on
+/// this device, from this device's archive, and each off until turned on. What to tell, and when, is
+/// `Archive.inspectionReminders` and `Archive.arrivalAlerts`.
 @MainActor
 final class Reminders: NSObject {
     static let shared = Reminders()
     static let enabledKey = "reminders.inspections"
+    static let arrivalsKey = "reminders.arrivals"
     private static let toldKey = "reminders.told"
 
     /// Opens what a tapped notification is about. One tapped before the window was ready waits here.
@@ -23,13 +26,83 @@ final class Reminders: NSObject {
     }
 
     func turnOff() {
-        working?.cancel()
-        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         UserDefaults.standard.removeObject(forKey: Self.toldKey)
+        clear(arrivals: false)
+    }
+
+    /// Takes back one kind of notification and leaves the other.
+    private func clear(arrivals: Bool) {
+        let before = working
+        before?.cancel()
+        working = Task {
+            await before?.value
+            await Self.removeWaiting(arrivals: arrivals)
+        }
+    }
+
+    private static func removeWaiting(arrivals: Bool) async {
+        let center = UNUserNotificationCenter.current()
+        let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(ArrivalAlert.prefix) == arrivals }
+        center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
     /// Puts the notifications waiting in step with the archive.
     func refresh(_ archive: Archive) {
+        refreshInspections(archive)
+        #if os(iOS)
+        refreshArrivals(archive)
+        #endif
+    }
+
+    #if os(iOS)
+    func turnOnArrivals(_ archive: Archive) async -> Bool {
+        let ok = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+        if ok { refreshArrivals(archive) }
+        return ok
+    }
+
+    func turnOffArrivals() { clear(arrivals: true) }
+
+    /// The system watches the places and shows the notification; the app isn't woken or told. None while they're on a
+    /// visit: they've arrived.
+    private func refreshArrivals(_ archive: Archive) {
+        guard UserDefaults.standard.bool(forKey: Self.arrivalsKey) else { return }
+        let here = Locator.last?.coordinate
+        let alerts = Locator.isAllowed && VisitSession.shared.current(in: archive) == nil
+            ? archive.arrivalAlerts(latitude: here?.latitude, longitude: here?.longitude) : []
+        let before = working
+        working = Task {
+            await before?.value
+            guard !Task.isCancelled else { return }
+            let center = UNUserNotificationCenter.current()
+            guard await center.notificationSettings().authorizationStatus == .authorized, !Task.isCancelled else { return }
+            // One that hasn't changed is left alone, so standing in a place doesn't keep starting its watch again.
+            var waiting: [String: ArrivalAlert] = [:]
+            for r in await center.pendingNotificationRequests() where r.identifier.hasPrefix(ArrivalAlert.prefix) {
+                waiting[r.identifier] = alerts.first { a in
+                    guard a.id == r.identifier, a.title == r.content.title, let c = (r.trigger as? UNLocationNotificationTrigger)?.region as? CLCircularRegion else { return false }
+                    return c.center.latitude == a.latitude && c.center.longitude == a.longitude && c.radius == a.radius
+                }
+            }
+            let stale = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(ArrivalAlert.prefix) && waiting[$0] == nil }
+            center.removePendingNotificationRequests(withIdentifiers: stale)
+            for a in alerts where waiting[a.id] == nil {
+                guard !Task.isCancelled else { break }
+                let content = UNMutableNotificationContent()
+                content.title = a.title
+                content.body = a.body
+                content.sound = .default
+                content.userInfo = ["link": RecordLink(.asset, a.assetID).identifier]
+                let region = CLCircularRegion(center: CLLocationCoordinate2D(latitude: a.latitude, longitude: a.longitude), radius: a.radius, identifier: a.id)
+                region.notifyOnEntry = true
+                region.notifyOnExit = false
+                try? await center.add(UNNotificationRequest(identifier: a.id, content: content, trigger: UNLocationNotificationTrigger(region: region, repeats: true)))
+            }
+        }
+    }
+    #endif
+
+    private func refreshInspections(_ archive: Archive) {
         guard UserDefaults.standard.bool(forKey: Self.enabledKey) else { return }
         let before = working
         working = Task {
@@ -40,7 +113,7 @@ final class Reminders: NSObject {
             let told = (UserDefaults.standard.dictionary(forKey: Self.toldKey) as? [String: Date]) ?? [:]
             let plan = archive.inspectionReminders(told: told)
             UserDefaults.standard.set(plan.told, forKey: Self.toldKey)
-            center.removeAllPendingNotificationRequests()
+            await Self.removeWaiting(arrivals: false)
             for r in plan.reminders {
                 guard !Task.isCancelled else { break }
                 let content = UNMutableNotificationContent()
