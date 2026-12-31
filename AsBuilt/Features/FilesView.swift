@@ -56,6 +56,9 @@ struct FilesView: View {
     @State private var reviewOnly = false
     @State private var filingAll = false
 
+    /// From Review, it opens on the files waiting.
+    init(reviewOnly: Bool = false) { _reviewOnly = State(initialValue: reviewOnly) }
+
     var body: some View {
         let words = Search.words(query)
         let files = store.archive.liveFiles.filter { f in

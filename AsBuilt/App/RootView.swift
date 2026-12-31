@@ -194,7 +194,7 @@ struct RootView: View {
 
     private func badgeCount(_ section: AppSection) -> Int {
         switch section {
-        case .review: store.archive.liveMedia.filter(\.needsReview).count
+        case .review: store.archive.toReview
         default: 0
         }
     }
@@ -217,6 +217,8 @@ struct RecordView: View {
 struct MediaLink: Hashable { let id: ID }
 struct AssetLink: Hashable { let id: ID }
 struct FileLink: Hashable { let id: ID }
+/// The files waiting, from Review. By value, as the files opened from it are: a link that holds its view stays on top of them.
+struct FilesToReviewLink: Hashable {}
 struct DrawingLink: Hashable { let id: ID }
 struct SetLink: Hashable { let id: ID }
 
@@ -226,6 +228,7 @@ extension View {
         navigationDestination(for: MediaLink.self) { MediaDetailView(id: $0.id) }
             .navigationDestination(for: AssetLink.self) { AssetDetailView(id: $0.id) }
             .navigationDestination(for: FileLink.self) { FileDetailView(id: $0.id) }
+            .navigationDestination(for: FilesToReviewLink.self) { _ in FilesView(reviewOnly: true) }
             .navigationDestination(for: DrawingLink.self) { DrawingDetailView(id: $0.id) }
             .navigationDestination(for: SetLink.self) { DrawingSetView(id: $0.id) }
     }

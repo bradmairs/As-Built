@@ -83,7 +83,7 @@ struct DashboardView: View {
                     Button { select(.review) } label: { Chip(text: "\(s.mediaToReview) photos/videos to review", symbol: "exclamationmark.triangle", tone: .warn) }
                 }
                 if s.filesToReview > 0 {
-                    Button { select(.files) } label: { Chip(text: "\(s.filesToReview) files to review", symbol: "exclamationmark.triangle", tone: .warn) }
+                    Button { select(.review) } label: { Chip(text: "\(s.filesToReview) files to review", symbol: "exclamationmark.triangle", tone: .warn) }
                 }
                 if let first = overdue.first {
                     NavigationLink(value: AssetLink(id: first.id)) {
@@ -162,7 +162,7 @@ struct DashboardView: View {
     private func reviewTile(_ s: DashboardStats) -> some View {
             StatTile(symbol: "checkmark.circle", label: "Waiting for review", value: s.mediaToReview + s.filesToReview,
                      color: s.mediaToReview + s.filesToReview > 0 ? .orange : .green, trend: nil,
-                     sub: "\(s.mediaToReview) media · \(s.filesToReview) files") { select(s.mediaToReview > 0 ? .review : .files) }
+                     sub: "\(s.mediaToReview) media · \(s.filesToReview) files") { select(.review) }
     }
 
     // MARK: Widgets

@@ -1,6 +1,20 @@
 {
  "versions": [
   {
+   "version": "0.17.3",
+   "summary": "Review counts everything that's waiting, files too.",
+   "items": [
+    {
+     "kind": "new",
+     "text": "**One review count.** The number beside **Review** now includes files, not only photos and videos, so it always matches the dashboard and the widgets."
+    },
+    {
+     "kind": "new",
+     "text": "**Files in Review.** Open **Review** and any files waiting are at the top: tap to check them one at a time or all at once."
+    }
+   ]
+  },
+  {
    "version": "0.17.2",
    "summary": "Measuring with LiDAR keeps up with your phone.",
    "items": [
