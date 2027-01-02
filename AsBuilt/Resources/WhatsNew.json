@@ -1,6 +1,16 @@
 {
  "versions": [
   {
+   "version": "0.17.4",
+   "summary": "What's New no longer skips updates.",
+   "items": [
+    {
+     "kind": "fixed",
+     "text": "**Everything you missed, in one place.** If several updates came in since you last opened As-Built, What's New now shows each of them, newest first. It only showed the latest one, so you could miss a new feature."
+    }
+   ]
+  },
+  {
    "version": "0.17.3",
    "summary": "Review counts everything that's waiting, files too.",
    "items": [

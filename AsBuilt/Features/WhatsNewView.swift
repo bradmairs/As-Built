@@ -1,6 +1,8 @@
+import AsBuiltCore
 import SwiftUI
 
-/// What's New, as in SETSTRA: once after each update, what this version brings; and from Settings, every version's
+/// What's New, as in SETSTRA: once after an update, everything since the version you last had
+/// (0.17.4; it was only the newest version's); and from Settings, every version's
 /// changes. Built from the release notes (`scripts/build-whats-new.py` writes WhatsNew.json).
 struct ReleaseNotes: Decodable {
     struct Version: Decodable, Identifiable {
@@ -28,14 +30,21 @@ struct ReleaseNotes: Decodable {
     static var current: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
     static let seenKey = "whatsNew.seen"
 
-    /// Due after an update with notes for it. A new install doesn't need one.
+    /// Every version since the one last seen, newest first.
+    static var missed: [Version] {
+        let seen = UserDefaults.standard.string(forKey: seenKey) ?? ""
+        let due = Set(Updates.since(seen, current: current, in: all.map(\.version)))
+        return all.filter { due.contains($0.version) }
+    }
+
+    /// Due after an update with notes for it, or for one missed on the way. A new install doesn't need one.
     static var due: Bool {
         let seen = UserDefaults.standard.string(forKey: seenKey) ?? ""
         if seen.isEmpty {
             UserDefaults.standard.set(current, forKey: seenKey)
             return false
         }
-        return seen != current && all.contains { $0.version == current }
+        return !missed.isEmpty
     }
 
     static func markSeen() { UserDefaults.standard.set(current, forKey: seenKey) }
@@ -62,16 +71,22 @@ struct NoteRow: View {
 
 struct WhatsNewSheet: View {
     @Environment(\.dismiss) private var dismiss
+    /// Kept from when it opened: seeing it empties `missed`.
+    @State private var news = ReleaseNotes.missed
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("What's new").font(.largeTitle.weight(.bold))
-                        Text("Version \(ReleaseNotes.current)").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor)
+                        Text(news.count > 1 ? "\(news.count) updates since you were last here" : "Version \(news.first?.version ?? ReleaseNotes.current)").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor)
                     }
-                    if let notes = ReleaseNotes.all.first(where: { $0.version == ReleaseNotes.current }) ?? ReleaseNotes.all.first {
+                    ForEach(news) { notes in
+                        if news.count > 1 {
+                            Text("Version \(notes.version)").font(.headline).foregroundStyle(Color.accentColor)
+                                .padding(.top, 8).accessibilityAddTraits(.isHeader)
+                        }
                         if !notes.summary.isEmpty { Text(.init(notes.summary)).font(.title3.weight(.semibold)) }
                         VStack(alignment: .leading, spacing: 20) {
                             ForEach(notes.items, id: \.self) { NoteRow(item: $0) }
