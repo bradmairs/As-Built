@@ -166,6 +166,7 @@ struct TypeBadge: View {
 }
 
 struct AssetRow: View {
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(Store.self) private var store
     let asset: Asset
     /// What's filed on it, where the list worked that out.
@@ -177,10 +178,10 @@ struct AssetRow: View {
             IconTile(symbol: type?.glyph ?? TypeSymbol.fallback, color: type?.color.map { Color(hex: $0) } ?? .slate, size: 34)
             VStack(alignment: .leading, spacing: 2) {
                 Text(asset.name).fontWeight(.medium)
-                HStack(spacing: 7) {
+                RowStack(spacing: 7) {
                     if let type { TypePill(type: type) }
                     if let detail = counts?.summary ?? asset.address {
-                        Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(size.isAccessibilitySize ? 3 : 1)
                     }
                 }
             }
