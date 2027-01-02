@@ -34,14 +34,23 @@ final class ScreensTests: XCTestCase {
             if row.waitForExistence(timeout: 2) || cell.exists { break }
         }
         // The list keeps its place, so it may be above or below. Short drags: a whole swipe skips rows with the iPhone sideways.
+        // On iPad the list is the sidebar, on the left.
+        let x = UIDevice.current.userInterfaceIdiom == .pad ? 0.15 : 0.5
         func inView() -> Bool { row.isHittable || cell.isHittable }
-        for _ in 0..<4 where !inView() { app.swipeDown() }
+        for _ in 0..<(x < 0.5 ? 8 : 4) where !inView() {
+            if x < 0.5 { drag(x, from: 0.4, to: 0.7) } else { app.swipeDown() }
+        }
         for _ in 0..<14 where !inView() {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+            drag(x, from: 0.7, to: 0.4)
         }
         let target = row.exists ? row : cell
         XCTAssertTrue(target.exists, "\(section) is in the list")
         if target.exists { target.tap() }
+    }
+
+    private func drag(_ x: Double, from: Double, to: Double) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: from))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: to)))
     }
 
     private func shot(_ name: String) {

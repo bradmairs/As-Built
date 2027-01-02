@@ -183,10 +183,10 @@ struct RootView: View {
 
     private func row(_ section: AppSection) -> some View {
         NavigationLink(value: section) {
-            Label {
+            // Not a Label: a list's Label leaves the app's own symbols (the Assistant's) blank, and wraps large text under the icon.
+            HStack(spacing: 12) {
+                IconTile(symbol: section.symbol, color: section.color, size: 28).accessibilityHidden(true)
                 Text(section.title)
-            } icon: {
-                IconTile(symbol: section.symbol, color: section.color, size: 28)
             }
             .badge(badgeCount(section))
         }

@@ -102,6 +102,7 @@ struct RowStack<Content: View>: View {
 }
 
 struct Chip: View {
+    @Environment(\.dynamicTypeSize) private var size
     enum Tone { case warn, bad, info, good }
     let text: String
     let symbol: String
@@ -111,10 +112,10 @@ struct Chip: View {
         // An HStack rather than a Label: inside a list row a Label takes the row's icon-and-title style.
         HStack(spacing: 5) {
             Image(systemName: symbol)
-            Text(text).lineLimit(1)
+            Text(text).lineLimit(size.isAccessibilitySize ? 3 : 1)
         }
             .font(.caption.weight(.medium))
-            .fixedSize()
+            .fixedSize(horizontal: !size.isAccessibilitySize, vertical: true)
             .padding(.horizontal, 10).padding(.vertical, 5)
             .foregroundStyle(color)
             .background(color.opacity(0.14), in: Capsule())

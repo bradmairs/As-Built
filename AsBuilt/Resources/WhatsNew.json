@@ -15,6 +15,14 @@
     {
      "kind": "fixed",
      "text": "**Drawing disciplines stay on one line.** \"Mechanical\" was split in two on a smaller iPhone."
+    },
+    {
+     "kind": "fixed",
+     "text": "**As-Built Assistant's icon** shows in the list. It was a blank purple square."
+    },
+    {
+     "kind": "fixed",
+     "text": "**The dashboard's alerts** wrap at the largest text sizes, rather than running off the card."
     }
    ]
   },
