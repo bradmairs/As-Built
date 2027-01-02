@@ -2,11 +2,19 @@
  "versions": [
   {
    "version": "0.17.4",
-   "summary": "What's New no longer skips updates.",
+   "summary": "What's New no longer skips updates, and lists are readable at the largest text sizes.",
    "items": [
     {
      "kind": "fixed",
      "text": "**Everything you missed, in one place.** If several updates came in since you last opened As-Built, What's New now shows each of them, newest first. It only showed the latest one, so you could miss a new feature."
+    },
+    {
+     "kind": "fixed",
+     "text": "**Lists at the largest text sizes.** Assets, drawings and files show their names in full, with the details underneath. Drawing numbers were broken up a letter or two at a time."
+    },
+    {
+     "kind": "fixed",
+     "text": "**Drawing disciplines stay on one line.** \"Mechanical\" was split in two on a smaller iPhone."
     }
    ]
   },

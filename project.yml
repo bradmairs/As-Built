@@ -134,6 +134,19 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
+  # Walks the app with its demo archive: xcodebuild test -scheme AsBuilt-iOS. Not run by Xcode Cloud, which only archives.
+  AsBuiltUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: AsBuilt-iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bradmairs.asbuilt.uitests
+        PRODUCT_NAME: AsBuiltUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
   AsBuiltWidgets:
     # 0.3: inspections due on the Home Screen and Lock Screen. Reads the glance the app writes to the App Group.
     type: app-extension
@@ -172,6 +185,8 @@ schemes:
   AsBuilt-iOS:
     build:
       targets: { AsBuilt-iOS: all }
+    test:
+      targets: [AsBuiltUITests]
     run:
       storeKitConfiguration: StoreKit/AsBuilt.storekit
   AsBuilt-macOS:

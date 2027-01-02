@@ -2,10 +2,11 @@ import AsBuiltCore
 import SwiftUI
 
 struct DrawingRow: View {
+    @Environment(\.dynamicTypeSize) private var size
     let drawing: Drawing
     var body: some View {
         let heading = [drawing.number, drawing.revision.map { "Rev \($0)" }].compactMap { $0 }.joined(separator: " ")
-        HStack(spacing: 12) {
+        RowStack {
             ZStack(alignment: .bottomLeading) {
                 if let f = drawing.fileID {
                     StoredThumb(id: f, symbol: "doc.richtext").frame(width: 56, height: 40)
@@ -21,14 +22,15 @@ struct DrawingRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(heading.isEmpty ? drawing.title : heading).font(.body.monospaced().weight(.medium))
-                HStack(spacing: 6) {
+                RowStack(spacing: 6) {
                     if let d = drawing.discipline {
-                        Text(d).font(.caption2.weight(.semibold)).foregroundStyle(Color.discipline(d))
+                        // The title gives way, not this: "Mechani-cal" was split over two lines.
+                        Text(d).font(.caption2.weight(.semibold)).foregroundStyle(Color.discipline(d)).lineLimit(1).fixedSize()
                     }
-                    if drawing.number != nil { Text(drawing.title).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                    if drawing.number != nil { Text(drawing.title).font(.caption).foregroundStyle(.secondary).lineLimit(size.isAccessibilitySize ? 3 : 1) }
                 }
             }
-            Spacer(minLength: 4)
+            if !size.isAccessibilitySize { Spacer(minLength: 4) }
             if let status = drawing.status { StatusPill(text: status) }
         }
         .padding(.vertical, 2)

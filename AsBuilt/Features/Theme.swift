@@ -90,6 +90,17 @@ struct Widget<Content: View, Action: View>: View {
 }
 
 /// A coloured pill: an attention item on the dashboard, a status on a row.
+/// Side by side, or one under another at the accessibility text sizes, where a row's width is a word or two.
+struct RowStack<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var size
+    var spacing: CGFloat = 12
+    @ViewBuilder let content: Content
+    var body: some View {
+        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: min(spacing, 8))) : AnyLayout(HStackLayout(spacing: spacing))
+        layout { content }
+    }
+}
+
 struct Chip: View {
     enum Tone { case warn, bad, info, good }
     let text: String

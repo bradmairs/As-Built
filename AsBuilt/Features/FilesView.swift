@@ -3,10 +3,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct FileRow: View {
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(Store.self) private var store
     let file: FileDocument
     var body: some View {
-        HStack(spacing: 12) {
+        RowStack {
             StoredThumb(id: file.id, symbol: symbol).scaledSquare(44)
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay(alignment: .bottomTrailing) {
@@ -17,10 +18,10 @@ struct FileRow: View {
                         .offset(x: 4, y: 4)
                 }
             VStack(alignment: .leading, spacing: 2) {
-                Text(file.fileName).fontWeight(.medium).lineLimit(1)
+                Text(file.fileName).fontWeight(.medium).lineLimit(size.isAccessibilitySize ? 3 : 1)
                 Text([file.category, file.revisionLabel.map { "Rev \($0)" }, store.archive.asset(file.assetID)?.name, Format.bytes(file.fileSize)]
                     .compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(size.isAccessibilitySize ? 3 : 1)
             }
         }
         .recordContextMenu(RecordLink(.file, file.id))
